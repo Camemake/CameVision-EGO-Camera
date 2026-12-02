@@ -73,4 +73,4 @@ Not published anywhere: PCB schematics. Not in the package: recordings and calib
 
 MIT, see [LICENSE](LICENSE). Drivers under `drivers/` are GPL-2.0 as marked in each file.
 
-Camemake (MOTOSHOT Technology Co., Ltd), Shenzhen. [camemake.eu](https://www.camemake.eu) · sales@camemake.com
+Camemake [camemake.eu](https://www.camemake.eu) · sales@camemake.com
