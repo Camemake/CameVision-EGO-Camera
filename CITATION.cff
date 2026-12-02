@@ -15,7 +15,7 @@ authors:
     city: Shenzhen
     country: CN
 repository-code: "https://github.com/Camemake/CameVision-EGO-Camera"
-url: "https://camemake.github.io/CameVision-Ego/"
+url: "https://camemake.github.io/CameVision-EGO-Camera/"
 license: MIT
 version: "1.3.2"
 date-released: "2026-12-01"

@@ -10,24 +10,24 @@ Camemake’s own demo software, board device-tree sources, and these pages are u
 - [Citation](https://github.com/Camemake/CameVision-EGO-Camera/blob/main/CITATION.cff): cite Stefaan Joos and Camemake
 
 ## Documentation
-- [Datasheet · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/datasheet.html): CameVision EGO datasheet. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. Measured lens tables are kept.
-- [Flash from Maskrom · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/flash.html): Maskrom flash for CameVision EGO: USB, package, ADB.
-- [Hardware · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/hardware.html): CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.
-- [CameVision EGO · CV-EGO01-OS · Camemake](https://camemake.github.io/CameVision-Ego/): CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.
-- [Mechanical · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/mechanical.html): CameVision Ego mechanical assembly, housing, and thermal path for the RV1126B.
-- [Optics · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/optics.html): CameVision Ego 2G4P optics. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. Measured lens tables are kept.
-- [Software · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/software.html): Development kit: configure the live page, add a program under /userdata, record, depth, and motion.
-- [Get started · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/start.html): Start CameVision EGO: clone, Maskrom flash, ADB.
+- [Datasheet · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/datasheet.html): CameVision EGO datasheet. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. Measured lens tables are kept.
+- [Flash from Maskrom · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/flash.html): Maskrom flash for CameVision EGO: USB, package, ADB.
+- [Hardware · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/hardware.html): CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.
+- [CameVision EGO · CV-EGO01-OS · Camemake](https://camemake.github.io/CameVision-EGO-Camera/): CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.
+- [Mechanical · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/mechanical.html): CameVision Ego mechanical assembly, housing, and thermal path for the RV1126B.
+- [Optics · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/optics.html): CameVision Ego 2G4P optics. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. Measured lens tables are kept.
+- [Software · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/software.html): Development kit: configure the live page, add a program under /userdata, record, depth, and motion.
+- [Get started · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/start.html): Start CameVision EGO: clone, Maskrom flash, ADB.
 
 ## 中文
-- [规格书 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/datasheet.html): CameVision EGO 规格书。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。镜头测量表保留。
-- [烧录 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/flash.html): CameVision EGO Maskrom 烧录：USB、镜像包、ADB。
-- [硬件 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/hardware.html): CameVision Ego V1.I1 管脚：相机、IMU、Wi-Fi、存储、电源。
-- [CameVision EGO · CV-EGO01-OS · Camemake](https://camemake.github.io/CameVision-Ego/zh/): CameVision EGO 开发套件。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。
-- [结构 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/mechanical.html): CameVision Ego 结构装配、壳体与 RV1126B 散热路径。
-- [光学 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/optics.html): CameVision Ego 2G4P 光学。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。镜头测量表保留。
-- [软件 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/software.html): 开发套件：配置现场页，在 /userdata 添加程序，录像、深度和运动。
-- [入门 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-Ego/zh/start.html): CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。
+- [规格书 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/datasheet.html): CameVision EGO 规格书。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。镜头测量表保留。
+- [烧录 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/flash.html): CameVision EGO Maskrom 烧录：USB、镜像包、ADB。
+- [硬件 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/hardware.html): CameVision Ego V1.I1 管脚：相机、IMU、Wi-Fi、存储、电源。
+- [CameVision EGO · CV-EGO01-OS · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/): CameVision EGO 开发套件。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。
+- [结构 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/mechanical.html): CameVision Ego 结构装配、壳体与 RV1126B 散热路径。
+- [光学 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/optics.html): CameVision Ego 2G4P 光学。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。镜头测量表保留。
+- [软件 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/software.html): 开发套件：配置现场页，在 /userdata 添加程序，录像、深度和运动。
+- [入门 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/start.html): CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。
 
 ## Sensors
 This development kit supports six sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, and AMS220. More cameras and optics are on [camemake.eu](https://www.camemake.eu) and [camemaker.com](https://www.camemaker.com). Lens measurement tables on the optics page are kept, including parts measured as MIRA220 / AM220, OG02C10, and OX05B1S. AMS220 is the ams part those tables measure as MIRA220 / AM220. There is no ROS driver in this release.
@@ -40,5 +40,5 @@ This development kit supports six sensors: SC233HGS, SC132GS, AR0234, AR0235, Ka
 - AMS220: ams, supported
 
 ## Optional
-- [CameVision Ego Single Sensor](https://camemake.github.io/CameVision-Ego-Single-Sensor/): the one-camera, one-IMU board. It is not this stereo product.
-- [License](https://camemake.github.io/CameVision-Ego/LICENSE): MIT License
+- [CameVision Ego Single Sensor](https://camemake.github.io/CameVision-EGO-Camera-Single-Sensor/): the one-camera, one-IMU board. It is not this stereo product.
+- [License](https://camemake.github.io/CameVision-EGO-Camera/LICENSE): MIT License

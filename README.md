@@ -2,7 +2,7 @@
 
 CameVision EGO is a Camemake ODM camera for egocentric and robotic data capture: two hardware-synchronised SC233HGS global-shutter sensors at 1920×1200, one IMU per sensor, and a Rockchip RV1126B on the board. This repository holds the demo software, the firmware scripts, the flash tool source and the published documentation for release 1.3.2.
 
-Documentation: [camemake.github.io/CameVision-Ego](https://camemake.github.io/CameVision-Ego/) (also in [`docs/`](docs/)).
+Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) (also in [`docs/`](docs/)).
 
 The ready-to-use offline package, with the images, the Windows host tools, Python and the compiler, is attached to the [V1.3.2 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2).
 

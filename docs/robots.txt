@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://camemake.github.io/CameVision-Ego/sitemap.xml
+Sitemap: https://camemake.github.io/CameVision-EGO-Camera/sitemap.xml
