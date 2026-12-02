@@ -1,0 +1,44 @@
+1.3.2
+
+This release replaces 1.3.1. Picture has Exposure, Analog gain and Digital gain. ISO is analog gain times digital gain times 50. Auto exposure holds a middle brightness. No recording is written to the eMMC. The computer checks that each movie has every frame, and the camera frees its copy after the transfer. The image carries no saved Wi-Fi network. The firmware name is 1.3.2. The sdk folder has the compiler and the scripts that rebuild the camera libraries and this tool.
+
+1.3.1
+
+This release replaces 1.3. Crash dumps are not written to the eMMC. The firmware name is 1.3.1. The depth health check reports the measured rate. Bluetooth loads its radio file before the driver starts. Both eyes stay on one exposure, including the 50 Hz step.
+
+1.3.0
+
+This release replaces 1.2. Both eyes follow the left eye, including color. A computer recording sends the pictures over Wi-Fi and writes both movies. The page leaves Saving when those movies are written. 1920×1200 records at 15, 24, 30, and 60. 1280×800 and 960×600 record at the selected frame rate.
+
+1.2.0
+
+Camera package 1.2 replaces 1.0. Depth webcam is a beta. The flash tool can turn it on only when a Wi-Fi network is entered. The live page can also turn it on from Link. The Wi-Fi address is the small line under the Wi-Fi name on that page. Once it is on, the camera keeps making the depth picture. Port 8554. Replace <camera-ip> with that address. The camera makes one depth picture at a time. Opening a link selects that accuracy and that color.
+
+rtsp://<camera-ip>:8554/depth/fast/jet
+rtsp://<camera-ip>:8554/depth/fast/gray
+rtsp://<camera-ip>:8554/depth/fast/heat
+rtsp://<camera-ip>:8554/depth/fast/white
+rtsp://<camera-ip>:8554/depth/balanced/jet
+rtsp://<camera-ip>:8554/depth/balanced/gray
+rtsp://<camera-ip>:8554/depth/balanced/heat
+rtsp://<camera-ip>:8554/depth/balanced/white
+rtsp://<camera-ip>:8554/depth/fine/jet
+rtsp://<camera-ip>:8554/depth/fine/gray
+rtsp://<camera-ip>:8554/depth/fine/heat
+rtsp://<camera-ip>:8554/depth/fine/white
+
+A computer with nothing installed can set itself up. The flash tool installs the USB driver, the firmware tool, the port service, and the recorder. Plug in a camera that stays on this computer. The live page, the IMU, and Record then have their ports.
+
+The image list is three. Two SC233HGS is the released image. Two AR0235 and Two OX05B1S are beta. UVC is beta.
+
+Setup can create an SSH admin. That user can sign in. Root gets the same password. On the board, /usr/bin/cv-admin opens a root shell, so you can change the board and save it. Files in /userdata stay after the power is removed.
+
+1.1.02
+
+The phone connection is optional. When you select it, the phone is the host. Plug the camera into the phone with a USB cable. The picture follows the image you write: one camera, or each camera on a stereo image. The recording is written on the phone. Reboot the camera once after that write. The computer keeps its own connection.
+
+UVC is optional. The computer then sees a USB camera instead of the programming connection. Which cameras appear depends on the image. A single-camera image shows one camera. A stereo image shows each camera. Depth appears only when that image includes a depth picture.
+
+1.1.0
+
+The live picture uses the size selected on the page, including 1920×1200. The frame rate on the page is 15, 24, 30, or 60. Depth uses the NPU at the resolution selected on the page. The IMU rate follows 120, 240, or 480. Those settings stay on the camera after it is unplugged.

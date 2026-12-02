@@ -1,0 +1,9 @@
+sdk/gcc/
+sdk/lib/*.so
+sdk/out/
+__pycache__/
+*.pyc
+My Recordings/
+**/wpa_camevision.conf
+*.img
+*.zip

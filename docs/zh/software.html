@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>软件 · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision EGO 软件：现场立体、同步、IMU、IQ、主机工具。">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/zh/software.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/software.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/software.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/software.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="软件 · CameVision EGO · Camemake">
+  <meta property="og:description" content="CameVision EGO 软件：现场立体、同步、IMU、IQ、主机工具。">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/zh/software.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="软件 · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="CameVision EGO 软件：现场立体、同步、IMU、IQ、主机工具。">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="en_GB">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/zh/software.html#webpage","url":"https://camemake.github.io/CameVision-Ego/zh/software.html","name":"软件 · CameVision EGO · Camemake","description":"CameVision EGO 软件：现场立体、同步、IMU、IQ、主机工具。","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"zh","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/zh/"},{"@type":"ListItem","position":2,"name":"软件 · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/zh/software.html"}]}]}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="../assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="../assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake 立体视觉 · NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">产品</a>
+        <a href="start.html">入门</a>
+        <a href="flash.html">烧录</a>
+        <a href="hardware.html">硬件</a>
+        <a href="mechanical.html">结构</a>
+        <a href="optics.html">光学</a>
+        <a class="active" href="software.html">软件</a>
+        <a href="datasheet.html">规格书</a>
+      </nav>
+      <div class="lang"><a href="../software.html">EN</a><a class="on" href="software.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 EGO</a>
+    </div>
+  </header>
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">本软件包</div>
+      <h1>软件</h1>
+      <p class="lead">驱动、设备树、用户态、烧录。立体匹配、深度与标定都在相机上运行。</p>
+      <p class="note">演示工具（烧录、现场页、标定）为英文界面。</p>
+    </div>
+  </div>
+  <section>
+    <div class="wrap">
+      <h2>运行位置</h2>
+      <table>
+        <tr><th>位置</th><th>内容</th></tr>
+        <tr><td>本机</td><td>USB 驱动、烧录、overlay 推送、ADB 转发、诊断、会话写入</td></tr>
+        <tr><td>板上 <code>/userdata</code></td><td>立体页、FSYNC/EFSYNC、IMU 抬头显示、标定界面、Wi-Fi STA、IQ JSON、本地匹配器、启动脚本</td></tr>
+        <tr><td>板内核</td><td>设备树、CSI、I2C/SPI、SDIO Wi-Fi、ADB 配件：<code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></td></tr>
+      </table>
+      <p>源码：<code>tools/</code>。Overlay：<code>restore/CameVision-EGO-SC233HGS/overlay/</code> → <code>/userdata/</code>。链接：<code>/src/…</code>。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>开发套件</h2>
+      <p>CameVision EGO 是一套第一人称采集的开发套件。同一块板可以做视觉惯性、深度，或只录像。每只眼睛是一幅全局快门画面，配自己的 IMU 和一个时间戳。深度是由两幅画面得到的一张图。一次录像包含两段电影、时间戳文件和两份 IMU 文件。</p>
+      <p>这套套件支持 SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3 和 AMS220。更多相机和镜头见 <a href="https://www.camemake.eu">camemake.eu</a> 和 <a href="https://www.camemaker.com">camemaker.com</a>。这一版没有 ROS 驱动。请使用录像程序写出的文件。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>配置</h2>
+      <p>烧录工具装好端口服务之后，打开 <a href="http://127.0.0.1:8081/">http://127.0.0.1:8081/</a>。标题下面一行是尺寸、帧率和保存目录。改一个控件，这一行会变。控件表在后面的现场页设置。数值存在相机上，断电之后还在。</p>
+      <p>页面写入 <code>/userdata/camevision/viewer.json</code>。曝光、增益、ISO 和 50/60 Hz 灯光写在 <code>/userdata/ego-light.conf</code>。要从脚本做同样的修改，用 SSH 改这两个文件，然后只重启现场页。灯的程序继续跑。</p>
+      <pre>ps | grep ego_stereo.py
+kill &lt;那个进程号&gt;
+/userdata/camevision-stereo.sh</pre>
+      <h3>一次只改一项</h3>
+      <ul>
+        <li>帧率、尺寸、旋转、交换、IMU 速率、HDR、深度速率、深度配色和深度精度是 <code>viewer.json</code> 里的字段。名字是 <code>fps</code>、<code>res</code>、<code>rotate</code>、<code>swap</code>、<code>imu_hz</code>、<code>hdr</code>、<code>depth_fps</code>、<code>depth_color</code>、<code>depth_acc</code>、<code>depth_res</code>。</li>
+        <li>曝光、增益和 ISO 一次只动一个。页面上的自动曝光把相机交回它自己的曝光。数值从现场页的 <code>/ae</code> 读回。</li>
+        <li>50 Hz 和 60 Hz 各自写入 <code>/userdata/ego-light.conf</code>，并写入图像质量文件里的抗闪频率。</li>
+        <li>IMU 480 是芯片流。240 保留每隔一个样本。120 保留每四个里的一个。每个 IMU 跟自己的相机在一起。</li>
+      </ul>
+      <h3>从自己的程序读取</h3>
+      <p>在相机上，现场页是 8081 端口。板上的程序可以读页面用的同一组路径。</p>
+      <ul>
+        <li><code>http://127.0.0.1:8081/stat</code> 是 JSON 状态。<code>c0</code> 和 <code>c1</code> 是两路相机速率。<code>pv0</code> 和 <code>pv1</code> 是预览速率。</li>
+        <li><code>/snap0</code> 和 <code>/snap1</code> 各是一张 JPEG。文件以 FFD8 开始，以 FFD9 结束。SOF 是页面上选择的尺寸。</li>
+        <li><code>/imu</code> 是两颗 IMU。IMU0 跟 CAM0。IMU1 跟 CAM1。</li>
+        <li><code>/trig</code> 是共用触发。</li>
+      </ul>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>添加自己的程序</h2>
+      <p>烧录时打开 <strong>SSH 管理员</strong>，填写用户和密码。这个用户可以登录。root 使用同一个密码，可以改这块板。文件放在 <code>/userdata</code>。这个目录断电之后还在。<code>/userdata/camevision/admin.conf</code> 只保存管理员名字，不保存密码。</p>
+      <pre>ssh camevision@&lt;相机&gt;
+mkdir -p /userdata/home/camevision/bin</pre>
+      <p>要改系统文件，用 root 登录，或在 SSH 用户下运行 <code>/usr/bin/cv-admin</code>。这会打开 root 终端。把根文件系统改成可写，改完再同步。</p>
+      <pre>ssh root@&lt;相机&gt;
+mount -o remount,rw /
+# 修改 /etc 或 /userdata
+sync</pre>
+      <p>从 <code>/userdata</code> 启动自己的程序。不要停掉所有 Python 进程。灯是 <code>ego_led_status.py</code>，现场页是 <code>ego_stereo.py</code>。需要开机运行的脚本，可以加在 <code>/userdata/camevision-stereo.sh</code> 的末尾。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>录像、深度和运动</h2>
+      <p>PC Record 写到这台电脑的 <code>My Recordings</code>。SD Record 写到 <code>/mnt/sdcard/recordings</code>。每次录像有 <code>cam_left.mp4</code>、<code>cam_right.mp4</code>、两份时间戳、两份 IMU 和 <code>manifest.json</code>。帧率是帧数除以时间戳跨度。</p>
+      <p>做 SLAM、视觉惯性，或只录像时，用同一次录像里的时间戳和 IMU。把每一帧的时间配上那只眼睛的 IMU 样本。每个 IMU 跟它的画面在一起。交换画面时，IMU 仍跟自己的画面。</p>
+      <p>深度是页面上的一张图，不是拼图，旋转和彩色图相同。做完的标定写到 <code>/userdata/camevision/npu_depth.json</code>。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>手机</h2>
+      <p>手机应用是 <a href="https://github.com/Camemake/CameVision-App">CameVision-App</a> 1.2.11。应用语言是英文。第一次打开和设置里可以改成中文。</p>
+      <p>第一次打开先选 USB 录制和预览，或只用蓝牙控制。之后可以在设置里改。USB 模式是相机画面和设置。蓝牙模式是录制、存储卡和设置。</p>
+      <p>走 USB 时，电脑仍用配置 1。Ego 保持 ADB，<code>2207:0006</code>。手机选择配置 2，录 HEVC 1920×1200，双眼和两路 IMU，与 30 fps 触发同步。目录是 <code>My Recordings/&lt;session&gt;/episode</code>，里面有 <code>cam_left.mp4</code> 和 <code>cam_right.mp4</code>。网页 Record 写到电脑。SD Record 写到 <code>/mnt/sdcard/recordings</code>，按钮停在 Writing 时不要拔卡。</p>
+      <p>走蓝牙时，手机在卡上开始和停止录制，再拷贝或上传。卡上的目录仍是 <code>camevision/sessions/</code>。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>采集</h2>
+      <table>
+        <tr><th>项</th><th>值</th></tr>
+        <tr><td>基线</td><td>75.0 mm。右窗是 CAM0，左窗是 CAM1。深度按此基线计算。</td></tr>
+        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。</td></tr>
+        <tr><td>帧率</td><td>SC233HGS。两眼共用现场页上选择的帧率：15、24、30 或 60。下一次录像使用这个帧率和选择的分辨率。<a href="#fps">设置</a>。</td></tr>
+        <tr><td>AE / AWB</td><td>rkaiq 3A 同时控制两路 ISP。两眼同一曝光与白平衡。从模式 HDR 关闭。</td></tr>
+        <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
+        <tr><td>时间戳</td><td>帧与 IMU 使用 CLOCK_MONOTONIC_ns。IMU JSON 含 CLOCK_REALTIME 与 ISO。RV-3028 设置系统时钟。录像：<code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
+        <tr><td>曝光 · 50 / 60 Hz</td><td>50 Hz：曝光 N × 10 ms。60 Hz：曝光 N × 8.333 ms。IQ 默认 50 Hz 抗闪烁。</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>录像</h2>
+      <p>标题下面那一行写出页面上选择的分辨率和帧率，然后是文件夹。Record 把这一段写到电脑的 <code>My Recordings</code>。SD Record 写到 microSD 的 <code>/mnt/sdcard/recordings</code>。</p>
+      <p>卡上的录像按下停止后，按钮停在 <strong>Writing...</strong>。卡先不要拔。两个成片都写完，按钮才会回到 SD Record。</p>
+      <p>每一段包含 <code>cam_left.mp4</code>、<code>cam_right.mp4</code>、时间戳、两路 IMU 和 <code>manifest.json</code>。画面方向与现场页一致。右窗是 CAM0、<code>/dev/video24</code>、<code>cam_left.mp4</code>、IMU0。左窗是 CAM1、<code>/dev/video32</code>、<code>cam_right.mp4</code>、IMU1。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>状态灯</h2>
+      <p>板上的 RGB 灯常亮。由 <code>ego_led_status.py</code> 独占。</p>
+      <table>
+        <tr><th>颜色</th><th>含义</th></tr>
+        <tr><td>白</td><td>正在启动。USB 还没有起来。</td></tr>
+        <tr><td>蓝</td><td>USB 已连接。正在等画面。</td></tr>
+        <tr><td>红</td><td>页面已起来，没有画面。</td></tr>
+        <tr><td>黄</td><td>有画面，但相机或 IMU 不齐。</td></tr>
+        <tr><td>青</td><td>两路相机和两路 IMU 都在。Wi-Fi 还没有连上。</td></tr>
+        <tr><td>绿</td><td>两路相机、两路 IMU 和 Wi-Fi 都在。</td></tr>
+        <tr><td>品红</td><td>正在录像。</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>驱动</h2>
+      <p>Boot FIT 中的内核为 <code>6.1.141-rt52</code>。树内节点来自 DTB。树外模块在 overlay 中，由启动脚本 <code>insmod</code>。</p>
+      <table>
+        <tr><th>模块</th><th>驱动 / 兼容串</th><th>位置</th><th>现场节点</th></tr>
+        <tr><td>MIPI 传感器</td><td><code>smartsens,sc233hgs</code></td><td>Boot FIT（内核 + DTB）</td><td>I2C <code>3-0030</code>、<code>6-0030</code> · 芯片 ID <code>0xcb61</code></td></tr>
+        <tr><td>MIPI CSI-2 D-PHY</td><td><code>csi2_dphy0</code> · <code>csi2_dphy1</code></td><td>DTB，各 4 通道</td><td>CSI RX0 / RX1 下的 PHY</td></tr>
+        <tr><td>MIPI CSI-2 主机</td><td><code>mipi0_csi2</code> · <code>mipi1_csi2</code></td><td>DTB</td><td>桥接到 CIF</td></tr>
+        <tr><td>CIF</td><td><code>rkcif</code> · <code>rkcif_mipi_lvds</code> · <code>rkcif_mipi_lvds1</code></td><td>DTB + Rockchip CIF</td><td>进入 ISP 的 RAW 通路</td></tr>
+        <tr><td>ISP / VPSS</td><td><code>rkisp</code> · <code>rkisp_vir0/1</code> · <code>rkvpss_vir0/1</code> · <code>rkdvbm</code></td><td>DTB + Rockchip ISP</td><td><code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1</td></tr>
+        <tr><td>3A / IQ</td><td><code>rkaiq_3A_server</code></td><td><code>/oem/usr/bin/</code> + overlay 中的 IQ JSON</td><td>两路 ISP 同一 AE / AWB。从模式 HDR 关闭。</td></tr>
+        <tr><td>IMU</td><td><code>st,lsm6dsv</code>（IIO）</td><td>Boot FIT · SPI0 / SPI1</td><td><code>/sys/bus/iio/devices/iio:device1…4</code>（陀螺 / 加速度 ×2）。步骤见 <a href="#imu-480">480 Hz</a>。精度见 <a href="hardware.html">硬件</a></td></tr>
+        <tr><td>Wi-Fi / BLE</td><td>SDIO <code>1FFE:6621</code> · <code>skw_sdio_lite</code> · <code>swt6621s_wifi</code> · <code>skwbt</code></td><td>Overlay <code>swt6621-rt52/</code> + 固件 <code>swt6621_fw/</code></td><td><code>mmc2</code> · <code>wlan0</code> · <code>hci0</code></td></tr>
+        <tr><td>Wi-Fi 协议栈</td><td><code>cfg80211</code> · <code>mac80211</code> · AES / CCM</td><td>由 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>camevision-wifi.sh</code></a> 加载</td><td>nl80211 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
+        <tr><td>USB 配件</td><td>DWC3 <code>dr_mode=peripheral</code> · configfs gadget</td><td>DTB + rootfs</td><td>ADB <code>2207:0006</code> · UDC <code>21500000.usb</code></td></tr>
+        <tr><td>eMMC / SD / SDIO 主机</td><td><code>emmc</code> · <code>sdmmc0</code> · <code>sdmmc1</code></td><td>DTB</td><td><code>mmc0</code> eMMC · <code>mmc1</code> µSD · <code>mmc2</code> Wi-Fi</td></tr>
+        <tr><td>RTC / 电源管理</td><td><code>rv3028</code> I2C2 0x52 · <code>rk801</code> I2C0 0x27</td><td>DTB</td><td><code>/dev/rtc0</code> · PMIC 稳压器</td></tr>
+        <tr><td>NPU / GPU / MPP</td><td>rknpu · mali · mpp</td><td>内核 + overlay 中的 <code>kmpp-rt52.ko</code></td><td><code>/dev/rknpu</code> · <code>/dev/mali*</code> · <code>/dev/mpp_service</code></td></tr>
+      </table>
+      <p>DTB 中的相机通路：传感器 → D-PHY → CSI-2 → CIF → ISP → VPSS。Wi-Fi 模块按本 rt52 内核编译，从 <code>/userdata/swt6621-rt52</code> 加载。固件在 <code>/userdata/swt6621_fw</code>（Seekwave / SWT6621S NV）。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>设备树</h2>
+      <p>板级源：<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>。每种传感器一个文件（<code>-sc233hgs</code>、<code>-ar0235</code>、<code>-ox05b1s</code>），由各启动镜像中的编译设备树导出。型号字符串 <code>CameVision Ego</code>，兼容 <code>camemake,camevision-ego</code>。</p>
+      <p>Boot FIT 携带编译后的 DTB。改 DTS 后需重建并写入 boot 分区。</p>
+      <table>
+        <tr><th>节点</th><th>状态</th></tr>
+        <tr><td><code>i2c3/sc233hgs@30</code> · <code>i2c-gpio-cam1/sc233hgs@30</code></td><td>双相机，27 MHz XVCLK，4 通道</td></tr>
+        <tr><td><code>i2c4</code></td><td>关闭：CAM1 SCL/SDA 对调，改用软件模拟</td></tr>
+        <tr><td><code>csi2_dphy0/1</code> · <code>mipi0/1_csi2</code> · <code>rkcif*</code> · <code>rkisp*</code> · <code>rkvpss*</code></td><td>正常：双通路</td></tr>
+        <tr><td><code>spi0/imu@0</code> · <code>spi1/imu@0</code></td><td><code>st,lsm6dsv</code>，SPI 模式 3，1 MHz，<code>st,odr-triggered</code></td></tr>
+        <tr><td><code>sdmmc1</code> + <code>sdio-pwrseq</code> · <code>wireless-wlan</code> · UART2 蓝牙</td><td>VS6621</td></tr>
+        <tr><td><code>emmc</code> 8 位 HS200 · <code>sdmmc0</code> 4 位</td><td>正常</td></tr>
+        <tr><td><code>usb@21500000</code></td><td><code>dr_mode = peripheral</code>（ADB）</td></tr>
+        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>gmac</code> · <code>dsi</code> · <code>i2c1</code> · <code>i2c5</code></td><td>关闭</td></tr>
+        <tr><td><code>uart0</code></td><td>调试串口 1.5 Mbaud</td></tr>
+      </table>
+    </div>
+  </section>
+  <section id="imu-480">
+    <div class="wrap">
+      <h2>IMU 480 Hz</h2>
+      <p>两颗 LSM6DSVQTR。加速度和陀螺速率：<code>sampling_frequency</code>。</p>
+      <table>
+        <tr><th>相机</th><th>现场页</th><th>总线</th><th>陀螺</th><th>加速度</th></tr>
+        <tr><td>CAM0</td><td>右</td><td>SPI0</td><td><code>iio:device1</code></td><td><code>iio:device2</code></td></tr>
+        <tr><td>CAM1</td><td>左</td><td>SPI1</td><td><code>iio:device3</code></td><td><code>iio:device4</code></td></tr>
+      </table>
+      <p>目录：<code>/sys/bus/iio/devices/iio:deviceN/</code>。SPI 模式 3，1 MHz。数据就绪为 INT1。设备树：<code>st,odr-triggered</code>。</p>
+      <h3>可选值</h3>
+      <p>第 2 步打印当前驱动的 <code>sampling_frequency_available</code>。第 4 步、<code>ODR</code>、两处 <code>write_text</code> 各取该列表中的一个数。</p>
+      <table>
+        <tr><th></th><th>Hz</th></tr>
+        <tr><td>加速度</td><td>1.875 · 7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td></tr>
+        <tr><td>陀螺</td><td>7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td></tr>
+      </table>
+      <h3>1. 打开壳</h3>
+      <pre>adb shell</pre>
+      <h3>2. 核对四个设备</h3>
+      <pre>for d in 1 2 3 4; do
+  echo -n "device$d "
+  cat /sys/bus/iio/devices/iio:device$d/name
+  echo -n "  available "
+  cat /sys/bus/iio/devices/iio:device$d/sampling_frequency_available
+  echo
+done</pre>
+      <p>每行 <code>name</code> 为 LSM6DSV 驱动。</p>
+      <h3>3. 关闭缓冲</h3>
+      <p><code>buffer/enable</code> 为 1 时，写入 <code>sampling_frequency</code> 会被拒绝。</p>
+      <pre>for d in 1 2 3 4; do
+  echo 0 > /sys/bus/iio/devices/iio:device$d/buffer/enable
+done</pre>
+      <h3>4. 设为 480 Hz</h3>
+      <pre>for d in 1 2 3 4; do
+  echo 480 > /sys/bus/iio/devices/iio:device$d/sampling_frequency
+done</pre>
+      <h3>5. 读回</h3>
+      <pre>for d in 1 2 3 4; do
+  echo -n "device$d "
+  cat /sys/bus/iio/devices/iio:device$d/sampling_frequency
+done</pre>
+      <p>每行读数为 <code>480</code>。端口 8083 的 JSON：<code>odr_hz</code> 为请求速率。<code>read_hz</code> 为两路 IMU 的 sysfs 轮询速率之和。</p>
+      <h3>6. 480 写在哪里</h3>
+      <p>四个 <code>sampling_frequency</code> 文件是芯片速率。现场页和录像写的是这四个文件。</p>
+      <table>
+        <tr><th>位置</th><th>何时写入芯片</th><th>速率显示在哪里</th></tr>
+        <tr>
+          <td>现场页</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a>，板上为 <code>/userdata/ego_imu_hud.py</code>。<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-stereo.sh"><code>camevision-stereo.sh</code></a> 在开机时、该进程未运行时启动它。进程启动时，每个加速度和每个陀螺各写入一次 <code>ODR = "480"</code>。先把 <code>buffer/enable</code> 置 0。</td>
+          <td>端口 8083，以及现场页 <code>/imu</code>。<code>odr_hz</code> 是正在运行的进程里的 <code>ODR</code>。<code>read_hz</code> 是抬头显示的轮询速率，两路 IMU 相加。</td>
+        </tr>
+        <tr>
+          <td>手机实时 IMU</td>
+          <td>手机链路读取端口 8083。芯片写入见上一行现场页。</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_phone_link.py"><code>tools/ego_phone_link.py</code></a>，板上为 <code>/userdata/ego_phone_link.py</code>，发送该 JSON 里的 <code>odr_hz</code>、<code>imu0</code>、<code>imu1</code>。</td>
+        </tr>
+        <tr>
+          <td>网页录像</td>
+          <td><code>POST /record/start</code> 调用 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a> 的 <code>start()</code>，板上为 <code>/userdata/ego_record.py</code>。<code>_imu_loop</code> 向四个文件写入 <code>480</code>，然后读原始寄存器。</td>
+          <td>录像中的 IMU 行。每一行的时间戳是读取时的 <code>CLOCK_MONOTONIC</code>。循环在两次读取之间等待 1 ms。</td>
+        </tr>
+        <tr>
+          <td>手机录像</td>
+          <td><code>POST /record/phone/start</code> 和 <code>POST /record/phone/start-sd</code> 调用同一个 <code>start()</code>。</td>
+          <td>录像中同样的 IMU 行。</td>
+        </tr>
+        <tr>
+          <td>本机录像</td>
+          <td><code>POST /record/local/start</code> 调用同一个 <code>start()</code>。</td>
+          <td>录像中同样的 IMU 行。</td>
+        </tr>
+        <tr>
+          <td>壳</td>
+          <td>第 4 步当时写入四个文件。</td>
+          <td>第 5 步，<code>cat sampling_frequency</code>。</td>
+        </tr>
+      </table>
+      <h3>7. 改这个数</h3>
+      <p>现场页：改 <code>/userdata/ego_imu_hud.py</code> 里的 <code>ODR</code>。该进程启动时写入新值。开机由 <code>/userdata/camevision-stereo.sh</code> 在进程未运行时启动。在这次启动之前，端口 8083 和 <code>/imu</code> 继续报当前进程的 <code>ODR</code>。手机实时 IMU 跟随这份 JSON。</p>
+      <p>录像：改 <code>/userdata/ego_record.py</code> 里 <code>_imu_loop</code> 的两处 <code>write_text</code>。下一次 <code>/record/start</code>、<code>/record/phone/start</code>、<code>/record/phone/start-sd</code> 或 <code>/record/local/start</code> 时写入新值。</p>
+      <p>壳：第 4 步写入芯片。正在运行的抬头显示保持自己的 <code>odr_hz</code>。下一次抬头显示启动和下一次录像开始，把各自的值写入这四个文件。</p>
+      <h3>8. 录像里保存的样本</h3>
+      <p><code>ego_record.py</code> 约每 1 ms 读取 <code>in_accel_x_raw</code>、<code>in_accel_y_raw</code>、<code>in_accel_z_raw</code>、<code>in_anglvel_x_raw</code>、<code>in_anglvel_y_raw</code>、<code>in_anglvel_z_raw</code>。时间戳是读取时的 <code>CLOCK_MONOTONIC</code>。写入的是该次读取时寄存器中的值。同一样本可能写入两次。两次读取之间到达的样本可能被跳过。</p>
+      <p>每个输出周期一个样本来自传感器 FIFO，或来自 INT1 上 DRDY 触发的 IIO buffer。抬头显示和录像读取 oneshot sysfs。</p>
+    </div>
+  </section>
+    <section id="fps">
+    <div class="wrap">
+      <h2>现场页设置</h2>
+      <p>打开 <a href="http://127.0.0.1:8081/">http://127.0.0.1:8081/</a>。下面每一项都在这个页面上设置。相机把设置存下来。拔掉电源之后仍然在。</p>
+      <p>每个控件旁边有一个 <strong>?</strong>。点它，会打开一句说明。再点同一个 <strong>?</strong>，说明关闭。说明跟随页面顶部选择的语言。</p>
+      <p>标题下面那一行使用当前选择的分辨率和帧率。改其中一项，这一行跟着改。</p>
+      <img src="../assets/live-settings.png" alt="现场页上的画面、视图和连接">
+
+      <h3>画面</h3>
+      <table>
+        <tr><th>控件</th><th>选项</th><th>作用</th></tr>
+        <tr><td>自动曝光</td><td>按钮</td><td>相机自己设定曝光、增益和 ISO。滑块停在原处，直到你再拨动。</td></tr>
+        <tr><td>曝光</td><td>滑块，毫秒</td><td>传感器收集光线的时间。数值越大，进光越多。不带动增益或 ISO。</td></tr>
+        <tr><td>增益</td><td>滑块</td><td>提高亮度。不带动 ISO。</td></tr>
+        <tr><td>ISO</td><td>滑块</td><td>提高亮度。不带动增益。</td></tr>
+        <tr><td>灯光</td><td>50 Hz、60 Hz</td><td>按房间灯光选择。相机保存这个选择，并把对应的抗闪烁频率写入图像质量文件。</td></tr>
+        <tr><td>IMU</td><td>120、240、480</td><td>每秒运动采样次数。480 是芯片的完整数据流。240 保留每第二个采样。120 保留每第四个。每个 IMU 跟自己的相机。</td></tr>
+        <tr><td>HDR</td><td>关、HDR</td><td>HDR 使用传感器的最高 HDR。关则不用 HDR。</td></tr>
+      </table>
+      <p>曝光、增益、ISO 和灯光也写入 <code>/userdata/ego-light.conf</code>。</p>
+
+      <h3>视图</h3>
+      <table>
+        <tr><th>控件</th><th>选项</th><th>作用</th></tr>
+        <tr><td>帧率</td><td>15、24、30、60</td><td>两路画面共用的触发，也是下一次录像的目标帧率。60 是最高选项。画面上打印的数字是实测速率。</td></tr>
+        <tr><td>分辨率</td><td>1920×1200、1280×800、960×600</td><td>每路实时画面和下一次录像的像素尺寸。1920×1200 是传感器的整幅画面。</td></tr>
+        <tr><td>旋转</td><td>0、90、180、270</td><td>旋转两路画面。录像使用同样的旋转。</td></tr>
+        <tr><td>对调</td><td>按钮</td><td>对调左右画面。运动传感器仍跟自己的相机。</td></tr>
+      </table>
+      <p>右边是 CAM0、<code>/dev/video24</code>、文件 <code>cam_left</code>、IMU0。左边是 CAM1、<code>/dev/video32</code>、文件 <code>cam_right</code>、IMU1。</p>
+
+      <h3>深度</h3>
+      <p>按顶部的<strong>深度</strong>。视图卡片这时显示深度控件。</p>
+      <img src="../assets/live-depth-settings.png" alt="视图卡片里的深度控件">
+      <table>
+        <tr><th>控件</th><th>选项</th><th>作用</th></tr>
+        <tr><td>深度帧率</td><td>10、15、20</td><td>页面要达到的每秒深度画面数。</td></tr>
+        <tr><td>颜色</td><td>彩虹、灰度、热力、白色</td><td>用来表示远近的颜色。</td></tr>
+        <tr><td>精度</td><td>快速、均衡、精细</td><td>深度计算的细致程度。精细更慢。</td></tr>
+        <tr><td>分辨率</td><td>1920×1200、1280×800、960×600</td><td>深度画面的像素尺寸。深度 JPEG 就是这个尺寸。</td></tr>
+        <tr><td>提示</td><td>复选框</td><td>显示或隐藏“使用深度前请先标定”的提示。</td></tr>
+      </table>
+      <p>标定在这条提示上，也在顶部。一次完成的标定写入 <code>/userdata/camevision/npu_depth.json</code>。深度视图使用这个文件。</p>
+
+      <h3>连接</h3>
+      <table>
+        <tr><th>控件</th><th>作用</th></tr>
+        <tr><td>Wi-Fi</td><td>网络名称。搜索从相机查找网络。输入密码后按应用。相机保存这个网络。该网络的地址是名称下面的一行小字。</td></tr>
+        <tr><td>深度网络摄像头（测试）</td><td>在 Wi-Fi 上持续提供深度画面。快速、均衡、精细各有链接，颜色写在链接里。见<a href="#depth-webcam">深度网络摄像头</a>。</td></tr>
+        <tr><td>BLE</td><td>其他设备看到的名称。开用来打开或关闭这个名称。</td></tr>
+      </table>
+
+      <h3>设置存在哪里</h3>
+      <p>页面写入 <code>/userdata/camevision/viewer.json</code>。字段有 <code>fps</code>、<code>res</code>、<code>rotate</code>、<code>swap</code>、<code>imu_hz</code>、<code>view</code>、<code>lang</code>、<code>hdr</code>、<code>depth_fps</code>、<code>depth_color</code>、<code>depth_acc</code>、<code>depth_res</code>、<code>depth_warn</code>、<code>depth_rtsp</code>、<code>wifi_ssid</code>、<code>ble_name</code>、<code>ble_on</code>。</p>
+      <p>曝光、增益、ISO 和灯光写入 <code>/userdata/ego-light.conf</code>。灯光还会改写图像质量文件里的抗闪烁频率。</p>
+      <p>页面顶部的语言菜单是 English 和中文。这个选择存在 <code>viewer.json</code> 的 <code>lang</code> 里。</p>
+    </div>
+  </section>
+
+<section id="app">
+    <div class="wrap">
+      <h2>手机应用</h2>
+      <p>写入前选择手机应用。手机作为主机。用 USB 线把相机插到手机上。画面跟你写入的镜像一致：一路相机，或双路镜像里的每一路相机。录像写在这台手机上。写入后把相机重启一次。电脑自己的连接还在。</p>
+      <p>手机上的设置就是相机页面上的设置。改动存在相机上。</p>
+      <h2>UVC</h2>
+      <p>测试版。如果要让电脑把相机当成 USB 相机，而不是走编程连接，写入前选择 UVC。出现哪些相机，由镜像决定。一路相机镜像只出现一路。双路镜像每一路各出现一次。只有镜像里带深度时，才会出现深度。</p>
+    </div>
+  </section>
+
+<section id="wifi">
+    <div class="wrap">
+      <h2>Wi-Fi 名称和密码</h2>
+      <p>相机加入 <code>/userdata/wpa_camevision.conf</code> 里的网络。源文件：<code>tools/wpa_camevision.conf</code>。<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>camevision-wifi.sh</code></a> 把该板上文件读作 <code>CONF</code>。</p>
+      <h3>1. 字段</h3>
+      <pre>network={
+	ssid="network name"
+	psk="passphrase"
+	key_mgmt=WPA-PSK
+	proto=RSN
+	pairwise=CCMP
+	group=CCMP
+	priority=10
+	scan_ssid=1
+}</pre>
+      <table>
+        <tr><th>字段</th><th>作用</th></tr>
+        <tr><td><code>ssid</code></td><td>网络名称。</td></tr>
+        <tr><td><code>psk</code></td><td>密码。</td></tr>
+        <tr><td><code>key_mgmt</code></td><td>本文件为 <code>WPA-PSK</code>。</td></tr>
+        <tr><td><code>proto</code></td><td><code>RSN</code>。</td></tr>
+        <tr><td><code>pairwise</code> · <code>group</code></td><td><code>CCMP</code>。</td></tr>
+        <tr><td><code>priority</code></td><td><code>10</code>。</td></tr>
+        <tr><td><code>scan_ssid</code></td><td><code>1</code>。</td></tr>
+      </table>
+      <h3>2. 改板上文件</h3>
+      <pre>adb shell
+vi /userdata/wpa_camevision.conf</pre>
+      <p>改 <code>ssid</code> 和 <code>psk</code>。保留引号。该文件在 <code>/userdata</code>，重启后仍在。</p>
+      <h3>3. 重新加入</h3>
+      <pre>sh /userdata/camevision-wifi.sh</pre>
+      <p><code>camevision-wifi.sh</code> 用该文件在 <code>wlan0</code> 上启动 <code>wpa_supplicant</code>，驱动 <code>nl80211</code>。开机时 <code>/userdata/camevision-stereo.sh</code> 在 <code>wlan0</code> 没有 IPv4 地址且该脚本未运行时执行同一脚本。</p>
+      <h3>4. 读回</h3>
+      <pre>wpa_cli -i wlan0 status
+ip -4 addr show wlan0</pre>
+      <p><code>wpa_state=COMPLETED</code> 表示已加入。该状态里的 <code>ssid</code> 是文件中的名称。<code>ip -4 addr</code> 在 DHCP 之后显示地址。日志：<code>/userdata/wifi.log</code> 和 <code>/userdata/wpa.log</code>。</p>
+    </div>
+  </section>
+
+<section id="depth-webcam">
+    <div class="wrap">
+      <h2>深度网络摄像头（测试）</h2>
+      <p>深度画面可以通过 Wi-Fi 作为网络摄像头打开。彩色相机仍留在网页上。相机一次只出一幅深度画面。打开的链接决定精细度和颜色。</p>
+      <p>在实时页面的“连接”里打开<strong>深度网络摄像头（测试）</strong>。Wi-Fi 地址是网络名称下面的一行小字。离线工具里，只有在安装步骤填写了 Wi-Fi 名称之后才能打开这项。名称空着时，这个选项保持关闭。</p>
+      <p>打开之后，相机会一直做深度画面，链接也一直开着。播放器可以连上，也可以断开。画面会继续，直到这个开关关掉。再打开另一个链接，深度画面就换成那个精细度和那个颜色。</p>
+      <p>端口 <code>8554</code>。把 <code>&lt;camera-ip&gt;</code> 换成那一行上的地址。</p>
+      <table>
+        <tr><th>精细度</th><th>颜色</th><th>链接</th></tr>
+        <tr><td>快速</td><td>彩虹</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/jet</code></td></tr>
+        <tr><td>快速</td><td>灰度</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/gray</code></td></tr>
+        <tr><td>快速</td><td>热力</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/heat</code></td></tr>
+        <tr><td>快速</td><td>白色</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/white</code></td></tr>
+        <tr><td>均衡</td><td>彩虹</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/jet</code></td></tr>
+        <tr><td>均衡</td><td>灰度</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/gray</code></td></tr>
+        <tr><td>均衡</td><td>热力</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/heat</code></td></tr>
+        <tr><td>均衡</td><td>白色</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/white</code></td></tr>
+        <tr><td>精细</td><td>彩虹</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/jet</code></td></tr>
+        <tr><td>精细</td><td>灰度</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/gray</code></td></tr>
+        <tr><td>精细</td><td>热力</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/heat</code></td></tr>
+        <tr><td>精细</td><td>白色</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/white</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>烧录</h2>
+      <p>Maskrom。空板或已有镜像的板均可。</p>
+      <h3>分区表</h3>
+      <table>
+        <tr><th>LBA</th><th>镜像</th><th>本包位置</th></tr>
+        <tr><td>loader（db 一次）</td><td><code>rv1126b_spl_loader_k4a8g.bin</code></td><td><code>restore/known-good-20260819-camera-adb/</code> 或 <code>restore/updates/current/</code></td></tr>
+        <tr><td><code>0x0</code></td><td><code>env.img</code></td><td>同上</td></tr>
+        <tr><td><code>0x40</code></td><td><code>idblock.img</code></td><td>同上</td></tr>
+        <tr><td><code>0x440</code></td><td><code>uboot.img</code></td><td>同上</td></tr>
+        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code></td><td>内核 + DTB FIT</td></tr>
+        <tr><td><code>0x7C40</code></td><td><code>userdata.img</code></td><td>再写 overlay</td></tr>
+        <tr><td><code>0x207C40</code></td><td><code>oem_noko.img</code></td><td>IQ 二进制、rkaiq、oem 库</td></tr>
+        <tr><td><code>0x607C40</code></td><td><code>rootfs_bootstable.img</code></td><td>根文件系统</td></tr>
+      </table>
+      <h3>命令行</h3>
+      <pre>python tools/cv_ego_flash.py --prebuilt</pre>
+      <p><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_flash.py"><code>tools/cv_ego_flash.py</code></a> → <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_wifi_full_flash.py"><code>tools/cv_ego_wifi_full_flash.py</code></a>。先 <code>upgrade_tool db</code> 写一次 1 GB DDR loader，再 <code>wl</code> 各 LBA，<code>rd</code>，然后通过 ADB 写 overlay。</p>
+      <pre>host/upgrade_tool.exe db restore/known-good-20260819-camera-adb/rv1126b_spl_loader_k4a8g.bin
+host/upgrade_tool.exe wl 0x0    env.img
+host/upgrade_tool.exe wl 0x40   idblock.img
+host/upgrade_tool.exe wl 0x440  uboot.img
+host/upgrade_tool.exe wl 0x2440 camevision_boot_ego.img
+host/upgrade_tool.exe wl 0x7C40 userdata.img
+host/upgrade_tool.exe wl 0x207C40 oem_noko.img
+host/upgrade_tool.exe wl 0x607C40 rootfs_bootstable.img
+host/upgrade_tool.exe rd
+python tools/cv_ego_overlay_deploy.py</pre>
+      <h3>只重建 boot FIT</h3>
+      <p><code>python tools/cv_ego_flash.py --rebuild</code> 运行 DTB 补丁与 <code>tools/cv_pack_release02.py</code>，再写同样分区。Boot 镜像：<code>camevision_boot_ego.img</code>（FIT，11 MiB / <code>0x5800</code> 扇区）。</p>
+      <h3>只更新用户态</h3>
+      <p>分区不动。文件在 <code>tools/</code>，然后 <code>python tools/cv_ego_overlay_deploy.py</code>。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>启动链</h2>
+      <ol>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S11hwclock"><code>S11hwclock</code></a>：RV-3028 → 系统时钟。</li>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S99ego-stereo"><code>S99ego-stereo</code></a>：等待后启动立体脚本。</li>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-stereo.sh"><code>tools/camevision-stereo.sh</code></a>：kmpp、Wi-Fi、rkaiq 3A、IMU 抬头显示，然后 <code>ego_stereo.py</code>。</li>
+        <li>电脑 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_page.py"><code>tools/cv_ego_page.py</code></a>：<code>adb forward</code> 8081 与 8083，打开浏览器（英文界面）。</li>
+      </ol>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>板上</h2>
+      <table>
+        <tr><th>模块</th><th>文件</th><th>板上路径</th><th>作用</th></tr>
+        <tr><td>现场立体</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td><td><code>/userdata/ego_stereo.py</code> · 端口 8081</td><td>读 <code>/dev/video24</code>（CAM0）与 <code>/dev/video32</code>（CAM1）。JPEG 现场页、深度叠加、标定路由、录像控制。加载 <code>libego_stereo.so</code>。</td></tr>
+        <tr><td>匹配器</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/sdk/src/camera/stereo_native.c"><code>tools/stereo_native.c</code></a></td><td><code>/userdata/libego_stereo.so</code></td><td>C 块匹配与 NV12 叠加。现场页加载的共享库。</td></tr>
+        <tr><td>FSYNC / EFSYNC</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td><td>现场页导入</td><td>GPIO4_A1/A0 + GPIO6_C2/C3，两眼同一节拍。RV1126B 直接控制，为该 SoC 能达到的最高同步。传感器寄存器 0x3222 / 0x3282。传感器 60 fps，Ego 最高 60 fps，两眼共用 30 fps 触发。</td></tr>
+        <tr><td>IMU 抬头显示</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a></td><td><code>/userdata/ego_imu_hud.py</code> · 端口 8083</td><td>IMU0（SPI0，CAM0）与 IMU1（SPI1，CAM1）的 JSON。现场页把 <code>/imu</code> 代理到此端口。</td></tr>
+        <tr><td>标定界面</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td><td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td><td>浏览器界面（英文）。经现场页写入 <code>/userdata/ego_calib.json</code>（<code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code>）。</td></tr>
+        <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>1920×1200 Y 平面上的 ISO 12233 斜边 MTF50。<code>/focus/start</code>、<code>/focus/stop</code>。</td></tr>
+        <tr><td>录像（板）</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a></td><td>由现场页启动</td><td>把现场 NV12 的 HEVC 送到电脑 8091。<code>/record/start</code>、<code>/record/stat</code>。</td></tr>
+        <tr><td>Wi-Fi STA</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>tools/camevision-wifi.sh</code></a></td><td><code>/userdata/camevision-wifi.sh</code></td><td>VS6621 模块 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
+        <tr><td>IQ</td><td><code>overlay/iqfiles/…default.json</code></td><td><code>/userdata/iqfiles/</code> → <code>/oem/usr/share/iqfiles/</code></td><td>SC233HGS 3A / ISP 调参，供 <code>rkaiq_3A_server</code> 使用。</td></tr>
+        <tr><td>设备树</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a></td><td>FIT / boot 镜像</td><td>相机、IMU、Wi-Fi、SD、LED、USB 配件。硬件页是该文件的管脚表。</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>现场页路由</h2>
+      <p>在板上。主机用 <code>python tools/cv_ego_page.py</code> 打开。界面为英文。</p>
+      <table>
+        <tr><th>路径</th><th>内容</th></tr>
+        <tr><td><code>/</code></td><td>现场 HTML：<code>/ov0</code> 与 <code>/ov1</code> MJPEG</td></tr>
+        <tr><td><code>/ov0</code> · <code>/ov1</code></td><td>带深度叠加的 MJPEG</td></tr>
+        <tr><td><code>/raw0</code> · <code>/raw1</code></td><td>无叠加的 MJPEG</td></tr>
+        <tr><td><code>/depth</code></td><td>深度视图</td></tr>
+        <tr><td><code>/snap0</code> · <code>/snap1</code> · <code>/snapx</code></td><td>单张 JPEG</td></tr>
+        <tr><td><code>/stat</code></td><td>JSON 状态</td></tr>
+        <tr><td><code>/imu</code></td><td>来自 :8083 的 JSON</td></tr>
+        <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC 状态</td></tr>
+        <tr><td><code>/cal</code></td><td>标定界面（英文）</td></tr>
+        <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>标定会话</td></tr>
+        <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
+        <tr><td><code>/align</code></td><td>立体对齐</td></tr>
+        <tr><td><code>/record/start</code> · <code>/record/stat</code></td><td>会话录像</td></tr>
+      </table>
+      <p>IMU JSON 与立体页一同转发（<code>cv_ego_page.py</code>）。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>本机</h2>
+      <table>
+        <tr><th>模块</th><th>文件</th><th>作用</th></tr>
+        <tr><td>首次主机</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_host_setup.py"><code>tools/cv_ego_host_setup.py</code></a></td><td>捆绑 Python、USB 驱动 / udev</td></tr>
+        <tr><td>USB 驱动</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_driver.py"><code>tools/cv_ego_driver.py</code></a></td><td>Rockusb + ADB（Windows），udev 2207（Linux）</td></tr>
+        <tr><td>烧录</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_flash.py"><code>tools/cv_ego_flash.py</code></a></td><td>Maskrom 写入 loader…rootfs，再写 overlay</td></tr>
+        <tr><td>Overlay 推送</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_overlay_deploy.py"><code>tools/cv_ego_overlay_deploy.py</code></a></td><td>经 ADB 把 overlay 拷到 <code>/userdata</code></td></tr>
+        <tr><td>打开现场页</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_page.py"><code>tools/cv_ego_page.py</code></a></td><td>转发 8081 / 8083</td></tr>
+        <tr><td>自动启动</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_autostart.py"><code>tools/cv_ego_autostart.py</code></a></td><td>主机监视：部署 + 转发 + 页面</td></tr>
+        <tr><td>诊断</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_diag.py"><code>tools/cv_ego_diag.py</code></a></td><td>ADB 转储：身份、I2C、IMU、视频、dmesg</td></tr>
+        <tr><td>更新</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_update.py"><code>tools/cv_ego_update.py</code></a></td><td>GitHub 或 zip → <code>restore/updates/current</code></td></tr>
+        <tr><td>录像（主机）</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_record_host.py"><code>tools/cv_ego_record_host.py</code></a></td><td>监听 8091，写入会话文件夹</td></tr>
+        <tr><td>路径</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_paths.py"><code>tools/cv_ego_paths.py</code></a></td><td>ADB、upgrade_tool、镜像、overlay 根目录</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>替换一块</h2>
+      <p>文件放在 <code>tools/</code>，然后：</p>
+      <pre>python tools/cv_ego_overlay_deploy.py</pre>
+      <p>现场进程：<code>python3 /userdata/ego_stereo.py</code>。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>引用</h2>
+      <p>这台相机最初的编程使用了 Luckfox 开发套件。<a href="https://www.luckfox.com/">Luckfox</a>。</p>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="../LICENSE">MIT 许可证</a></div>
+      <div><a href="https://github.com/Camemake/CameVision-EGO-Camera">github.com/Camemake/CameVision-EGO-Camera</a></div>
+    </div>
+  </footer>
+</body>
+</html>

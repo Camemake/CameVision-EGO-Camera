@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CameVision EGO · CV-EGO01-OS · Camemake</title>
+  <meta name="description" content="CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="CameVision EGO · CV-EGO01-OS · Camemake">
+  <meta property="og:description" content="CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CameVision EGO · CV-EGO01-OS · Camemake">
+  <meta name="twitter:description" content="CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/#webpage","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO · CV-EGO01-OS · Camemake","description":"CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"en","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"Product","@id":"https://www.camemake.eu/shop/camevision-ego-dual-global-shutter-ai-stereo-camera-2414#product","name":"CameVision EGO","sku":"CV-EGO01-OS","mpn":"CV-EGO01-OS","brand":{"@type":"Brand","name":"Camemake"},"manufacturer":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/shop/camevision-ego-dual-global-shutter-ai-stereo-camera-2414","image":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png","description":"CameVision EGO development kit. Supported sensors: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. RV1126B NPU.","category":"Global-shutter AI camera"},{"@type":"ItemList","name":"Image sensors","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"SmartSens SC233HGS","url":"https://www.smartsenstech.com/en/gs_products"}},{"@type":"ListItem","position":2,"item":{"@type":"Product","name":"OmniVision OG02C10","url":"https://www.ovt.com/products/og02c10/"}},{"@type":"ListItem","position":3,"item":{"@type":"Product","name":"ams OSRAM MIRA220","url":"https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220"}},{"@type":"ListItem","position":4,"item":{"@type":"Product","name":"onsemi AR0235","url":"https://www.onsemi.com/products/sensors/image-sensors/ar0235"}},{"@type":"ListItem","position":5,"item":{"@type":"Product","name":"OmniVision OX05B1S","url":"https://www.ovt.com/products/ox05b/"}},{"@type":"ListItem","position":6,"item":{"@type":"Product","name":"Kaimou GS2.3","url":"https://www.kaimou-semiconductor.com/en/specification"}}]}]}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake stereo &middot; NPU</span>
+      </div>
+      <nav>
+        <a class="active" href="index.html">Product</a>
+        <a href="start.html">Get started</a>
+        <a href="flash.html">Flash</a>
+        <a href="hardware.html">Hardware</a>
+        <a href="mechanical.html">Mechanical</a>
+        <a href="optics.html">Optics</a>
+        <a href="software.html">Software</a>
+        <a href="datasheet.html">Datasheet</a>
+      </nav>
+      <div class="lang"><a class="on" href="index.html">EN</a><a href="zh/index.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">CV-EGO01-OS · V1.I1</div>
+      <h1>CameVision Ego</h1>
+      <p class="lead">Dual global-shutter stereo on one board. Two cameras, one IMU per eye, on-board NPU, USB-C, Wi-Fi 6, BLE, eMMC and battery pads.</p>
+      <p class="lang" style="display:inline-flex;margin:12px 0 0"><a class="on" href="index.html">English</a><a href="zh/index.html">中文</a></p>
+      <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy CameVision EGO</a>
+        <a class="btn" href="start.html">Get started</a>
+        <a class="btn" href="datasheet.html">Datasheet</a>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>This board</h2>
+      <div class="grid">
+        <div class="card"><strong>SKU</strong>CV-EGO01-OS · hardware V1.I1</div>
+        <div class="card"><strong>Cameras</strong>Supported: SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220. Dual global shutter, 4-lane MIPI per eye. <a href="datasheet.html">Datasheet</a></div>
+        <div class="card"><strong>Sync</strong>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. 75.0 mm baseline.</div>
+        <div class="card"><strong>IMU</strong>LSM6DSVQTR ×2, 16-bit, 480 Hz. ST typical 60 µg/√Hz · 2.8 mdps/√Hz. One SPI bus beside each camera. <a href="hardware.html">Precision</a></div>
+        <div class="card"><strong>Compute</strong>RV1126B · NPU · 1 GB DDR4 · 16 GB eMMC</div>
+        <div class="card"><strong>I/O</strong>USB-C ADB · Wi-Fi 6 + BLE (VS6621) · microSD · RV-3028 RTC · BQ24072 charge</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Capture</h2>
+      <table>
+        <tr><th>Item</th><th>Value</th></tr>
+        <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
+        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
+        <tr><td>Frame rate</td><td>SC233HGS. Both eyes share one 30 fps trigger. Recordings are 1920x1200 HEVC and last as long as the capture.</td></tr>
+        <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
+        <tr><td>IMU</td><td>LSM6DSVQTR ×2 · 480 Hz</td></tr>
+        <tr><td>Timestamp</td><td>CLOCK_MONOTONIC_ns on frames and IMU. CLOCK_REALTIME + ISO on IMU JSON. RV-3028 sets the system clock. Record: <code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
+        <tr><td>Exposure · 50 / 60 Hz</td><td>50 Hz: exposure N × 10 ms. 60 Hz: exposure N × 8.333 ms. IQ default 50 Hz anti-flicker.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Supported sensors</h2>
+      <p>This development kit supports these sensors. Each one is a global-shutter MIPI module on the same two-camera board. More cameras and optics are listed on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+      <table>
+        <tr><th>Sensor</th><th>Maker</th><th>On this kit</th></tr>
+        <tr><td><a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a></td><td>SmartSens</td><td>Released stereo image. Colour, global shutter.</td></tr>
+        <tr><td>SC132GS</td><td>SmartSens</td><td>Supported global shutter.</td></tr>
+        <tr><td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a></td><td>onsemi</td><td>Supported global shutter.</td></tr>
+        <tr><td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a></td><td>onsemi</td><td>Supported. Colour or mono.</td></tr>
+        <tr><td><a href="https://www.kaimou-semiconductor.com/en/specification">GS2.3</a></td><td>Kaimou</td><td>Supported. Mono or RGB.</td></tr>
+        <tr><td>AMS220</td><td>ams</td><td>Supported global shutter.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What you can build</h2>
+      <p>Use the same capture for visual-inertial work, depth, or a recording on its own. Each eye has a picture, its own IMU, and a timestamp. Depth is one map from the two pictures. A recording is the two movies, the timestamp files, and the two IMU files. There is no ROS driver in this release. Read the files the recorder writes.</p>
+      <p>Lens measurements stay on the <a href="optics.html">optics</a> page. Board measurements stay on the <a href="hardware.html">hardware</a> page and the <a href="datasheet.html">datasheet</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Global shutter on this platform</h2>
+      <p>EGO is a stereo MIPI board. Both eyes share one SoC, one pair of CSI PHYs, and one hardware tick. The sensors this kit supports are SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, and AMS220. Other global-shutter modules that Camemake fits are on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+      <p>Every option on this platform is a global-shutter MIPI module. Address on each bus is 0x30. CAM0 is I2C3; CAM1 is bit-banged I2C (SCL/SDA swapped on the PCB).</p>
+      <table>
+        <tr><th>Class</th><th>Optical / pixels</th><th>Typical sensors</th><th>This kit</th></tr>
+        <tr><td>VGA / 0.3–0.4 MP</td><td>1/6″–1/4″ · 640×480</td><td>SC035HGS, IMX287</td><td>Catalogue. <a href="https://www.camemake.eu">camemake.eu</a></td></tr>
+        <tr><td>~1 MP</td><td>1/4″–1/3″ · 1280×800 class</td><td>SC135HGS, OV9281 / OV9282, OG01A1B, AR0144</td><td>Catalogue. <a href="https://www.camemaker.com">camemaker.com</a></td></tr>
+        <tr><td>~1.3–1.6 MP</td><td>1/3″–1/2.9″</td><td>SC132GS, AR0134 / AR0135, IMX296, IMX273</td><td>SC132GS is supported</td></tr>
+        <tr><td>2–2.3 MP</td><td>1/2.8 in – 1/2.3 in</td><td>SC233HGS, AR0234, AR0235, Kaimou GS2.3, AMS220</td><td>Supported on this kit</td></tr>
+        <tr><td>5 MP</td><td>1/2.53 in</td><td>Measured dies stay in the optics tables</td><td>Lens data kept. Not a supported sensor in this release</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Sensor families</h2>
+      <table>
+        <tr><th>Maker</th><th>Lines</th><th>Examples in the Camemake catalogue</th><th>Notes</th></tr>
+        <tr>
+          <td><a href="https://www.smartsenstech.com/en/gs_products">SmartSens</a></td>
+          <td>HGS / GS / AT</td>
+          <td>SC035HGS, SC135HGS, SC221HGS, SC231HGS, <a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>, SC235HGS, SC430HGS, SC535HGS</td>
+          <td>SC233HGS and SC132GS are supported. The released image is SC233HGS.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.ovt.com/">OmniVision</a></td>
+          <td>OG / OV / OX</td>
+          <td><a href="https://www.ovt.com/products/og02c10/">OG02C10</a>, <a href="https://www.ovt.com/products/ox05b/">OX05B1S</a>, OV9281, OV9282, OV2311, OG01A1B, OG02B10, OG05B1B, OX03C10</td>
+          <td>Catalogue examples. Measured lens numbers stay on the optics page. More modules are on <a href="https://www.camemake.eu">camemake.eu</a>.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">onsemi</a></td>
+          <td>AR / PYTHON</td>
+          <td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>, AR0134, AR0135, AR0144, AR0234, NOIP1SN1300A</td>
+          <td>AR0234 and AR0235 are supported. AR0235 is colour or mono.</td>
+        </tr>
+        <tr>
+          <td>Sony</td>
+          <td>Pregius</td>
+          <td>IMX287, IMX296, IMX273, IMX392, IMX265, IMX250, IMX252</td>
+          <td>Catalogue. See <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>.</td>
+        </tr>
+        <tr>
+          <td>Camemake</td>
+          <td>AM</td>
+          <td><a href="https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220">MIRA220</a> (AM220)</td>
+          <td>AMS220 is supported. The optics tables measure this ams part as MIRA220 / AM220: 1600 × 1400, 2.80 µm, BSI global.</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.kaimou-semiconductor.com/">Kaimou</a></td>
+          <td>GS</td>
+          <td><a href="https://www.kaimou-semiconductor.com/en/specification">GS2.3</a></td>
+          <td>GS2.3 is supported. Mono or RGB. 1920 × 1200, 3.0 µm, 1/2.6 in.</td>
+        </tr>
+      </table>
+      <p>The development kit supports SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, and AMS220. Catalogue and shop: <a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>On the camera</h2>
+      <p>On the board: stereo page, calibration <code>/cal</code>, IMU HUD. Open from the host with <code>python tools/cv_ego_page.py</code>.</p>
+      <p><a href="datasheet.html">Datasheet</a> · <a href="start.html">Get started</a> · <a href="hardware.html">Pinmux</a> · <a href="mechanical.html">Mechanical</a> · <a href="optics.html">Optics</a> · <a href="software.html">Software</a></p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="LICENSE">MIT License</a> · <a href="llms.txt">llms.txt</a></div>
+      <div>
+        <a href="https://www.camemake.eu">camemake.eu</a> ·
+        <a href="https://www.camemaker.com">camemaker.com</a> ·
+        <a href="mailto:sales@camemake.com">sales@camemake.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

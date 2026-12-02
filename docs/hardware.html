@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hardware · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/hardware.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/hardware.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/hardware.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/hardware.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Hardware · CameVision EGO · Camemake">
+  <meta property="og:description" content="CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/hardware.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hardware · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/hardware.html#webpage","url":"https://camemake.github.io/CameVision-Ego/hardware.html","name":"Hardware · CameVision EGO · Camemake","description":"CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"en","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/"},{"@type":"ListItem","position":2,"name":"Hardware · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/hardware.html"}]}]}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake stereo &middot; NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">Product</a>
+        <a href="start.html">Get started</a>
+        <a href="flash.html">Flash</a>
+        <a class="active" href="hardware.html">Hardware</a>
+        <a href="mechanical.html">Mechanical</a>
+        <a href="optics.html">Optics</a>
+        <a href="software.html">Software</a>
+        <a href="datasheet.html">Datasheet</a>
+      </nav>
+      <div class="lang"><a class="on" href="hardware.html">EN</a><a href="zh/hardware.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">CameVision Ego V1.I1</div>
+      <h1>Hardware</h1>
+      <p class="lead">RV1126B pinmux, CameVision Ego V1.I1. Source: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>.</p>
+      <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>Fitted parts</h2>
+      <table>
+        <tr><th>Block</th><th>Schematic label</th><th>On the board</th></tr>
+        <tr><td>SoC</td><td>RV1126B</td><td>RV1126B</td></tr>
+        <tr><td>DDR4 U3</td><td>K4A4G165WG (512 MB)</td><td>K4A8G165WG 16-bit 1 GB</td></tr>
+        <tr><td>eMMC U2A</td><td>BWCTAK611G16G</td><td>BWCTAK611G16G 16 GB</td></tr>
+        <tr><td>Cameras U7 / U10</td><td>SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220</td><td>×2, 4-lane MIPI, I2C 0x30 each. CAM0 is I2C3. CAM1 is bit-banged I2C.</td></tr>
+        <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
+        <tr><td>PMIC</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
+        <tr><td>RTC</td><td>RV-3028-C7</td><td>I2C2 0x52</td></tr>
+        <tr><td>Wi-Fi / BT</td><td>VS6621S80 U14</td><td>SDMMC1 + UART2</td></tr>
+        <tr><td>Charger</td><td>BQ24072RGTR U13</td><td>250 mA fast charge</td></tr>
+        <tr><td>microSD</td><td>U6 475710001</td><td>SDMMC0, 1.8 V VDD</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Cameras</h2>
+      <table>
+        <tr><th>Net</th><th>Pad / GPIO</th><th>Function</th></tr>
+        <tr><td>CAM0 MIPI</td><td>CSI RX0, 4-lane + CLK</td><td>U7 → <code>/dev/video24</code></td></tr>
+        <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5 @0x30</td><td>CAM0 control, 400 kHz</td></tr>
+        <tr><td>CAM0 XVCLK</td><td>CLK_CAM0_OUT 27 MHz</td><td>Sensor clock</td></tr>
+        <tr><td>CAM0_PWDN</td><td>GPIO4_A3 pad 1V21</td><td>XSHUTDN, active high</td></tr>
+        <tr><td>MIPI_RX0_SYNC</td><td>AG32 GPIO4_A1</td><td>FSYNC → U7.D3</td></tr>
+        <tr><td>MIPI_RX0_TRIGGER</td><td>U31 GPIO6_C2</td><td>EFSYNC → U7.B5</td></tr>
+        <tr><td>CAM1 MIPI</td><td>CSI RX1, 4-lane + CLK</td><td>U10 → <code>/dev/video32</code></td></tr>
+        <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA @0x30</td><td>CAM1 bit-bang (pads swapped vs SoC I2C4_M2)</td></tr>
+        <tr><td>CAM1 XVCLK</td><td>CLK_CAM1_OUT 27 MHz</td><td>Sensor clock</td></tr>
+        <tr><td>CAM1_PWDN</td><td>GPIO4_A2 pad 1Y23</td><td>XSHUTDN</td></tr>
+        <tr><td>MIPI_RX1_SYNC</td><td>AG31 GPIO4_A0</td><td>FSYNC → U10.D3</td></tr>
+        <tr><td>MIPI_RX1_TRIGGER</td><td>V31 GPIO6_C3</td><td>EFSYNC → U10.B5</td></tr>
+        <tr><td>PWR_EN_2.8V</td><td>GPIO0_B0 pad 1AB4</td><td>U15 AVDD 2.8 V</td></tr>
+        <tr><td>PWR_EN_1.5V</td><td>GPIO0_B1 pad 1AA4</td><td>U16 1.5 V</td></tr>
+        <tr><td>PWR_EN_1.2V</td><td>GPIO0_B2 pad 1AC2</td><td>U18 DVDD 1.2 V</td></tr>
+      </table>
+      <p>Continuous trigger. Shared tick on FSYNC and EFSYNC. I2C4 disabled. GMAC off. SC233HGS chip id <code>0xcb61</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>IMU, I2C, SPI</h2>
+      <table>
+        <tr><th>Net</th><th>Pad / GPIO</th><th>Function</th></tr>
+        <tr><td>SPI0 CLK/CS0/MISO/MOSI</td><td>SPI0_M2 GPIO5_A3 / A4 / A5 / A6</td><td>IMU0 U9 (CAM0)</td></tr>
+        <tr><td>IMU0_INT1 / INT2</td><td>GPIO5_B1 · GPIO5_D4</td><td>IMU0 interrupts</td></tr>
+        <tr><td>SPI1 CLK/CS0/MISO/MOSI</td><td>SPI1_M0</td><td>IMU1 U12 (CAM1)</td></tr>
+        <tr><td>IMU1_INT1 / INT2</td><td>GPIO6_B5 · GPIO6_C1</td><td>IMU1 interrupts</td></tr>
+        <tr><td>I2C0_SCL/SDA_PMIC</td><td>I2C0M0 0x27</td><td>RK801-2</td></tr>
+        <tr><td>PMIC INT / PWRCTRL</td><td>GPIO0_C0 · GPIO0_C1</td><td>PMIC</td></tr>
+        <tr><td>I2C2</td><td>I2C2M0 0x52</td><td>RV-3028</td></tr>
+        <tr><td>RTC INT / EVI</td><td>GPIO0_C5 · GPIO0_C4</td><td>RTC</td></tr>
+        <tr><td>I2C1 / I2C5</td><td>-</td><td>Disabled on this PCB</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>IMU sample rates</h2>
+      <p>Fitted part is <strong>LSM6DSVQTR</strong> ×2, IIO <code>st,lsm6dsv</code>. SPI mode 3, <code>spi-max-frequency</code> 1 MHz, controller <code>max-freq</code> 10 MHz. DTB: <code>st,odr-triggered</code>, DRDY on INT1. HUD writes <code>sampling_frequency</code> (oneshot sysfs).</p>
+      <table>
+        <tr><th></th><th>Accel</th><th>Gyro</th></tr>
+        <tr><td>This package (HUD)</td><td>480 Hz</td><td>480 Hz</td></tr>
+        <tr><td>IIO nodes</td><td>CAM0 <code>iio:device2</code> · CAM1 <code>iio:device4</code></td><td>CAM0 <code>iio:device1</code> · CAM1 <code>iio:device3</code></td></tr>
+        <tr><td>ODR list (Hz)</td><td>1.875 · 7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td><td>7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td></tr>
+        <tr><td>Full-scale (typical)</td><td>±2 / 4 / 8 / 16 g</td><td>±125 / 250 / 500 / 1000 / 2000 / 4000 dps</td></tr>
+      </table>
+      <p><code>/sys/bus/iio/devices/iio:deviceN/sampling_frequency</code> · <code>sampling_frequency_available</code>. Default ODR in <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a> is <code>"480"</code>. JSON on :8083: <code>odr_hz</code>, <code>read_hz</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>IMU precision</h2>
+      <p>Order code on the board is <strong>LSM6DSVQTR</strong> (tape-and-reel of ST <strong>LSM6DSV</strong>). Figures below are ST Table 3 typical values at <strong>Vdd = 1.8 V, 25 °C</strong>. Typical values are not guaranteed. Zero-level offsets are after calibration. These are silicon numbers from the <a href="https://www.st.com/resource/en/datasheet/lsm6dsv.pdf">ST LSM6DSV datasheet</a>, not a CameVision board characterization.</p>
+      <table>
+        <tr><th></th><th>Accel</th><th>Gyro</th></tr>
+        <tr><td>Resolution</td><td>16-bit</td><td>16-bit</td></tr>
+        <tr><td>Full-scale</td><td>±2 / 4 / 8 / 16 g</td><td>±125 / 250 / 500 / 1000 / 2000 / 4000 dps</td></tr>
+        <tr><td>Sensitivity</td><td>0.061 / 0.122 / 0.244 / 0.488 mg/LSB</td><td>4.375 / 8.75 / 17.50 / 35 / 70 / 140 mdps/LSB</td></tr>
+        <tr><td>Sensitivity tolerance</td><td>—</td><td>±0.3 % (FS up to ±2000 dps)</td></tr>
+        <tr><td>Sensitivity vs temperature</td><td>±0.01 %/°C (−40…+85 °C)</td><td>±0.007 %/°C (−40…+85 °C)</td></tr>
+        <tr><td>Zero-level offset (after cal)</td><td>±12 mg</td><td>±1 dps</td></tr>
+        <tr><td>Offset vs temperature</td><td>±0.07 mg/°C</td><td>±0.006 dps/°C</td></tr>
+        <tr><td>Noise density (high-performance)</td><td>60 µg/√Hz</td><td>2.8 mdps/√Hz</td></tr>
+        <tr><td>Noise density (normal)</td><td>100 µg/√Hz</td><td>—</td></tr>
+        <tr><td>RMS noise (low-power)</td><td>2.3 / 1.8 / 1.2 mg (LPM1 / LPM2 / LPM3)</td><td>60 mdps RMS</td></tr>
+        <tr><td>ODR accuracy (HA, gyro on)</td><td>±1 %</td><td>±1 %</td></tr>
+        <tr><td>Operating temperature</td><td>−40 … +85 °C</td><td>−40 … +85 °C</td></tr>
+      </table>
+      <p>Noise densities are independent of ODR. Gyro rate noise is independent of FS up to ±2000 dps. Accel noise figures apply with <code>XL_DualC_EN = 0</code>. HUD default is 480 Hz oneshot sysfs; IIO scale on the live board is the LSB size for the selected full-scale.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Wi-Fi, SD, USB, power, LED, boot</h2>
+      <table>
+        <tr><th>Net</th><th>Pad / GPIO</th><th>Function</th></tr>
+        <tr><td>eMMC</td><td>EMMC / FSPI</td><td>U2A, live <code>mmc0</code></td></tr>
+        <tr><td>SDMMC0 CLK/CMD/D0–D3</td><td>GPIO2_A0–A5</td><td>microSD (not the LED pad)</td></tr>
+        <tr><td>SDMMC0_DET</td><td>GPIO3_B3 pad 1B14</td><td>Card detect, active low, pull-up</td></tr>
+        <tr><td>SDMMC0_PWREN</td><td>GPIO3_B4 pad 1A14</td><td>SD rail enable (not dtsi GPIO0_A10)</td></tr>
+        <tr><td>SDMMC1 CLK/CMD/D0–D3</td><td>SDIO</td><td>VS6621 Wi-Fi</td></tr>
+        <tr><td>WIFI_RST / CHIP_EN</td><td>GPIO3_B2</td><td>pwrseq, low = rail on (BSS84 Q1)</td></tr>
+        <tr><td>WIFI_SOC_PWCTL</td><td>GPIO3_B6</td><td>HOST_WAKE_WL</td></tr>
+        <tr><td>WIFI_INT</td><td>GPIO3_B7 pad A16</td><td>WL_WAKE_HOST</td></tr>
+        <tr><td>UART2 TX/RX/CTS</td><td>UART2M0</td><td>BT</td></tr>
+        <tr><td>UART2 RTS</td><td>GPIO3_A6</td><td>BT RTS as GPIO</td></tr>
+        <tr><td>USB-C J3</td><td>USB2 + USB3 DRD</td><td>ADB gadget, <code>dr_mode</code> peripheral</td></tr>
+        <tr><td>BAT_CHG</td><td>GPIO0_A7 pad 1AC4</td><td>BQ24072 charge status, active low</td></tr>
+        <tr><td>STATUS_LED_R</td><td>GPIO0_A6 pad 1AA6</td><td>RGB common-anode, active low</td></tr>
+        <tr><td>STATUS_LED_G</td><td>GPIO0_A5 pad AL10</td><td>RGB common-anode, active low</td></tr>
+        <tr><td>STATUS_LED_B</td><td>GPIO0_A4 pad 1AB6</td><td>RGB common-anode, active low</td></tr>
+        <tr><td>UART0</td><td>UART0M2</td><td>Console 1.5 Mbaud</td></tr>
+        <tr><td>SARADC0_IN7</td><td>ADC</td><td>Maskrom / eMMC boot</td></tr>
+      </table>
+      <p>Card detect is GPIO3_B3. GPIO0_A5 is the green LED.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Schematic sheets not used on this PCB</h2>
+      <table>
+        <tr><th>Block</th><th>State in the device tree</th></tr>
+        <tr><td>GMAC</td><td>Off: frees GPIO6_C2 / C3 for camera EFSYNC</td></tr>
+        <tr><td>I2C1 · I2C5</td><td>Disabled</td></tr>
+        <tr><td>DSI / display</td><td>Unused</td></tr>
+        <tr><td>EPHY / Ethernet</td><td>Sheet present, not fitted</td></tr>
+        <tr><td>Audio / I2S</td><td>Sheet present, not fitted</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="LICENSE">MIT License</a></div>
+      <div>
+        <a href="https://www.camemake.eu/robotic-solutions">Robotic solutions</a> ·
+        <a href="mailto:sales@camemake.com">sales@camemake.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

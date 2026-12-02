@@ -1,0 +1,9 @@
+config VIDEO_AR0235
+	tristate "onsemi AR0235 MIPI CSI-2 sensor"
+	depends on I2C && VIDEO_DEV
+	select VIDEO_V4L2_SUBDEV_API
+	select MEDIA_CONTROLLER
+	help
+	  MIPI driver for the two AR0235 sensors on CameVision Ego.
+	  It builds inside the RV1126B kernel, which provides
+	  linux/rk-camera-module.h.

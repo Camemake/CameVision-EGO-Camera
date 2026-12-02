@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision EGO software blocks in this package: live stereo, sync, IMU, IQ, host tools.">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/software.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/software.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/software.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/software.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Software · CameVision EGO · Camemake">
+  <meta property="og:description" content="CameVision EGO software blocks in this package: live stereo, sync, IMU, IQ, host tools.">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/software.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Software · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="CameVision EGO software blocks in this package: live stereo, sync, IMU, IQ, host tools.">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/software.html#webpage","url":"https://camemake.github.io/CameVision-Ego/software.html","name":"Software · CameVision EGO · Camemake","description":"CameVision EGO software blocks in this package: live stereo, sync, IMU, IQ, host tools.","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"en","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/"},{"@type":"ListItem","position":2,"name":"Software · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/software.html"}]}]}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake stereo &middot; NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">Product</a>
+        <a href="start.html">Get started</a>
+        <a href="flash.html">Flash</a>
+        <a href="hardware.html">Hardware</a>
+        <a href="mechanical.html">Mechanical</a>
+        <a href="optics.html">Optics</a>
+        <a class="active" href="software.html">Software</a>
+        <a href="datasheet.html">Datasheet</a>
+      </nav>
+      <div class="lang"><a class="on" href="software.html">EN</a><a href="zh/software.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">This package</div>
+      <h1>Software</h1>
+      <p class="lead">Drivers, device tree, userspace, flash.</p>
+      <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>Where it runs</h2>
+      <table>
+        <tr><th>Place</th><th>What sits there</th></tr>
+        <tr><td>This PC</td><td>USB driver, flash, overlay push, ADB forwards, diagnostics, session writer</td></tr>
+        <tr><td>Board <code>/userdata</code></td><td>Stereo page, FSYNC/EFSYNC, IMU HUD, calibration UI, Wi-Fi STA, IQ JSON, native matcher, boot scripts</td></tr>
+        <tr><td>Board kernel</td><td>Device tree, CSI, I2C/SPI, SDIO Wi-Fi, ADB gadget: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></td></tr>
+      </table>
+      <p>Sources: <code>tools/</code>. Overlay: <code>restore/CameVision-EGO-SC233HGS/overlay/</code> → <code>/userdata/</code>. Links: <code>/src/…</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Development kit</h2>
+      <p>CameVision EGO is a development kit for egocentric capture. Use the same board for visual-inertial work, depth, or a recording on its own. Each eye is a global-shutter picture with its own IMU and a timestamp. Depth is one map from the two pictures. A recording is the two movies, the timestamp files, and the two IMU files.</p>
+      <p>Supported sensors: <a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>, SC132GS, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a>, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>, <a href="https://www.kaimou-semiconductor.com/en/specification">Kaimou GS2.3</a>, and AMS220. More cameras and optics are on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>. There is no ROS driver in this release. Use the files the recorder writes.</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Configure</h2>
+      <p>Open <a href="http://127.0.0.1:8081/">http://127.0.0.1:8081/</a> after the flash tool has installed the port service. The line under the title is the size, the frame rate, and the save folder. Change a control and that line changes. The control table is <a href="#fps">Live page settings</a>. The value stays on the camera after the power is removed.</p>
+      <p>The page writes <code>/userdata/camevision/viewer.json</code>. Exposure, gain, ISO, and the 50/60 Hz light choice are in <code>/userdata/ego-light.conf</code>. Edit those files over SSH when you want the same change from a script. Restart only the live page afterwards. Leave the lamp program running.</p>
+      <pre>ps | grep ego_stereo.py
+kill &lt;that pid&gt;
+/userdata/camevision-stereo.sh</pre>
+      <h3>Adjust one thing at a time</h3>
+      <ul>
+        <li>Frame rate, size, turn, swap, IMU rate, HDR, depth rate, depth colour, and depth accuracy are fields in <code>viewer.json</code>. The names are <code>fps</code>, <code>res</code>, <code>rotate</code>, <code>swap</code>, <code>imu_hz</code>, <code>hdr</code>, <code>depth_fps</code>, <code>depth_color</code>, <code>depth_acc</code>, and <code>depth_res</code>.</li>
+        <li>Move exposure, gain, or ISO one at a time. Auto exposure on the page returns the camera to its own exposure. Read the value back from <code>/ae</code> on the live page.</li>
+        <li>50 Hz and 60 Hz each write <code>/userdata/ego-light.conf</code> and the anti-flicker frequency in the image-quality file.</li>
+        <li>IMU 480 is the chip stream. 240 keeps every second sample. 120 keeps every fourth. Each IMU stays with its camera.</li>
+      </ul>
+      <h3>Read it from your own program</h3>
+      <p>On the camera, the live page is port 8081. A program on the board can read the same routes the page uses.</p>
+      <ul>
+        <li><code>http://127.0.0.1:8081/stat</code> is the JSON status. <code>c0</code> and <code>c1</code> are the two camera rates. <code>pv0</code> and <code>pv1</code> are the preview rates.</li>
+        <li><code>/snap0</code> and <code>/snap1</code> are one JPEG each. The file starts with FFD8 and ends with FFD9. The SOF is the size selected on the page.</li>
+        <li><code>/imu</code> is the two IMUs. IMU0 stays with CAM0. IMU1 stays with CAM1.</li>
+        <li><code>/trig</code> is the shared trigger.</li>
+      </ul>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Add your own program</h2>
+      <p>During flash, turn on <strong>SSH admin</strong>, set a user and a password. That user can sign in. Root receives the same password and can change the board. Put your files in <code>/userdata</code>. That directory stays after the power is removed. <code>/userdata/camevision/admin.conf</code> stores the admin name. It does not store the password.</p>
+      <pre>ssh camevision@&lt;camera&gt;
+mkdir -p /userdata/home/camevision/bin
+# copy your program here</pre>
+      <p>To change a system file, sign in as root, or run <code>/usr/bin/cv-admin</code> from the SSH user. That opens a root shell. Open the root filesystem, edit, then sync.</p>
+      <pre>ssh root@&lt;camera&gt;
+mount -o remount,rw /
+# edit /etc or /userdata
+sync</pre>
+      <p>Start your program from <code>/userdata</code>. Do not stop every Python process. The lamp is <code>ego_led_status.py</code>, and the live page is <code>ego_stereo.py</code>. A script that should run at boot can be called from the end of <code>/userdata/camevision-stereo.sh</code>.</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Record, depth, and motion</h2>
+      <p>PC Record writes <code>My Recordings</code> on this computer. SD Record writes <code>/mnt/sdcard/recordings</code>. Each take has <code>cam_left.mp4</code>, <code>cam_right.mp4</code>, both timestamp files, both IMU files, and <code>manifest.json</code>. The frame rate is the frame count divided by the timestamp span.</p>
+      <p>For SLAM, visual-inertial work, or a recording on its own, use the timestamp files and the IMU files from the same take. Pair each frame time with the IMU samples from that eye. Each IMU stays with its picture. Swap exchanges the pictures and keeps each IMU with its picture.</p>
+      <p>Depth is the map on the page. It is one picture, not a mosaic, and it uses the same turn as the colour picture. A finished calibration writes <code>/userdata/camevision/npu_depth.json</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Phone</h2>
+      <p>The phone app is <a href="https://github.com/Camemake/CameVision-App">CameVision-App</a> 1.2.11. English is the app language. 中文 is selectable on first start and in Setup.</p>
+      <p>First start chooses USB recording and viewing, or Bluetooth control only. Setup can switch that later. USB mode shows the camera and Setup. Bluetooth mode shows record, card, and Setup.</p>
+      <p>On USB, the computer keeps configuration 1. Ego stays ADB, <code>2207:0006</code>. The phone selects configuration 2 and records HEVC 1920×1200, both eyes and both IMUs, on the same 30 fps trigger. The folder is <code>My Recordings/&lt;session&gt;/episode</code>, with <code>cam_left.mp4</code> and <code>cam_right.mp4</code>. The webpage Record button writes that folder on the computer. SD Record writes <code>/mnt/sdcard/recordings</code> and the button stays on Writing until both movies are on the card.</p>
+      <p>On Bluetooth, the phone starts and stops a recording on the card, then copies or uploads it. That card layout stays <code>camevision/sessions/</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Capture</h2>
+      <table>
+        <tr><th>Item</th><th>Value</th></tr>
+        <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
+        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
+        <tr><td>Frame rate</td><td>SC233HGS. Both eyes share the FPS selected on the live page: 15, 24, 30, or 60. The next recording uses that FPS and the selected Size. <a href="#fps">Settings</a>.</td></tr>
+        <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
+        <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
+        <tr><td>Timestamp</td><td>CLOCK_MONOTONIC_ns on frames and IMU. CLOCK_REALTIME + ISO on IMU JSON. RV-3028 sets the system clock. Record: <code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
+        <tr><td>Exposure · 50 / 60 Hz</td><td>50 Hz: exposure N × 10 ms. 60 Hz: exposure N × 8.333 ms. IQ default 50 Hz anti-flicker.</td></tr>
+      </table>
+    </div>
+  </section>
+
+
+  <section>
+    <div class="wrap">
+      <h2>Recording</h2>
+      <p>The line under the title names the Size and FPS selected on the page, then the folder. Record writes the take on the computer, under <code>My Recordings</code>. SD Record writes it on the microSD, under <code>/mnt/sdcard/recordings</code>.</p>
+      <p>After Stop on a card take, the button stays on <strong>Writing...</strong>. Leave the card in. It returns to SD Record when both movies are on the card.</p>
+      <p>Each episode holds <code>cam_left.mp4</code>, <code>cam_right.mp4</code>, timestamps, both IMU logs, and <code>manifest.json</code>. The pictures match the live page. The right pane is CAM0, <code>/dev/video24</code>, <code>cam_left.mp4</code>, IMU0. The left pane is CAM1, <code>/dev/video32</code>, <code>cam_right.mp4</code>, IMU1.</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Status lamp</h2>
+      <p>The RGB lamp on the board is steady. <code>ego_led_status.py</code> owns it.</p>
+      <table>
+        <tr><th>Colour</th><th>Meaning</th></tr>
+        <tr><td>White</td><td>Booting. USB is not up.</td></tr>
+        <tr><td>Blue</td><td>USB is up. Waiting for pictures.</td></tr>
+        <tr><td>Red</td><td>The page is up and there are no pictures.</td></tr>
+        <tr><td>Yellow</td><td>Pictures are moving, and a camera or an IMU is missing.</td></tr>
+        <tr><td>Cyan</td><td>Both cameras and both IMUs are up. Wi-Fi is not associated.</td></tr>
+        <tr><td>Green</td><td>Both cameras, both IMUs, and Wi-Fi are up.</td></tr>
+        <tr><td>Magenta</td><td>Recording.</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Drivers</h2>
+      <p>Kernel in the boot FIT is <code>6.1.141-rt52</code>. In-tree nodes come from the DTB. Out-of-tree modules sit in the overlay and are <code>insmod</code>’d from the boot scripts.</p>
+      <table>
+        <tr><th>Block</th><th>Driver / compatible</th><th>Where it lives</th><th>Live nodes</th></tr>
+        <tr>
+          <td>MIPI sensor</td>
+          <td><code>smartsens,sc233hgs</code></td>
+          <td>In the boot FIT (kernel + DTB)</td>
+          <td>I2C <code>3-0030</code>, <code>6-0030</code> · chip id <code>0xcb61</code></td>
+        </tr>
+        <tr>
+          <td>MIPI CSI-2 D-PHY</td>
+          <td><code>csi2_dphy0</code> · <code>csi2_dphy1</code></td>
+          <td>DTB, 4 lanes each</td>
+          <td>PHY under CSI RX0 / RX1</td>
+        </tr>
+        <tr>
+          <td>MIPI CSI-2 host</td>
+          <td><code>mipi0_csi2</code> · <code>mipi1_csi2</code></td>
+          <td>DTB</td>
+          <td>Bridge into CIF</td>
+        </tr>
+        <tr>
+          <td>CIF</td>
+          <td><code>rkcif</code> · <code>rkcif_mipi_lvds</code> · <code>rkcif_mipi_lvds1</code></td>
+          <td>DTB + Rockchip CIF</td>
+          <td>Raw path into ISP</td>
+        </tr>
+        <tr>
+          <td>ISP / VPSS</td>
+          <td><code>rkisp</code> · <code>rkisp_vir0/1</code> · <code>rkvpss_vir0/1</code> · <code>rkdvbm</code></td>
+          <td>DTB + Rockchip ISP</td>
+          <td><code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1</td>
+        </tr>
+        <tr>
+          <td>3A / IQ</td>
+          <td><code>rkaiq_3A_server</code></td>
+          <td><code>/oem/usr/bin/</code> + IQ JSON in overlay</td>
+          <td>AE / AWB on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td>
+        </tr>
+        <tr>
+          <td>IMU</td>
+          <td><code>st,lsm6dsv</code> (IIO)</td>
+          <td>In the boot FIT · SPI0 / SPI1</td>
+          <td><code>/sys/bus/iio/devices/iio:device1…4</code> (gyro/accel ×2). Procedure: <a href="#imu-480">480 Hz</a>. Precision: <a href="hardware.html">Hardware</a></td>
+        </tr>
+        <tr>
+          <td>Wi-Fi / BLE</td>
+          <td>SDIO <code>1FFE:6621</code> · <code>skw_sdio_lite</code> · <code>swt6621s_wifi</code> · <code>skwbt</code></td>
+          <td>Overlay <code>swt6621-rt52/</code> + FW <code>swt6621_fw/</code></td>
+          <td><code>mmc2</code> · <code>wlan0</code> · <code>hci0</code></td>
+        </tr>
+        <tr>
+          <td>Wi-Fi stack</td>
+          <td><code>cfg80211</code> · <code>mac80211</code> · AES / CCM helpers</td>
+          <td>Loaded by <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>camevision-wifi.sh</code></a></td>
+          <td>nl80211 + <code>wpa_camevision.conf</code>. <a href="#wifi">Procedure</a>.</td>
+        </tr>
+        <tr>
+          <td>USB gadget</td>
+          <td>DWC3 <code>dr_mode=peripheral</code> · configfs gadget</td>
+          <td>DTB + rootfs</td>
+          <td>ADB <code>2207:0006</code> · UDC <code>21500000.usb</code></td>
+        </tr>
+        <tr>
+          <td>eMMC / SD / SDIO host</td>
+          <td><code>emmc</code> · <code>sdmmc0</code> · <code>sdmmc1</code></td>
+          <td>DTB</td>
+          <td><code>mmc0</code> eMMC · <code>mmc1</code> µSD · <code>mmc2</code> Wi-Fi</td>
+        </tr>
+        <tr>
+          <td>RTC / PMIC</td>
+          <td><code>rv3028</code> I2C2 0x52 · <code>rk801</code> I2C0 0x27</td>
+          <td>DTB</td>
+          <td><code>/dev/rtc0</code> · PMIC regulators</td>
+        </tr>
+        <tr>
+          <td>NPU / GPU / MPP</td>
+          <td>rknpu · mali · mpp</td>
+          <td>Kernel + <code>kmpp-rt52.ko</code> in overlay</td>
+          <td><code>/dev/rknpu</code> · <code>/dev/mali*</code> · <code>/dev/mpp_service</code></td>
+        </tr>
+      </table>
+      <p>Camera pipe in the DTB: sensor → D-PHY → CSI-2 → CIF → ISP → VPSS. Wi-Fi modules are built for this rt52 kernel; they load from <code>/userdata/swt6621-rt52</code>. Firmware blobs are <code>/userdata/swt6621_fw</code> (Seekwave / SWT6621S NV).</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Device tree</h2>
+      <p>Board source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>. One file per sensor (<code>-sc233hgs</code>, <code>-ar0235</code>, <code>-ox05b1s</code>), written out from the compiled tree in each boot image. Model string <code>CameVision Ego</code>, compatible <code>camemake,camevision-ego</code>.</p>
+      <p>Boot FIT carries the compiled DTB. Source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>. Rebuild and write the boot partition after a DTS change.</p>
+      <table>
+        <tr><th>Node</th><th>State</th></tr>
+        <tr><td><code>i2c3/sc233hgs@30</code> · <code>i2c-gpio-cam1/sc233hgs@30</code></td><td>Both cameras, 27 MHz XVCLK, 4-lane</td></tr>
+        <tr><td><code>i2c4</code></td><td>Disabled: CAM1 SCL/SDA are swapped, bit-bang instead</td></tr>
+        <tr><td><code>csi2_dphy0/1</code> · <code>mipi0/1_csi2</code> · <code>rkcif*</code> · <code>rkisp*</code> · <code>rkvpss*</code></td><td>Okay: dual pipe</td></tr>
+        <tr><td><code>spi0/imu@0</code> · <code>spi1/imu@0</code></td><td><code>st,lsm6dsv</code>, SPI mode 3, 1 MHz, <code>st,odr-triggered</code></td></tr>
+        <tr><td><code>sdmmc1</code> + <code>sdio-pwrseq</code> · <code>wireless-wlan</code> · UART2 BT</td><td>VS6621</td></tr>
+        <tr><td><code>emmc</code> 8-bit HS200 · <code>sdmmc0</code> 4-bit</td><td>Okay</td></tr>
+        <tr><td><code>usb@21500000</code></td><td><code>dr_mode = peripheral</code> (ADB)</td></tr>
+        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>gmac</code> · <code>dsi</code> · <code>i2c1</code> · <code>i2c5</code></td><td>Disabled</td></tr>
+        <tr><td><code>uart0</code></td><td>Console 1.5 Mbaud</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="imu-480">
+    <div class="wrap">
+      <h2>IMU 480 Hz</h2>
+      <p>Two LSM6DSVQTR parts. Accel and gyro rate: <code>sampling_frequency</code>.</p>
+      <table>
+        <tr><th>Camera</th><th>Live page</th><th>Bus</th><th>Gyro</th><th>Accel</th></tr>
+        <tr><td>CAM0</td><td>Right</td><td>SPI0</td><td><code>iio:device1</code></td><td><code>iio:device2</code></td></tr>
+        <tr><td>CAM1</td><td>Left</td><td>SPI1</td><td><code>iio:device3</code></td><td><code>iio:device4</code></td></tr>
+      </table>
+      <p>Directory: <code>/sys/bus/iio/devices/iio:deviceN/</code>. SPI mode 3, 1 MHz. Data-ready is INT1. Device tree: <code>st,odr-triggered</code>.</p>
+      <h3>Options</h3>
+      <p>Step 2 prints <code>sampling_frequency_available</code> for the running driver. Step 4, <code>ODR</code>, and both <code>write_text</code> calls take one number from that list.</p>
+      <table>
+        <tr><th></th><th>Hz</th></tr>
+        <tr><td>Accel</td><td>1.875 · 7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td></tr>
+        <tr><td>Gyro</td><td>7.5 · 15 · 30 · 60 · 120 · 240 · 480 · 960 · 1920 · 3840 · 7680</td></tr>
+      </table>
+      <h3>1. Open a shell</h3>
+      <pre>adb shell</pre>
+      <h3>2. Confirm the four devices</h3>
+      <pre>for d in 1 2 3 4; do
+  echo -n "device$d "
+  cat /sys/bus/iio/devices/iio:device$d/name
+  echo -n "  available "
+  cat /sys/bus/iio/devices/iio:device$d/sampling_frequency_available
+  echo
+done</pre>
+      <p>Each <code>name</code> is the LSM6DSV driver.</p>
+      <h3>3. Turn the buffer off</h3>
+      <p><code>sampling_frequency</code> rejects a write while <code>buffer/enable</code> is 1.</p>
+      <pre>for d in 1 2 3 4; do
+  echo 0 > /sys/bus/iio/devices/iio:device$d/buffer/enable
+done</pre>
+      <h3>4. Set 480 Hz</h3>
+      <pre>for d in 1 2 3 4; do
+  echo 480 > /sys/bus/iio/devices/iio:device$d/sampling_frequency
+done</pre>
+      <h3>5. Read it back</h3>
+      <pre>for d in 1 2 3 4; do
+  echo -n "device$d "
+  cat /sys/bus/iio/devices/iio:device$d/sampling_frequency
+done</pre>
+      <p>Each line reads <code>480</code>. Port 8083 JSON: <code>odr_hz</code> is the requested rate. <code>read_hz</code> is the sysfs poll rate of both IMUs added together.</p>
+      <h3>6. Where 480 is written</h3>
+      <p>The four <code>sampling_frequency</code> files are the chip rate. The live page and a recording write those same four files.</p>
+      <table>
+        <tr><th>Place</th><th>When the chip is written</th><th>Where the rate is shown</th></tr>
+        <tr>
+          <td>Live page</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a>, on the board <code>/userdata/ego_imu_hud.py</code>. <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-stereo.sh"><code>camevision-stereo.sh</code></a> starts it at boot when that process is down. <code>ODR = "480"</code> is written once for each accel and each gyro at process start. <code>buffer/enable</code> is set to 0 first.</td>
+          <td>Port 8083, and live page <code>/imu</code>. <code>odr_hz</code> is the running process value <code>ODR</code>. <code>read_hz</code> is the HUD poll rate, both IMUs added together.</td>
+        </tr>
+        <tr>
+          <td>Phone live IMU</td>
+          <td>The phone link reads port 8083. The chip write is the live-page row.</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_phone_link.py"><code>tools/ego_phone_link.py</code></a>, on the board <code>/userdata/ego_phone_link.py</code>, sends <code>odr_hz</code>, <code>imu0</code>, and <code>imu1</code> from that JSON.</td>
+        </tr>
+        <tr>
+          <td>Webpage recording</td>
+          <td><code>POST /record/start</code> calls <code>start()</code> in <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a>, on the board <code>/userdata/ego_record.py</code>. <code>_imu_loop</code> writes <code>480</code> to the four files, then reads the raw registers.</td>
+          <td>IMU lines in the take. Each line is stamped with <code>CLOCK_MONOTONIC</code> at the read. The loop waits 1 ms between reads.</td>
+        </tr>
+        <tr>
+          <td>Phone recording</td>
+          <td><code>POST /record/phone/start</code> and <code>POST /record/phone/start-sd</code> call the same <code>start()</code>.</td>
+          <td>The same IMU lines in the take.</td>
+        </tr>
+        <tr>
+          <td>Local recording</td>
+          <td><code>POST /record/local/start</code> calls the same <code>start()</code>.</td>
+          <td>The same IMU lines in the take.</td>
+        </tr>
+        <tr>
+          <td>Shell</td>
+          <td>Step 4 writes the four files at that moment.</td>
+          <td>Step 5, <code>cat sampling_frequency</code>.</td>
+        </tr>
+      </table>
+      <h3>7. Change the number</h3>
+      <p>Live page: edit <code>ODR</code> in <code>/userdata/ego_imu_hud.py</code>. The new value is written when that process starts. Boot starts it from <code>/userdata/camevision-stereo.sh</code> when it is down. Until that start, port 8083 and <code>/imu</code> keep reporting the <code>ODR</code> of the running process. The phone live IMU follows that JSON.</p>
+      <p>Recording: edit the two <code>write_text</code> calls in <code>_imu_loop</code> in <code>/userdata/ego_record.py</code>. The new value is written at the next <code>/record/start</code>, <code>/record/phone/start</code>, <code>/record/phone/start-sd</code>, or <code>/record/local/start</code>.</p>
+      <p>Shell: step 4 writes the chip. The running HUD keeps its <code>odr_hz</code>. The next HUD start and the next recording start write their own values into the same four files.</p>
+      <h3>8. Samples stored in a take</h3>
+      <p><code>ego_record.py</code> reads <code>in_accel_x_raw</code>, <code>in_accel_y_raw</code>, <code>in_accel_z_raw</code>, <code>in_anglvel_x_raw</code>, <code>in_anglvel_y_raw</code>, and <code>in_anglvel_z_raw</code> about every 1 ms. The timestamp is <code>CLOCK_MONOTONIC</code> at the read. The stored numbers are the register values at that read. The same sample can be stored twice. A sample that arrives between reads can be skipped.</p>
+      <p>One sample per output period is the sensor FIFO, or the IIO buffer clocked by DRDY on INT1. The HUD and the recorder read oneshot sysfs.</p>
+    </div>
+  </section>
+
+    <section id="fps">
+    <div class="wrap">
+      <h2>Live page settings</h2>
+      <p>Open <a href="http://127.0.0.1:8081/">http://127.0.0.1:8081/</a>. Every value on this page is set there. The camera stores it. It is still there after the camera is unplugged.</p>
+      <p>A <strong>?</strong> sits beside each control. Click it and a short note opens. Click the same <strong>?</strong> again and the note closes. The note uses the language selected at the top of the page.</p>
+      <p>The line under the title uses the Size and the FPS that are selected. Change either one and that line changes.</p>
+      <img src="assets/live-settings.png" alt="Picture, View, and Link on the live page">
+
+      <h3>Picture</h3>
+      <table>
+        <tr><th>Control</th><th>Choices</th><th>What it does</th></tr>
+        <tr><td>Auto exposure</td><td>Button</td><td>The camera sets exposure, gain, and ISO. The sliders stay where you left them until you move them.</td></tr>
+        <tr><td>Exposure</td><td>Slider, milliseconds</td><td>How long the sensor collects light. A higher number lets in more light. It does not move Gain or ISO.</td></tr>
+        <tr><td>Gain</td><td>Slider</td><td>Brightens the picture. It does not move ISO.</td></tr>
+        <tr><td>ISO</td><td>Slider</td><td>Brightens the picture. It does not move Gain.</td></tr>
+        <tr><td>Light</td><td>50 Hz, 60 Hz</td><td>Match the lights in the room. The camera stores the choice and writes that flicker frequency into its image-quality file.</td></tr>
+        <tr><td>IMU</td><td>120, 240, 480</td><td>Motion samples per second. 480 is the full stream from the chip. 240 keeps every second sample. 120 keeps every fourth. Each IMU stays with its own camera.</td></tr>
+        <tr><td>HDR</td><td>Off, HDR</td><td>HDR uses the sensor's highest HDR mode. Off leaves HDR off.</td></tr>
+      </table>
+      <p>Exposure, gain, ISO, and Light are also written to <code>/userdata/ego-light.conf</code>.</p>
+
+      <h3>View</h3>
+      <table>
+        <tr><th>Control</th><th>Choices</th><th>What it does</th></tr>
+        <tr><td>FPS</td><td>15, 24, 30, 60</td><td>Sets the shared trigger for both eyes and the target rate of the next recording. 60 is the highest choice. The number printed on the picture is the measured rate.</td></tr>
+        <tr><td>Size</td><td>1920×1200, 1280×800, 960×600</td><td>Pixel size of each live picture and of the next recording. 1920×1200 is the full frame from the sensor.</td></tr>
+        <tr><td>Turn</td><td>0, 90, 180, 270</td><td>Rotates both pictures. The recording uses the same turn.</td></tr>
+        <tr><td>Swap</td><td>Button</td><td>Exchanges the left and right pictures. The motion sensor stays with its camera.</td></tr>
+      </table>
+      <p>The right picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0. The left picture is CAM1, <code>/dev/video32</code>, file <code>cam_right</code>, IMU1.</p>
+
+      <h3>Depth</h3>
+      <p>Press <strong>Depth</strong> at the top. The View card then shows the depth controls.</p>
+      <img src="assets/live-depth-settings.png" alt="Depth controls in the View card">
+      <table>
+        <tr><th>Control</th><th>Choices</th><th>What it does</th></tr>
+        <tr><td>Depth FPS</td><td>10, 15, 20</td><td>How many depth pictures per second the page aims for.</td></tr>
+        <tr><td>Color</td><td>Jet, Gray, Heat, White</td><td>The colors used to draw near and far.</td></tr>
+        <tr><td>Accuracy</td><td>Fast, Balanced, Fine</td><td>How hard the depth picture looks. Fine takes more time.</td></tr>
+        <tr><td>Resolution</td><td>1920×1200, 1280×800, 960×600</td><td>Pixel size of the depth picture. The depth JPEG is this size.</td></tr>
+        <tr><td>Warning</td><td>Checkbox</td><td>Shows or hides the note to calibrate the cameras before trusting the depth.</td></tr>
+      </table>
+      <p>Calibrate is the link on that note and in the top bar. A finished calibration writes <code>/userdata/camevision/npu_depth.json</code>. The depth view uses that file.</p>
+
+      <h3>Link</h3>
+      <table>
+        <tr><th>Control</th><th>What it does</th></tr>
+        <tr><td>Wi-Fi</td><td>The network name. Search looks for networks from the camera. Type the password, then press Apply. The camera stores the network. The address of that network is the small line under the name.</td></tr>
+        <tr><td>Depth webcam (beta)</td><td>Keeps a depth picture available on Wi-Fi. Fast, Balanced, and Fine each have a link, and the color is in the link. See <a href="#depth-webcam">Depth webcam</a>.</td></tr>
+        <tr><td>BLE</td><td>The name other devices see. On turns that name on or off.</td></tr>
+      </table>
+
+      <h3>Where the values are stored</h3>
+      <p>The page writes <code>/userdata/camevision/viewer.json</code>. The fields are <code>fps</code>, <code>res</code>, <code>rotate</code>, <code>swap</code>, <code>imu_hz</code>, <code>view</code>, <code>lang</code>, <code>hdr</code>, <code>depth_fps</code>, <code>depth_color</code>, <code>depth_acc</code>, <code>depth_res</code>, <code>depth_warn</code>, <code>depth_rtsp</code>, <code>wifi_ssid</code>, <code>ble_name</code>, and <code>ble_on</code>.</p>
+      <p>Exposure, gain, ISO, and Light are written to <code>/userdata/ego-light.conf</code>. Light also rewrites the anti-flicker frequency in the image-quality file.</p>
+      <p>English and 中文 are the language menu at the top. That choice is stored in <code>viewer.json</code> as <code>lang</code>.</p>
+    </div>
+  </section>
+
+<section id="app">
+    <div class="wrap">
+      <h2>Phone app</h2>
+      <p>Select Phone app before the write. The phone is the host. Plug the camera into the phone with a USB cable. The picture follows the image you write: one camera, or each camera on a stereo image. The recording is written on the phone. Reboot the camera once after that write. The computer keeps its own connection.</p>
+      <p>Settings on the phone are the settings on the camera page. A change is stored on the camera.</p>
+      <h2>UVC</h2>
+      <p>Beta. Select UVC before the write when the computer should see a USB camera instead of the programming connection. Which cameras appear depends on the image. A single-camera image shows one camera. A stereo image shows each camera. Depth appears only when that image includes a depth picture.</p>
+    </div>
+  </section>
+
+<section id="wifi">
+    <div class="wrap">
+      <h2>Wi-Fi name and password</h2>
+      <p>The camera joins the network in <code>/userdata/wpa_camevision.conf</code>. Source file: <code>tools/wpa_camevision.conf</code>. <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>camevision-wifi.sh</code></a> reads that board file as <code>CONF</code>.</p>
+      <h3>1. Fields</h3>
+      <pre>network={
+	ssid="network name"
+	psk="passphrase"
+	key_mgmt=WPA-PSK
+	proto=RSN
+	pairwise=CCMP
+	group=CCMP
+	priority=10
+	scan_ssid=1
+}</pre>
+      <table>
+        <tr><th>Field</th><th>Role</th></tr>
+        <tr><td><code>ssid</code></td><td>Network name.</td></tr>
+        <tr><td><code>psk</code></td><td>Passphrase.</td></tr>
+        <tr><td><code>key_mgmt</code></td><td><code>WPA-PSK</code> in this file.</td></tr>
+        <tr><td><code>proto</code></td><td><code>RSN</code>.</td></tr>
+        <tr><td><code>pairwise</code> · <code>group</code></td><td><code>CCMP</code>.</td></tr>
+        <tr><td><code>priority</code></td><td><code>10</code>.</td></tr>
+        <tr><td><code>scan_ssid</code></td><td><code>1</code>.</td></tr>
+      </table>
+      <h3>2. Edit the board file</h3>
+      <pre>adb shell
+vi /userdata/wpa_camevision.conf</pre>
+      <p>Change <code>ssid</code> and <code>psk</code>. Keep the quotes. The file stays on <code>/userdata</code> across reboot.</p>
+      <h3>3. Join again</h3>
+      <pre>sh /userdata/camevision-wifi.sh</pre>
+      <p><code>camevision-wifi.sh</code> starts <code>wpa_supplicant</code> on <code>wlan0</code> with that file, driver <code>nl80211</code>. Boot runs the same script from <code>/userdata/camevision-stereo.sh</code> when <code>wlan0</code> has no IPv4 address and the script is down.</p>
+      <h3>4. Read it back</h3>
+      <pre>wpa_cli -i wlan0 status
+ip -4 addr show wlan0</pre>
+      <p><code>wpa_state=COMPLETED</code> is the join. <code>ssid</code> in that status is the name from the file. <code>ip -4 addr</code> shows the address after DHCP. Log: <code>/userdata/wifi.log</code> and <code>/userdata/wpa.log</code>.</p>
+    </div>
+  </section>
+
+<section id="depth-webcam">
+    <div class="wrap">
+      <h2>Depth webcam (beta)</h2>
+      <p>The depth picture can be opened as a network camera on Wi-Fi. The color cameras stay on the page. The camera makes one depth picture at a time. The link you open chooses the accuracy and the color.</p>
+      <p>Turn it on from the live page: Link, <strong>Depth webcam (beta)</strong>. The Wi-Fi address is the small line under the Wi-Fi name. Turn it on from the offline tool only when a Wi-Fi name is entered on the Install step. The checkbox stays off until that name is there.</p>
+      <p>Once <strong>Depth webcam</strong> is on, the camera keeps making the depth picture and the links stay open. A player can connect and disconnect. The picture keeps running until the switch is turned off. Opening another link switches the depth picture to that accuracy and that color.</p>
+      <p>Port <code>8554</code>. Replace <code>&lt;camera-ip&gt;</code> with the address on that line.</p>
+      <table>
+        <tr><th>Accuracy</th><th>Color</th><th>Link</th></tr>
+        <tr><td>Fast</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/jet</code></td></tr>
+        <tr><td>Fast</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/gray</code></td></tr>
+        <tr><td>Fast</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/heat</code></td></tr>
+        <tr><td>Fast</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/white</code></td></tr>
+        <tr><td>Balanced</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/jet</code></td></tr>
+        <tr><td>Balanced</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/gray</code></td></tr>
+        <tr><td>Balanced</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/heat</code></td></tr>
+        <tr><td>Balanced</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/white</code></td></tr>
+        <tr><td>Fine</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/jet</code></td></tr>
+        <tr><td>Fine</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/gray</code></td></tr>
+        <tr><td>Fine</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/heat</code></td></tr>
+        <tr><td>Fine</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/white</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Flash</h2>
+      <p>Maskrom. Empty board or a board that already has images.</p>
+      <h3>Partition map</h3>
+      <table>
+        <tr><th>LBA</th><th>Image</th><th>In this package</th></tr>
+        <tr><td>loader (db once)</td><td><code>rv1126b_spl_loader_k4a8g.bin</code></td><td><code>restore/known-good-20260819-camera-adb/</code> or <code>restore/updates/current/</code></td></tr>
+        <tr><td><code>0x0</code></td><td><code>env.img</code></td><td>same</td></tr>
+        <tr><td><code>0x40</code></td><td><code>idblock.img</code></td><td>same</td></tr>
+        <tr><td><code>0x440</code></td><td><code>uboot.img</code></td><td>same</td></tr>
+        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code></td><td>kernel + DTB FIT</td></tr>
+        <tr><td><code>0x7C40</code></td><td><code>userdata.img</code></td><td>then overlay on top</td></tr>
+        <tr><td><code>0x207C40</code></td><td><code>oem_noko.img</code></td><td>IQ binaries, rkaiq, oem libs</td></tr>
+        <tr><td><code>0x607C40</code></td><td><code>rootfs_bootstable.img</code></td><td>root filesystem</td></tr>
+      </table>
+      <h3>From the offline tool</h3>
+      <ol>
+        <li>Images (same names) in <code>restore/updates/current/</code>, or a zip via <strong>GitHub update</strong> / <strong>Package file</strong>.</li>
+        <li>USB / Maskrom: hold BOOT, tap RESET.</li>
+        <li>Select the package · <strong>Install</strong>.</li>
+        <li>Release BOOT when the write finishes. Overlay is pushed over ADB.</li>
+      </ol>
+      <h3>From the command line</h3>
+      <pre>python tools/cv_ego_flash.py --prebuilt</pre>
+      <p><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_flash.py"><code>tools/cv_ego_flash.py</code></a> → <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_wifi_full_flash.py"><code>tools/cv_ego_wifi_full_flash.py</code></a>. <code>upgrade_tool db</code> the 1 GB DDR loader once, then <code>wl</code> each LBA, <code>rd</code>, overlay over ADB.</p>
+      <pre>host/upgrade_tool.exe db restore/known-good-20260819-camera-adb/rv1126b_spl_loader_k4a8g.bin
+host/upgrade_tool.exe wl 0x0    env.img
+host/upgrade_tool.exe wl 0x40   idblock.img
+host/upgrade_tool.exe wl 0x440  uboot.img
+host/upgrade_tool.exe wl 0x2440 camevision_boot_ego.img
+host/upgrade_tool.exe wl 0x7C40 userdata.img
+host/upgrade_tool.exe wl 0x207C40 oem_noko.img
+host/upgrade_tool.exe wl 0x607C40 rootfs_bootstable.img
+host/upgrade_tool.exe rd
+python tools/cv_ego_overlay_deploy.py</pre>
+      <h3>Rebuild only the boot FIT</h3>
+      <p><code>python tools/cv_ego_flash.py --rebuild</code> runs the DTB patch and <code>tools/cv_pack_release02.py</code>, then the same write. Boot image: <code>camevision_boot_ego.img</code> (FIT, 11 MiB / <code>0x5800</code> sectors).</p>
+      <h3>Userspace only</h3>
+      <p>Leave the partitions. Files under <code>tools/</code>, then <code>python tools/cv_ego_overlay_deploy.py</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Boot chain</h2>
+      <ol>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S11hwclock"><code>S11hwclock</code></a>: RV-3028 → system clock.</li>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S99ego-stereo"><code>S99ego-stereo</code></a>: waits, then starts the stereo script.</li>
+        <li><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-stereo.sh"><code>tools/camevision-stereo.sh</code></a>: Wi-Fi, rkaiq 3A, IMU HUD, the status lamp, then <code>ego_stereo.py</code>.</li>
+        <li>PC <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_page.py"><code>tools/cv_ego_page.py</code></a>: <code>adb forward</code> 8081 and 8083, opens the browser.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>On the board</h2>
+      <table>
+        <tr><th>Block</th><th>File</th><th>On the board</th><th>Role</th></tr>
+        <tr>
+          <td>Live stereo</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td>
+          <td><code>/userdata/ego_stereo.py</code> · port 8081</td>
+          <td>Reads <code>/dev/video24</code> (CAM0) and <code>/dev/video32</code> (CAM1). JPEG live page, depth overlay, calibration routes, record control. Loads <code>libego_stereo.so</code>.</td>
+        </tr>
+        <tr>
+          <td>Matcher</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/sdk/src/camera/stereo_native.c"><code>tools/stereo_native.c</code></a></td>
+          <td><code>/userdata/libego_stereo.so</code></td>
+          <td>C block matcher and NV12 overlay. Built as the shared library the live page loads.</td>
+        </tr>
+        <tr>
+          <td>FSYNC / EFSYNC</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td>
+          <td>imported by the live page</td>
+          <td>GPIO4_A1/A0 + GPIO6_C2/C3, both eyes on one tick. RV1126B direct control, maximum the SoC can handle. Sensor regs 0x3222 / 0x3282. Both sensors have 0x3222[0] set and share one 30 fps trigger.</td>
+        </tr>
+        <tr>
+          <td>IMU HUD</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a></td>
+          <td><code>/userdata/ego_imu_hud.py</code> · port 8083</td>
+          <td>JSON of IMU0 (SPI0, CAM0) and IMU1 (SPI1, CAM1). The live page proxies <code>/imu</code> to this port.</td>
+        </tr>
+        <tr>
+          <td>Calibration UI</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td>
+          <td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td>
+          <td>Browser UI. Writes <code>/userdata/ego_calib.json</code> through the live page (<code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>).</td>
+        </tr>
+        <tr>
+          <td>Focus / MTF</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td>
+          <td>imported by the live page</td>
+          <td>ISO 12233 slanted-edge MTF50 on the 1920×1200 Y plane. <code>/focus/start</code>, <code>/focus/stop</code>.</td>
+        </tr>
+        <tr>
+          <td>Record (board)</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a></td>
+          <td>started from the live page</td>
+          <td>HEVC of the live NV12 to the PC on 8091. <code>/record/start</code>, <code>/record/stat</code>.</td>
+        </tr>
+        <tr>
+          <td>Wi-Fi STA</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>tools/camevision-wifi.sh</code></a></td>
+          <td><code>/userdata/camevision-wifi.sh</code></td>
+          <td>VS6621 modules + <code>wpa_camevision.conf</code>. <a href="#wifi">Procedure</a>.</td>
+        </tr>
+        <tr>
+          <td>IQ</td>
+          <td><code>overlay/iqfiles/…default.json</code></td>
+          <td><code>/userdata/iqfiles/</code> → <code>/oem/usr/share/iqfiles/</code></td>
+          <td>SC233HGS 3A / ISP tuning consumed by <code>rkaiq_3A_server</code>.</td>
+        </tr>
+        <tr>
+          <td>Device tree</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a></td>
+          <td>FIT / boot image</td>
+          <td>Cameras, IMU, Wi-Fi, SD, LEDs, USB gadget. Hardware page is the pin table for this file.</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Live page routes</h2>
+      <p>On the board. Open from the host with <code>python tools/cv_ego_page.py</code>.</p>
+      <table>
+        <tr><th>Path</th><th>Body</th></tr>
+        <tr><td><code>/</code></td><td>Live HTML: <code>/ov0</code> and <code>/ov1</code> MJPEG</td></tr>
+        <tr><td><code>/ov0</code> · <code>/ov1</code></td><td>MJPEG with depth overlay</td></tr>
+        <tr><td><code>/raw0</code> · <code>/raw1</code></td><td>MJPEG without overlay</td></tr>
+        <tr><td><code>/depth</code></td><td>Depth view</td></tr>
+        <tr><td><code>/snap0</code> · <code>/snap1</code> · <code>/snapx</code></td><td>Single JPEG</td></tr>
+        <tr><td><code>/stat</code></td><td>JSON status</td></tr>
+        <tr><td><code>/imu</code></td><td>JSON from :8083</td></tr>
+        <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC status</td></tr>
+        <tr><td><code>/cal</code></td><td>Calibration UI</td></tr>
+        <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>Calibration session</td></tr>
+        <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
+        <tr><td><code>/align</code></td><td>Stereo align</td></tr>
+        <tr><td><code>/record/start</code> · <code>/record/stat</code></td><td>Session record</td></tr>
+      </table>
+      <p>IMU JSON is forwarded with the stereo page (<code>cv_ego_page.py</code>).</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>On this PC</h2>
+      <table>
+        <tr><th>Block</th><th>File</th><th>Role</th></tr>
+        <tr><td>First-run host</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_host_setup.py"><code>tools/cv_ego_host_setup.py</code></a></td><td>Bundled Python, USB driver / udev</td></tr>
+        <tr><td>USB driver</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_driver.py"><code>tools/cv_ego_driver.py</code></a></td><td>Rockusb + ADB (Windows), udev 2207 (Linux)</td></tr>
+        <tr><td>Flash</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_flash.py"><code>tools/cv_ego_flash.py</code></a></td><td>Maskrom write of loader…rootfs, then overlay</td></tr>
+        <tr><td>Overlay push</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_overlay_deploy.py"><code>tools/cv_ego_overlay_deploy.py</code></a></td><td>ADB copy of the overlay into <code>/userdata</code></td></tr>
+        <tr><td>Open live</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_page.py"><code>tools/cv_ego_page.py</code></a></td><td>Forwards 8081 / 8083</td></tr>
+        <tr><td>Autostart</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_autostart.py"><code>tools/cv_ego_autostart.py</code></a></td><td>Host watcher: deploy + forwards + page</td></tr>
+        <tr><td>Diagnostics</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_diag.py"><code>tools/cv_ego_diag.py</code></a></td><td>ADB dump: identity, I2C, IMU, video, dmesg</td></tr>
+        <tr><td>Update</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_update.py"><code>tools/cv_ego_update.py</code></a></td><td>GitHub or zip → <code>restore/updates/current</code></td></tr>
+        <tr><td>Record (host)</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_record_host.py"><code>tools/cv_ego_record_host.py</code></a></td><td>Listens 8091, writes a session folder</td></tr>
+        <tr><td>Paths</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/cv_ego_paths.py"><code>tools/cv_ego_paths.py</code></a></td><td>ADB, upgrade_tool, images, overlay roots</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Swap a block</h2>
+      <p>File under <code>tools/</code>, then:</p>
+      <pre>python tools/cv_ego_overlay_deploy.py</pre>
+      <p>Live process: <code>python3 /userdata/ego_stereo.py</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Citations</h2>
+      <p>Initial programming of this camera used a Luckfox development kit. <a href="https://www.luckfox.com/">Luckfox</a>.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="LICENSE">MIT License</a></div>
+      <div>
+        <a href="https://github.com/Camemake/CameVision-EGO-Camera">github.com/Camemake/CameVision-EGO-Camera</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

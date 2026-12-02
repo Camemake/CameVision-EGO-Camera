@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>入门 · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/zh/start.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/start.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/start.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/start.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="入门 · CameVision EGO · Camemake">
+  <meta property="og:description" content="CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/zh/start.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="入门 · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="en_GB">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/zh/start.html#webpage","url":"https://camemake.github.io/CameVision-Ego/zh/start.html","name":"入门 · CameVision EGO · Camemake","description":"CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"zh","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/zh/"},{"@type":"ListItem","position":2,"name":"入门 · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/zh/start.html"}]}]}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="../assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="../assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake 立体视觉 · NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">产品</a>
+        <a class="active" href="start.html">入门</a>
+        <a href="flash.html">烧录</a>
+        <a href="hardware.html">硬件</a>
+        <a href="mechanical.html">结构</a>
+        <a href="optics.html">光学</a>
+        <a href="software.html">软件</a>
+        <a href="datasheet.html">规格书</a>
+      </nav>
+      <div class="lang"><a href="../start.html">EN</a><a class="on" href="start.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 EGO</a>
+    </div>
+  </header>
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">克隆 · Maskrom · ADB</div>
+      <h1>入门</h1>
+      <p class="lead">克隆仓库，从 Maskrom 烧录。USB 保持 ADB。空板或已有镜像的板，步骤相同。</p>
+      <p class="note">演示工具（烧录、现场页、标定）为英文界面。</p>
+    </div>
+  </div>
+  <section>
+    <div class="wrap">
+      <h2>支持的传感器</h2>
+      <p>同一块 PCB，V1.I1。这套套件支持这些传感器。商城和目录：<a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>。</p>
+      <table>
+        <tr><th>传感器</th><th>厂商</th></tr>
+        <tr><td>SC233HGS</td><td>思特威。已发布的双目镜像。</td></tr>
+        <tr><td>SC132GS</td><td>思特威</td></tr>
+        <tr><td>AR0234</td><td>安森美</td></tr>
+        <tr><td>AR0235</td><td>安森美。彩色或黑白。</td></tr>
+        <tr><td>开眸 GS2.3</td><td>开眸。黑白或 RGB。</td></tr>
+        <tr><td>AMS220</td><td>ams</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap steps">
+      <article class="step">
+        <div class="step-num">USB</div>
+        <h2>Maskrom</h2>
+        <ol>
+          <li>接上 USB-C 并给板子供电。</li>
+          <li>安装 USB 驱动（Windows：<code>host/DriverAssitant_v5.14</code>。Linux：<code>host/linux/99-camevision-rockusb.rules</code>）。</li>
+          <li>按住 <strong>BOOT</strong>，点按 <strong>RESET</strong>，继续按住 BOOT。</li>
+        </ol>
+      </article>
+      <article class="step">
+        <div class="step-num">镜像</div>
+        <h2>写入</h2>
+        <pre>python tools/cv_ego_flash.py --prebuilt --package camevision-ego</pre>
+        <p>本包名为 Camevision_EGO_SC233HGS_eigen，只烧录 SC233HGS。分区表见 <a href="flash.html">烧录</a>。</p>
+      </article>
+      <article class="step">
+        <div class="step-num">ADB</div>
+        <h2>打开</h2>
+        <pre>python tools/cv_ego_page.py
+python tools/cv_ego_diag.py</pre>
+        <p>命令行与现场页为英文。</p>
+      </article>
+    </div>
+  </section>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="../LICENSE">MIT 许可证</a></div>
+      <div><a href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">商城</a></div>
+    </div>
+  </footer>
+</body>
+</html>

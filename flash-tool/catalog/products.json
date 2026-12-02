@@ -1,0 +1,50 @@
+{
+  "products": [
+    {
+      "id": "ego-dual",
+      "name_en": "CameVision EGO",
+      "name_zh": "CameVision EGO",
+      "cameras": 2,
+      "summary_en": "Two-camera egocentric camera",
+      "summary_zh": "双目第一人称相机",
+      "configurations": [
+        {
+          "id": "sc233hgs-stereo",
+          "name_en": "Two SC233HGS",
+          "name_zh": "双 SC233HGS",
+          "package": "camevision-ego",
+          "folder": "sc233hgs-stereo",
+          "flash": "cv_ego_wifi_full_flash.py",
+          "product_code": "CV-EGO01-OS-SC",
+          "sensors": ["SC233HGS", "SC233HGS"]
+        },
+        {
+          "id": "ar0235-stereo",
+          "name_en": "Two AR0235",
+          "name_zh": "双 AR0235",
+          "package": "camevision-ego-ar0235",
+          "folder": "ar0235-stereo",
+          "flash": "cv_ego_wifi_full_flash.py",
+          "product_code": "CV-EGO01-OS-AR",
+          "beta": true,
+          "note_en": "Beta. This is not the released image.",
+          "note_zh": "测试版。这不是已发布的镜像。",
+          "sensors": ["AR0235", "AR0235"]
+        },
+        {
+          "id": "ox05b1s-stereo",
+          "name_en": "Two OX05B1S",
+          "name_zh": "双 OX05B1S",
+          "package": "camevision-ego-ox05b1s",
+          "folder": "ox05b1s-stereo",
+          "flash": "cv_ego_wifi_full_flash.py",
+          "product_code": "CV-EGO01-OS-OX",
+          "beta": true,
+          "note_en": "Beta. This is not the released image.",
+          "note_zh": "测试版。这不是已发布的镜像。",
+          "sensors": ["OX05B1S", "OX05B1S"]
+        }
+      ]
+    }
+  ]
+}

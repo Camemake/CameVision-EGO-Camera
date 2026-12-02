@@ -1,0 +1,33 @@
+CameVision EGO 1.3.2
+===================
+
+This folder writes a CameVision EGO on a computer that has nothing else installed.
+It includes the flash program, the USB driver, ADB, the firmware tool, Python, the recorder, the full SC233HGS image,
+and the sdk folder with the compiler and the sources to rebuild the camera libraries and this flash program.
+
+Release 1.3.2
+  Picture has Exposure, Analog gain and Digital gain. ISO is analog gain times digital gain times 50.
+  Auto exposure holds a middle brightness.
+  No recording is written to the eMMC.
+  The computer checks that each movie has every frame. The camera frees its copy after the transfer.
+  The image carries no saved Wi-Fi network. Enter yours in the flash program.
+  The firmware name is 1.3.2.
+  sdk\README.txt explains how to rebuild.
+
+Flash
+  Double-click CameVisionFlash.exe.
+  Choose Two SC233HGS.
+  Click 1.3.2 for the release notes.
+  A full write needs the board waiting to be written: hold BOOT, tap RESET, keep holding BOOT until the tool shows it, then write.
+
+Two SC233HGS is the complete package.
+Two AR0235 and Two OX05B1S are boot images only. They are not a full system write.
+
+中文
+  双击 CameVisionFlash.exe。
+  选择双 SC233HGS。点击 1.3.2 查看更新说明。
+  整套写入需要相机处于等待写入状态：按住 BOOT，点 RESET，继续按住 BOOT，直到软件显示，然后写入。
+  画面有曝光、模拟增益和数字增益。ISO 等于模拟增益乘以数字增益再乘以 50。自动曝光保持中等亮度。
+  录像不写入 eMMC。电脑检查每个视频的帧是否完整，传输后相机释放自己的副本。
+  镜像不带已保存的 Wi-Fi 网络，请在烧录程序中输入。固件名称是 1.3.2。
+  sdk 文件夹包含编译器和源代码，说明见 sdk\README.txt。

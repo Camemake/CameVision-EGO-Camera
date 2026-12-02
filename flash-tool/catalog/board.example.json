@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "product": "ego-dual",
+  "configuration": "sc233hgs-stereo",
+  "serial": "0000000000000000",
+  "hardware": "ego-v1",
+  "test_image": "camevision-test-1.1",
+  "sensors": [
+    {"slot": "cam0", "model": "SC233HGS"},
+    {"slot": "cam1", "model": "SC233HGS"}
+  ]
+}

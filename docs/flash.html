@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flash from Maskrom · CameVision EGO · Camemake</title>
+  <meta name="description" content="Maskrom flash for CameVision EGO: USB, package, ADB.">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/flash.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/flash.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/flash.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/flash.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Flash from Maskrom · CameVision EGO · Camemake">
+  <meta property="og:description" content="Maskrom flash for CameVision EGO: USB, package, ADB.">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/flash.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Flash from Maskrom · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="Maskrom flash for CameVision EGO: USB, package, ADB.">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/flash.html#webpage","url":"https://camemake.github.io/CameVision-Ego/flash.html","name":"Flash from Maskrom · CameVision EGO · Camemake","description":"Maskrom flash for CameVision EGO: USB, package, ADB.","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"en","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/"},{"@type":"ListItem","position":2,"name":"Flash from Maskrom · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/flash.html"}]}]}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake stereo &middot; NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">Product</a>
+        <a href="start.html">Get started</a>
+        <a class="active" href="flash.html">Flash</a>
+        <a href="hardware.html">Hardware</a>
+        <a href="mechanical.html">Mechanical</a>
+        <a href="optics.html">Optics</a>
+        <a href="software.html">Software</a>
+        <a href="datasheet.html">Datasheet</a>
+      </nav>
+      <div class="lang"><a class="on" href="flash.html">EN</a><a href="zh/flash.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">Maskrom · empty board or already flashed</div>
+      <h1>Flash</h1>
+      <p class="lead">Hold BOOT, tap RESET, write every partition, then the overlay. USB stays ADB. In Setup, turn on SSH admin to create an administrator and set the same password on root.</p>
+      <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap steps">
+      <article class="step">
+        <div class="step-num">USB</div>
+        <h2>Maskrom</h2>
+        <ol>
+          <li>Connect USB-C and power the board.</li>
+          <li>Install the USB driver (Windows: <code>host/DriverAssitant_v5.14</code>. Linux: <code>host/linux/99-camevision-rockusb.rules</code>).</li>
+          <li>Hold <strong>BOOT</strong>, tap <strong>RESET</strong>, keep BOOT held.</li>
+          <li>The port is Maskrom <code>2207:110c</code> or Loader. After reset it becomes ADB <code>2207:0006</code>.</li>
+        </ol>
+      </article>
+      <article class="step">
+        <div class="step-num">Package</div>
+        <h2>Install</h2>
+        <p>Writes loader, env, idblock, U-Boot, the selected model's boot FIT, userdata, oem, rootfs, then that overlay over ADB.</p>
+        <pre>python tools/cv_ego_flash.py --prebuilt --package camevision-ego</pre>
+        <p>SC233HGS rebuild (Wi-Fi + RV-3028 DTB):</p>
+        <pre>python tools/cv_ego_flash.py --rebuild --package camevision-ego</pre>
+        <p>Release BOOT when the board starts. This package is CameVision EGO 1.3.2, SC233HGS, 1920×1200.</p>
+      </article>
+      <article class="step">
+        <div class="step-num">ADB</div>
+        <h2>Open</h2>
+        <pre>python tools/cv_ego_page.py</pre>
+        <p>Forwards the on-board stereo page and IMU HUD, then opens a browser.</p>
+        <pre>python tools/cv_ego_autostart.py --install
+python tools/cv_ego_diag.py</pre>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Partition map</h2>
+      <p><code>upgrade_tool db</code> the 1 GB DDR loader once, then <code>wl</code> each LBA. Overlay is not a partition.</p>
+      <table>
+        <tr><th>LBA</th><th>Image</th><th>Role</th></tr>
+        <tr><td>loader (<code>db</code>)</td><td><code>rv1126b_spl_loader_k4a8g.bin</code></td><td>SPL for the fitted 1 GB DDR</td></tr>
+        <tr><td><code>0x0</code></td><td><code>env.img</code></td><td>U-Boot env</td></tr>
+        <tr><td><code>0x40</code></td><td><code>idblock.img</code></td><td>idblock</td></tr>
+        <tr><td><code>0x440</code></td><td><code>uboot.img</code></td><td>U-Boot</td></tr>
+        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code></td><td>Kernel + DTB FIT, <code>6.1.141-rt52</code>, SC233HGS</td></tr>
+        <tr><td><code>0x7C40</code></td><td><code>userdata.img</code></td><td>Skeleton, then overlay</td></tr>
+        <tr><td><code>0x207C40</code></td><td><code>oem_noko.img</code></td><td>rkaiq, IQ binaries, oem libs</td></tr>
+        <tr><td><code>0x607C40</code></td><td><code>rootfs_bootstable.img</code></td><td>Root filesystem</td></tr>
+      </table>
+      <pre>host/upgrade_tool.exe db rv1126b_spl_loader_k4a8g.bin
+host/upgrade_tool.exe wl 0x0       env.img
+host/upgrade_tool.exe wl 0x40      idblock.img
+host/upgrade_tool.exe wl 0x440     uboot.img
+host/upgrade_tool.exe wl 0x2440    camevision_boot_ego.img
+host/upgrade_tool.exe wl 0x7C40    userdata.img
+host/upgrade_tool.exe wl 0x207C40  oem_noko.img
+host/upgrade_tool.exe wl 0x607C40  rootfs_bootstable.img
+host/upgrade_tool.exe rd
+python tools/cv_ego_overlay_deploy.py</pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Where the images live</h2>
+      <p>This package is CameVision EGO 1.3.2. The Maskrom images are in <code>restore/CameVision-EGO-SC233HGS/</code> (<code>SENSOR=SC233HGS</code>, boot <code>camevision_boot_ego.img</code>). Device tree: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>.</p>
+      <p>Boot FIT source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>. Overlay source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/tree/main/camera"><code>restore/CameVision-EGO-SC233HGS/overlay/</code></a> and the copies under <code>tools/</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Overlay</h2>
+      <p>After ADB is up, the product is the overlay. Board already flashed: skip Maskrom, run the deploy for that sensor.</p>
+      <pre>python tools/cv_ego_overlay_deploy.py
+python tools/cv_ego_overlay_deploy_am.py</pre>
+      <table>
+        <tr><th>On the board</th><th>Source</th></tr>
+        <tr><td><code>/userdata/ego_stereo.py</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td></tr>
+        <tr><td><code>/userdata/libego_stereo.so</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/sdk/src/camera/stereo_native.c"><code>tools/stereo_native.c</code></a></td></tr>
+        <tr><td><code>/userdata/ego_cam_sync.py</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td></tr>
+        <tr><td><code>/userdata/ego_imu_hud.py</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a></td></tr>
+        <tr><td><code>/userdata/camevision-stereo.sh</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-stereo.sh"><code>tools/camevision-stereo.sh</code></a></td></tr>
+        <tr><td><code>/etc/init.d/S99ego-stereo</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S99ego-stereo"><code>tools/S99ego-stereo</code></a></td></tr>
+        <tr><td><code>/etc/init.d/S11hwclock</code></td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/S11hwclock"><code>tools/S11hwclock</code></a></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Release 1.3.2</h2>
+      <p>This replaces release 1.3.1. Picture has three controls: Exposure, Analog gain, and Digital gain. ISO is analog gain × digital gain × 50. Auto exposure on the page holds the picture at a middle brightness. A recording is never written to the camera's eMMC: Record writes the computer and SD Record writes the card. The computer checks that each movie has every picture the camera sent, and the camera frees its copy of a take once the computer has it. The port service runs once per computer, and each copy to the camera ends with a sync. The package has no saved Wi-Fi network. The firmware name is 1.3.2. The sdk folder of the offline package rebuilds the camera libraries and the flash tool.</p>
+      <h2>Release 1.3.1</h2>
+      <p>This replaces release 1.3. Crash dumps are not written to the eMMC. The firmware name is 1.3.1. The depth health check reports the measured rate. Bluetooth loads its radio file before the driver starts. Both eyes stay on one exposure, including the 50 Hz step.</p>
+      <h2>Release 1.3</h2>
+      <p>This replaces release 1.2. Both eyes follow the left eye, including color. A computer recording sends the pictures over Wi-Fi and writes both movies. The page leaves Saving when those movies are written.</p>
+      <h2>Release 1.2</h2>
+      <p>This replaces release 1.0. Both eyes stay on one exposure. Depth webcam is a beta. The flash tool can turn it on only when a Wi-Fi name is entered. The live page can turn it on from Link. The Wi-Fi address is the small line under the Wi-Fi name. Once the switch is on, the camera keeps making the depth picture and these links stay open. The camera makes one depth picture at a time. Opening a link selects that accuracy and that color.</p>
+      <p>Port <code>8554</code>. Replace <code>&lt;camera-ip&gt;</code> with the address on the live page.</p>
+      <table>
+        <tr><th>Accuracy</th><th>Color</th><th>Link</th></tr>
+        <tr><td>Fast</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/jet</code></td></tr>
+        <tr><td>Fast</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/gray</code></td></tr>
+        <tr><td>Fast</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/heat</code></td></tr>
+        <tr><td>Fast</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fast/white</code></td></tr>
+        <tr><td>Balanced</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/jet</code></td></tr>
+        <tr><td>Balanced</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/gray</code></td></tr>
+        <tr><td>Balanced</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/heat</code></td></tr>
+        <tr><td>Balanced</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/balanced/white</code></td></tr>
+        <tr><td>Fine</td><td>Jet</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/jet</code></td></tr>
+        <tr><td>Fine</td><td>Gray</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/gray</code></td></tr>
+        <tr><td>Fine</td><td>Heat</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/heat</code></td></tr>
+        <tr><td>Fine</td><td>White</td><td><code>rtsp://&lt;camera-ip&gt;:8554/depth/fine/white</code></td></tr>
+      </table>
+      <p>Command, with the Wi-Fi name filled in: <code>python tools/cv_ego_flash.py --prebuilt --package camevision-ego --wifi-ssid NAME --wifi-psk PASS --depth-rtsp</code></p>
+      <p>More detail: <a href="software.html#depth-webcam">Software · Depth webcam</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>SSH admin</h2>
+      <p>On Setup, turn on <strong>SSH admin</strong>. Type a user name and a password, then write. The default user is <code>camevision</code>. After the camera boots you can sign in and keep what you change.</p>
+      <ul>
+        <li>The named user is an SSH account. Its home is <code>/userdata/home/&lt;user&gt;</code>, so files there stay after the power is removed.</li>
+        <li>Root gets the same password. Sign in as <code>root</code> when you need to change the system. From the named user, <code>/usr/bin/cv-admin</code> opens a root shell.</li>
+        <li>Open the root filesystem before a system edit: <code>mount -o remount,rw /</code>. Finish with <code>sync</code>.</li>
+        <li><code>/userdata/camevision/admin.conf</code> stores the user name. It does not store the password.</li>
+      </ul>
+      <pre>ssh camevision@&lt;camera&gt;
+ssh root@&lt;camera&gt;</pre>
+      <p>Leave SSH admin off and the camera does not start the SSH server.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="LICENSE">MIT License</a></div>
+      <div>
+        <a href="https://github.com/Camemake/CameVision-EGO-Camera">github.com/Camemake/CameVision-EGO-Camera</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,1 @@
+obj-$(CONFIG_VIDEO_AR0235) += ar0235.o

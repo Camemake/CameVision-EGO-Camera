@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CameVision EGO · CV-EGO01-OS · Camemake</title>
+  <meta name="description" content="CameVision EGO 开发套件。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/zh/">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="CameVision EGO · CV-EGO01-OS · Camemake">
+  <meta property="og:description" content="CameVision EGO 开发套件。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/zh/">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CameVision EGO · CV-EGO01-OS · Camemake">
+  <meta name="twitter:description" content="CameVision EGO 开发套件。支持的传感器：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="en_GB">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/zh/#webpage","url":"https://camemake.github.io/CameVision-Ego/zh/","name":"CameVision EGO · CV-EGO01-OS · Camemake","description":"CameVision EGO 双全局快门立体相机。SC233HGS、OG02C10、MIRA220、AR0235、OX05B1S、开眸 GS2.3。","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"zh","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"ItemList","name":"图像传感器","itemListElement":[{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"思特威 SC233HGS","url":"https://www.smartsenstech.com/en/gs_products"}},{"@type":"ListItem","position":2,"item":{"@type":"Product","name":"豪威 OG02C10","url":"https://www.ovt.com/products/og02c10/"}},{"@type":"ListItem","position":3,"item":{"@type":"Product","name":"ams OSRAM MIRA220","url":"https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220"}},{"@type":"ListItem","position":4,"item":{"@type":"Product","name":"安森美 AR0235","url":"https://www.onsemi.com/products/sensors/image-sensors/ar0235"}},{"@type":"ListItem","position":5,"item":{"@type":"Product","name":"豪威 OX05B1S","url":"https://www.ovt.com/products/ox05b/"}},{"@type":"ListItem","position":6,"item":{"@type":"Product","name":"开眸 GS2.3","url":"https://www.kaimou-semiconductor.com/specification"}}]}]}</script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="../assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="../assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake 立体视觉 · NPU</span>
+      </div>
+      <nav>
+        <a class="active" href="index.html">产品</a>
+        <a href="start.html">入门</a>
+        <a href="flash.html">烧录</a>
+        <a href="hardware.html">硬件</a>
+        <a href="mechanical.html">结构</a>
+        <a href="optics.html">光学</a>
+        <a href="software.html">软件</a>
+        <a href="datasheet.html">规格书</a>
+      </nav>
+      <div class="lang"><a href="../index.html">EN</a><a class="on" href="index.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">CV-EGO01-OS · V1.I1</div>
+      <h1>CameVision Ego</h1>
+      <p class="lead">一块板上的双全局快门立体相机。每只眼睛一颗相机、一颗 IMU，板载 NPU、USB-C、Wi-Fi 6、BLE、eMMC 与电池焊盘。</p>
+      <p class="lang" style="display:inline-flex;margin:12px 0 0"><a href="../index.html">English</a><a class="on" href="index.html">中文</a></p>
+      <p class="note">演示工具（烧录、现场页、标定）为英文界面。</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 CameVision EGO</a>
+        <a class="btn" href="start.html">入门</a>
+        <a class="btn" href="datasheet.html">规格书</a>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>这块板</h2>
+      <div class="grid">
+        <div class="card"><strong>型号</strong>CV-EGO01-OS · 硬件 V1.I1</div>
+        <div class="card"><strong>相机</strong>支持：SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220。双全局快门，每眼 4 通道 MIPI。<a href="datasheet.html">规格书</a></div>
+        <div class="card"><strong>同步</strong>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。基线 75.0 mm。</div>
+        <div class="card"><strong>IMU</strong>LSM6DSVQTR ×2，16 位，480 Hz。ST 典型值 60 µg/√Hz · 2.8 mdps/√Hz。每颗相机旁一条 SPI。<a href="hardware.html">精度</a></div>
+        <div class="card"><strong>计算</strong>RV1126B · NPU · 1 GB DDR4 · 16 GB eMMC</div>
+        <div class="card"><strong>接口</strong>USB-C ADB · Wi-Fi 6 + BLE（VS6621） · microSD · RV-3028 RTC · BQ24072 充电</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>采集</h2>
+      <table>
+        <tr><th>项</th><th>值</th></tr>
+        <tr><td>基线</td><td>75.0 mm。右窗是 CAM0，左窗是 CAM1。深度按此基线计算。</td></tr>
+        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。</td></tr>
+        <tr><td>帧率</td><td>SC233HGS。两眼共用 30 fps 触发。录像为 1920×1200 HEVC，成片时长等于采集时长。</td></tr>
+        <tr><td>AE / AWB</td><td>rkaiq 3A 同时控制两路 ISP。两眼同一曝光与白平衡。从模式 HDR 关闭。</td></tr>
+        <tr><td>IMU</td><td>LSM6DSVQTR ×2 · 480 Hz</td></tr>
+        <tr><td>时间戳</td><td>帧与 IMU 使用 CLOCK_MONOTONIC_ns。IMU JSON 含 CLOCK_REALTIME 与 ISO。RV-3028 设置系统时钟。录像：<code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
+        <tr><td>曝光 · 50 / 60 Hz</td><td>50 Hz：曝光 N × 10 ms。60 Hz：曝光 N × 8.333 ms。IQ 默认 50 Hz 抗闪烁。</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>支持的传感器</h2>
+      <p>这套开发套件支持下面这些传感器。每一款都是同一块双相机板上的全局快门 MIPI 模组。更多相机和镜头见 <a href="https://www.camemake.eu">camemake.eu</a> 和 <a href="https://www.camemaker.com">camemaker.com</a>。</p>
+      <table>
+        <tr><th>传感器</th><th>厂商</th><th>在这套套件上</th></tr>
+        <tr><td><a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a></td><td>思特威</td><td>已发布的双目镜像。彩色全局快门。</td></tr>
+        <tr><td>SC132GS</td><td>思特威</td><td>支持的全局快门。</td></tr>
+        <tr><td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a></td><td>安森美</td><td>支持的全局快门。</td></tr>
+        <tr><td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a></td><td>安森美</td><td>支持。彩色或黑白。</td></tr>
+        <tr><td><a href="https://www.kaimou-semiconductor.com/en/specification">GS2.3</a></td><td>开眸</td><td>支持。黑白或 RGB。</td></tr>
+        <tr><td>AMS220</td><td>ams</td><td>支持的全局快门。</td></tr>
+      </table>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>可以用来做什么</h2>
+      <p>同一套采集可以做视觉惯性、深度，或只录像。每只眼睛有一幅画面、自己的 IMU 和一个时间戳。深度是由两幅画面得到的一张图。一次录像包含两段电影、时间戳文件和两份 IMU 文件。这一版没有 ROS 驱动。请使用录像程序写出的文件。</p>
+      <p>镜头测量仍在 <a href="optics.html">光学</a> 页。板级测量仍在 <a href="hardware.html">硬件</a> 页和 <a href="datasheet.html">规格书</a>。</p>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>本平台的全局快门</h2>
+      <p>EGO 是一块立体 MIPI 主板。两只眼睛共用一颗 SoC、一对 CSI PHY、同一硬件节拍。这套套件支持 SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3 和 AMS220。Camemake 适配的其他全局快门模组见 <a href="https://www.camemake.eu">camemake.eu</a> 和 <a href="https://www.camemaker.com">camemaker.com</a>。</p>
+      <p>本平台每一款都是全局快门 MIPI 模组。每条总线地址为 0x30。CAM0 走 I2C3；CAM1 为软件模拟 I2C（电路板上 SCL/SDA 对调）。</p>
+      <table>
+        <tr><th>档位</th><th>光学 / 像素</th><th>典型传感器</th><th>本套件</th></tr>
+        <tr><td>VGA / 0.3–0.4 MP</td><td>1/6 英寸–1/4 英寸 · 640×480</td><td>SC035HGS、IMX287</td><td>目录。<a href="https://www.camemake.eu">camemake.eu</a></td></tr>
+        <tr><td>约 1 MP</td><td>1/4 英寸–1/3 英寸 · 1280×800 级</td><td>SC135HGS、OV9281 / OV9282、OG01A1B、AR0144</td><td>目录。<a href="https://www.camemaker.com">camemaker.com</a></td></tr>
+        <tr><td>约 1.3–1.6 MP</td><td>1/3 英寸–1/2.9 英寸</td><td>SC132GS、AR0134 / AR0135、IMX296、IMX273</td><td>SC132GS 受支持</td></tr>
+        <tr><td>2–2.3 MP</td><td>1/2.8 英寸 – 1/2.3 英寸</td><td>SC233HGS、AR0234、AR0235、开眸 GS2.3、AMS220</td><td>本套件支持</td></tr>
+        <tr><td>5 MP</td><td>1/2.53 英寸</td><td>光学表里保留已测量的芯片</td><td>镜头数据保留。这一版不作为支持的传感器</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>传感器家族</h2>
+      <table>
+        <tr><th>厂商</th><th>系列</th><th>Camemake 目录示例</th><th>说明</th></tr>
+        <tr>
+          <td><a href="https://www.smartsenstech.com/en/gs_products">思特威</a></td>
+          <td>HGS / GS / AT</td>
+          <td>SC035HGS、SC135HGS、SC221HGS、SC231HGS、<a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>、SC235HGS、SC430HGS、SC535HGS</td>
+          <td>SC233HGS 和 SC132GS 受支持。已发布的镜像是 SC233HGS。</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.ovt.com/">豪威</a></td>
+          <td>OG / OV / OX</td>
+          <td><a href="https://www.ovt.com/products/og02c10/">OG02C10</a>、<a href="https://www.ovt.com/products/ox05b/">OX05B1S</a>、OV9281、OV9282、OV2311、OG01A1B、OG02B10、OG05B1B、OX03C10</td>
+          <td>目录示例。已测量的镜头数字留在光学页。更多模组见 <a href="https://www.camemake.eu">camemake.eu</a>。</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">安森美</a></td>
+          <td>AR / PYTHON</td>
+          <td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>、AR0134、AR0135、AR0144、AR0234、NOIP1SN1300A</td>
+          <td>AR0234 和 AR0235 受支持。AR0235 有彩色或黑白。</td>
+        </tr>
+        <tr>
+          <td>索尼</td>
+          <td>Pregius</td>
+          <td>IMX287、IMX296、IMX273、IMX392、IMX265、IMX250、IMX252</td>
+          <td>目录。见 <a href="https://www.camemake.eu">camemake.eu</a> 和 <a href="https://www.camemaker.com">camemaker.com</a>。</td>
+        </tr>
+        <tr>
+          <td>Camemake</td>
+          <td>AM</td>
+          <td><a href="https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220">MIRA220</a>（AM220）</td>
+          <td>AMS220 受支持。光学表把这颗 ams 芯片测为 MIRA220 / AM220：1600 × 1400，2.80 µm，BSI 全局快门。</td>
+        </tr>
+        <tr>
+          <td><a href="https://www.kaimou-semiconductor.com/">开眸</a></td>
+          <td>GS</td>
+          <td><a href="https://www.kaimou-semiconductor.com/specification">GS2.3</a></td>
+          <td>GS2.3 受支持。黑白或 RGB。1920 × 1200，3.0 µm，1/2.6 英寸。</td>
+        </tr>
+      </table>
+      <p>这套开发套件支持 SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3 和 AMS220。目录和商城：<a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>板上软件</h2>
+      <p>立体页、标定 <code>/cal</code>、IMU 抬头显示都在板上运行。主机用 <code>python tools/cv_ego_page.py</code> 打开。演示工具为英文界面。</p>
+      <p><a href="datasheet.html">规格书</a> · <a href="start.html">入门</a> · <a href="hardware.html">管脚</a> · <a href="mechanical.html">结构</a> · <a href="optics.html">光学</a> · <a href="software.html">软件</a></p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="../LICENSE">MIT 许可证</a> · <a href="../llms.txt">llms.txt</a></div>
+      <div>
+        <a href="https://www.camemake.eu">camemake.eu</a> ·
+        <a href="https://www.camemaker.com">camemaker.com</a> ·
+        <a href="mailto:sales@camemake.com">sales@camemake.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

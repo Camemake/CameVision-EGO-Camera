@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started · CameVision EGO · Camemake</title>
+  <meta name="description" content="Start CameVision EGO: clone, Maskrom flash, ADB.">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-Ego/start.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-Ego/start.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-Ego/zh/start.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-Ego/start.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Get started · CameVision EGO · Camemake">
+  <meta property="og:description" content="Start CameVision EGO: clone, Maskrom flash, ADB.">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-Ego/start.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:image:alt" content="CameVision EGO board with two global-shutter cameras">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Get started · CameVision EGO · Camemake">
+  <meta name="twitter:description" content="Start CameVision EGO: clone, Maskrom flash, ADB.">
+  <meta name="twitter:image" content="https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.camemake.eu/#organization","name":"Camemake","legalName":"MOTOSHOT Technology Co., Ltd","url":"https://www.camemake.eu","email":"sales@camemake.com","logo":"https://camemake.github.io/CameVision-Ego/assets/camemake-logo.png"},{"@type":"Person","@id":"https://www.camemake.eu/about-us#stefaan-joos","name":"Stefaan Joos","givenName":"Stefaan","familyName":"Joos","jobTitle":"Chief Technology Officer","email":"stefaan@camemake.com","affiliation":{"@id":"https://www.camemake.eu/#organization"},"url":"https://www.camemake.eu/about-us"},{"@type":"WebSite","@id":"https://camemake.github.io/CameVision-Ego/#website","url":"https://camemake.github.io/CameVision-Ego/","name":"CameVision EGO","description":"CameVision EGO","publisher":{"@id":"https://www.camemake.eu/#organization"},"inLanguage":["en","zh"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Camemake/CameVision-EGO-Camera#software","name":"CameVision EGO demo software","codeRepository":"https://github.com/Camemake/CameVision-EGO-Camera","url":"https://camemake.github.io/CameVision-Ego/","license":"https://opensource.org/licenses/MIT","programmingLanguage":"Python","runtimePlatform":"Rockchip RV1126B","datePublished":"2026-08-24","author":{"@id":"https://www.camemake.eu/about-us#stefaan-joos"},"publisher":{"@id":"https://www.camemake.eu/#organization"}},{"@type":"WebPage","@id":"https://camemake.github.io/CameVision-Ego/start.html#webpage","url":"https://camemake.github.io/CameVision-Ego/start.html","name":"Get started · CameVision EGO · Camemake","description":"Start CameVision EGO: clone, Maskrom flash, ADB.","isPartOf":{"@id":"https://camemake.github.io/CameVision-Ego/#website"},"inLanguage":"en","about":{"@id":"https://github.com/Camemake/CameVision-EGO-Camera#software"},"primaryImageOfPage":"https://camemake.github.io/CameVision-Ego/assets/ego-pcb-cameras.png"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"CameVision EGO","item":"https://camemake.github.io/CameVision-Ego/"},{"@type":"ListItem","position":2,"name":"Get started · CameVision EGO · Camemake","item":"https://camemake.github.io/CameVision-Ego/start.html"}]}]}</script>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake stereo &middot; NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">Product</a>
+        <a class="active" href="start.html">Get started</a>
+        <a href="flash.html">Flash</a>
+        <a href="hardware.html">Hardware</a>
+        <a href="mechanical.html">Mechanical</a>
+        <a href="optics.html">Optics</a>
+        <a href="software.html">Software</a>
+        <a href="datasheet.html">Datasheet</a>
+      </nav>
+      <div class="lang"><a class="on" href="start.html">EN</a><a href="zh/start.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Buy EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">Clone · Maskrom · ADB</div>
+      <h1>Get started</h1>
+      <p class="lead">Clone the repository. Flash from Maskrom. USB stays ADB. Same path on an empty board or a board that already has images.</p>
+      <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>Supported sensors</h2>
+      <p>Same PCB, V1.I1. This kit supports these sensors. Shop and catalogue: <a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+      <table>
+        <tr><th>Sensor</th><th>Maker</th></tr>
+        <tr><td>SC233HGS</td><td>SmartSens. Released stereo image.</td></tr>
+        <tr><td>SC132GS</td><td>SmartSens</td></tr>
+        <tr><td>AR0234</td><td>onsemi</td></tr>
+        <tr><td>AR0235</td><td>onsemi. Colour or mono.</td></tr>
+        <tr><td>Kaimou GS2.3</td><td>Kaimou. Mono or RGB.</td></tr>
+        <tr><td>AMS220</td><td>ams</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap steps">
+      <article class="step">
+        <div class="step-num">USB</div>
+        <h2>Maskrom</h2>
+        <ol>
+          <li>Connect USB-C and power the board.</li>
+          <li>Install the USB driver (Windows: <code>host/DriverAssitant_v5.14</code>. Linux: <code>host/linux/99-camevision-rockusb.rules</code>).</li>
+          <li>Hold <strong>BOOT</strong>, tap <strong>RESET</strong>, keep BOOT held.</li>
+        </ol>
+      </article>
+      <article class="step">
+        <div class="step-num">Package</div>
+        <h2>Install</h2>
+        <p>This package is Camevision_EGO_SC233HGS_eigen. It flashes SC233HGS only.</p>
+        <pre>python tools/cv_ego_flash.py --prebuilt --package camevision-ego</pre>
+        <p>The package writes loader, env, idblock, U-Boot, boot, userdata, oem, rootfs, and the overlay. Release BOOT when the board starts. Partition map: <a href="flash.html">Flash</a>.</p>
+      </article>
+      <article class="step">
+        <div class="step-num">ADB</div>
+        <h2>Open</h2>
+        <pre>python tools/cv_ego_page.py
+python tools/cv_ego_diag.py</pre>
+        <p><code>cv_ego_page.py</code> forwards the on-board stereo page and IMU HUD to the host, then opens a browser. <code>cv_ego_diag.py</code> dumps identity, I2C, IMU, video nodes and dmesg.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="LICENSE">MIT License</a></div>
+      <div>
+        <a href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">Webshop</a> ·
+        <a href="mailto:sales@camemake.com">sales@camemake.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
