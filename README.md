@@ -55,6 +55,20 @@ The offline package already has the compiler in `sdk/gcc`. From this repository:
 
 Python programs need no build step.
 
+## Package vs this git tree
+
+The [V1.3.2 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2) is what you flash and rebuild with. It already includes:
+
+- Maskrom disk images (`camevision_boot_*.img`, `oem_noko.img`, `rootfs_bootstable.img`, `userdata.img`, SPL loader)
+- Wi-Fi firmware and modules (SWT6621), other `.ko` overlays, IQ files
+- NPU depth models (`.rknn`)
+- Vendor libraries used on the board (including `librga.so`) and the Arm GNU Toolchain under `sdk/gcc`
+- Flash tool, host Python, and the editable camera / PC programs
+
+This GitHub tree keeps the editable sources and docs (Python, C, device trees, drivers, flash-tool source, wiki). It does not duplicate those large vendor binaries in git. Edit and compile against the offline package; use this repository as the source view and documentation.
+
+Not published anywhere: PCB schematics. Not in the package: recordings and calibration captures.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Drivers under `drivers/` are GPL-2.0 as marked in each file.
