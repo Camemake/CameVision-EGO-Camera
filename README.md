@@ -1,49 +1,68 @@
 # CameVision EGO 1.3.2
 
-CameVision EGO is a Camemake ODM camera for egocentric and robotic data capture: two hardware-synchronised SC233HGS global-shutter sensors at 1920×1200, one IMU per sensor, and a Rockchip RV1126B on the board. This repository holds the demo software, the firmware scripts, the flash tool source and the published documentation for release 1.3.2.
+CameVision EGO (CV-EGO01-OS) is a Camemake ODM stereo camera for egocentric and robotic capture. One board carries two global-shutter modules, one IMU next to each module, a Rockchip RV1126B with dual ISP and NPU, Wi-Fi, Bluetooth, microSD and USB.
 
-Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) (also in [`docs/`](docs/)).
+Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) ([`docs/`](docs/)).  
+Offline package (images, Windows host tools, Python, compiler): [V1.3.2 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2).  
+Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414).
 
-The ready-to-use offline package, with the images, the Windows host tools, Python and the compiler, is attached to the [V1.3.2 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2).
+## System
+
+| | |
+| --- | --- |
+| SoC | Rockchip RV1126B · dual ISP · NPU · Mali GPU · MPP |
+| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer |
+| Sensors (beta images) | onsemi AR0235 · OmniVision OX05B1S |
+| Other kit options | SC132GS · AR0234 · Kaimou GS2.3 · AMS220 (MIRA220) — same PCB and 2G4P module |
+| Interface | 4-lane MIPI CSI-2 per eye |
+| Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge |
+| Frame rates | 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600 |
+| IMU | ST LSM6DSV ×2 · SPI · 16-bit · up to 480 Hz · one IMU stays with each eye |
+| Time | CLOCK_MONOTONIC_ns on frames and IMU · RV-3028 RTC |
+| Storage | eMMC · microSD (recordings go to PC or card, not eMMC user data) |
+| Link | USB 2 HS ADB gadget (`2207:0006`) · Wi-Fi · BLE |
+| Depth | On-board stereo map (Jet / Gray / Heat / White) · Fast / Balanced / Fine |
+| Host page | Live view, exposure / gain / ISO, IMU rate, HDR, record, calibrate, health |
+
+Stereo mapping on the released image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`).
 
 ## Layout
 
 | Folder | Contents |
 | --- | --- |
-| `camera/` | Programs that run on the camera (`ego_stereo.py` live page, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi and USB scripts) and the PC programs (`cv_ego_*.py`: flash, install, recording transfer). |
-| `sdk/` | Build scripts and C sources for the four camera libraries and the flash tool. |
-| `flash-tool/` | Source of `CameVisionFlash.exe`, its release notes and the image catalog. |
-| `drivers/` | Linux sensor drivers (GPL-2.0). |
-| `device-tree/` | Board device trees for SC233HGS, AR0235 and OX05B1S, written out from the 1.3.2 boot images. |
-| `docs/` | Product, start, flash, hardware, mechanical, optics, software and datasheet pages, in English and Chinese. |
+| `camera/` | Board programs (`ego_stereo.py`, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
+| `sdk/` | Arm GNU Toolchain build scripts and C sources for `libego_stereo`, `libego_scale`, `libego_trig`, `libego_wb`, plus the flash tool source |
+| `flash-tool/` | `CameVisionFlash` source, release notes, image catalog |
+| `drivers/` | Linux sensor drivers (GPL-2.0) |
+| `device-tree/` | Board trees for SC233HGS, AR0235 and OX05B1S |
+| `docs/` | Product, start, flash, hardware, mechanical, optics, software and datasheet (EN / 中文) |
 
 ## Release 1.3.2
 
-- Picture has Exposure, Analog gain and Digital gain. ISO is analog gain × digital gain × 50. Auto exposure holds a middle brightness.
-- No recording is written to the eMMC. The PC checks that each movie has every frame, and the camera frees its copy after the transfer.
+- Exposure, analog gain and digital gain on the live page. ISO = analog × digital × 50. Auto exposure holds a middle brightness.
+- Recordings are not written to the eMMC. The PC checks each movie has every frame; the camera frees its copy after transfer.
 - The image carries no saved Wi-Fi network. The flash tool writes the network you enter.
-- The firmware name is 1.3.2.
-- All four camera libraries are built with the Arm GNU Toolchain 13.2.Rel1 by `sdk/build_camera_libs.cmd`.
+- Firmware name `1.3.2`. Camera libraries built with Arm GNU Toolchain 13.2.Rel1 (`sdk/build_camera_libs.cmd`).
 
 ## Build
 
-The offline package includes the compiler in `sdk/gcc`. To build from this repository instead:
+The offline package already has the compiler in `sdk/gcc`. From this repository:
 
-1. Unpack [Arm GNU Toolchain 13.2.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads), `arm-gnu-toolchain-13.2.rel1-mingw-w64-i686-aarch64-none-linux-gnu.zip`, into `sdk/gcc`. The camera runs glibc 2.41.
-2. Copy `librga.so` from the camera: `adb pull /oem/usr/lib/librga.so sdk/lib/librga.so`.
-3. Run `sdk\build_camera_libs.cmd`. The libraries land in `sdk\out`.
-4. Run `sdk\build_flash_tool.cmd`. It uses `csc.exe` from .NET Framework 4, which ships with Windows. Put `Microsoft.Web.WebView2.Core.dll` and `Microsoft.Web.WebView2.WinForms.dll` from the offline package next to `flash-tool/CameVisionFlash.cs`.
+1. Unpack [Arm GNU Toolchain 13.2.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-gnu-toolchain-13.2.rel1-mingw-w64-i686-aarch64-none-linux-gnu.zip`) into `sdk/gcc`. Camera glibc is 2.41.
+2. `adb pull /oem/usr/lib/librga.so sdk/lib/librga.so`
+3. `sdk\build_camera_libs.cmd` → libraries in `sdk\out`
+4. `sdk\build_flash_tool.cmd` (needs `csc.exe` from .NET Framework 4 and the WebView2 DLLs from the offline package next to `flash-tool/CameVisionFlash.cs`)
 
-The Python programs need no build step.
+Python programs need no build step.
 
 ## Not in this repository
 
-- PCB schematics. They stay private.
-- Recordings and calibration data.
-- Disk images, Wi-Fi firmware, kernel modules, NPU models and the vendor libraries on the camera image (Rockchip ISP, encoder, NPU and RGA). These are binaries from their vendors. They are not open source and this repository does not rebuild them. The images are in the offline package.
+- PCB schematics (private)
+- Recordings and calibration data
+- Disk images, Wi-Fi firmware, kernel modules, NPU models and vendor libraries on the camera image (Rockchip ISP, encoder, NPU, RGA). Those stay in the offline package and are not rebuilt here.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The drivers in `drivers/` are GPL-2.0, as marked in each file.
+MIT, see [LICENSE](LICENSE). Drivers under `drivers/` are GPL-2.0 as marked in each file.
 
 Camemake (MOTOSHOT Technology Co., Ltd), Shenzhen. [camemake.eu](https://www.camemake.eu) · sales@camemake.com

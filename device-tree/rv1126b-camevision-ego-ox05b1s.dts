@@ -1,30 +1,8 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR MIT)
 /dts-v1/;
 /*
- * CameVision Ego, two OmniVision OX05B1S, Rockchip RV1126B. Beta image in release 1.3.2.
- *
- * This is the device tree inside the 1.3.2 boot image
- * (sensors/ox05b1s-stereo/restore/CameVision-EGO-OX05B1S/camevision_boot_ox05b1s.img),
- * written out as source. Compiled with dtc it gives the same tree.
- * Phandles are numbers, as in the compiled image:
- *   0x95 = GPIO0, 0xB9 = GPIO3, 0x9C = GPIO4.
- *
- * Cameras, 4-lane MIPI each:
- *   Cam 0  I2C3 (i2c@21120000), ovti,ox05b1s at 0x36, csi2-dphy0,
- *          reset GPIO4_A3 active low, module index 0, facing back.
- *   Cam 1  GPIO I2C (i2c-gpio-cam1: SDA GPIO4_A6, SCL GPIO4_A7), ovti,ox05b1s at 0x36,
- *          csi2-dphy3, reset GPIO4_A2 active low, xvclk 27 MHz, module index 1, facing front.
- *   MIPI link frequency 450 MHz.
- *   Frame sync is driven from userspace (ego_cam_sync.py), not from this tree.
- *
- * IMUs: two st,lsm6dsv on spi@211e0000 and spi@211f0000, one next to each camera.
- * Real-time clock: RV-3028 on i2c@21140000.
- * Status LED: RGB on GPIO0_A6 (red), GPIO0_A5 (green), GPIO0_A4 (blue), active low.
- * Camera rails: 2.8 V enable GPIO0_B0, 1.8 V I/O enable GPIO0_B1, 1.2 V enable GPIO0_B2.
- * microSD 3.3 V enable GPIO0_A2 (active low). Charger status GPIO0_A7 (active low).
- * The camera regulators keep the sc233hgs_* names from the SC233HGS image.
+ * CameVision Ego — RV1126B + OmniVision OX05B1S stereo
  */
-
 
 / {
     compatible = "camemake,camevision-ego", "rockchip,rv1126b";
@@ -286,7 +264,6 @@
         nvmem-cells = <0x11 0x12 0x13 0x5>;
         nvmem-cell-names = "id", "cpu-version", "cpu-code", "spec-sn";
     };
-    /* Cam 0 MIPI D-PHY. */
     csi2-dphy0 {
         compatible = "rockchip,rv1126b-csi2-dphy";
         rockchip,hw = <0x14 0x15>;
@@ -328,7 +305,6 @@
         rockchip,hw = <0x14 0x15>;
         status = "disabled";
     };
-    /* Cam 1 MIPI D-PHY. */
     csi2-dphy3 {
         compatible = "rockchip,rv1126b-csi2-dphy";
         rockchip,hw = <0x14 0x15>;
@@ -1116,7 +1092,6 @@
         pinctrl-0 = <0x9A>;
         status = "disabled";
     };
-    /* I2C3: Cam 0 sensor. */
     i2c@21120000 {
         compatible = "rockchip,rv1126b-i2c";
         reg = <0x21120000 0x1000>;
@@ -1157,7 +1132,6 @@
             };
         };
     };
-    /* I2C4 controller stays off. Cam 1 uses the bit-banged bus below. */
     i2c@21130000 {
         compatible = "rockchip,rv1126b-i2c";
         reg = <0x21130000 0x1000>;
@@ -1170,7 +1144,6 @@
         pinctrl-0 = <0xA2>;
         status = "disabled";
     };
-    /* Cam 1 sensor on GPIO I2C: SDA GPIO4_A6, SCL GPIO4_A7. */
     i2c-gpio-cam1 {
         compatible = "i2c-gpio";
         sda-gpios = <0x9C 0x6 0x0>;
@@ -1206,7 +1179,6 @@
             };
         };
     };
-    /* I2C5: RV-3028 real-time clock with trickle charge. */
     i2c@21140000 {
         compatible = "rockchip,rv1126b-i2c";
         reg = <0x21140000 0x1000>;
@@ -1316,7 +1288,6 @@
         pinctrl-0 = <0xB4 0xB5 0xB6>;
         status = "disabled";
     };
-    /* IMU on SPI. */
     spi@211e0000 {
         compatible = "rockchip,rv1126b-spi", "rockchip,rk3066-spi";
         reg = <0x211E0000 0x1000>;
@@ -1348,7 +1319,6 @@
             spi-cpol;
         };
     };
-    /* IMU on SPI. */
     spi@211f0000 {
         compatible = "rockchip,rv1126b-spi", "rockchip,rk3066-spi";
         reg = <0x211F0000 0x1000>;
@@ -2825,7 +2795,6 @@
             };
         };
     };
-    /* RGB status LED, active low. */
     leds {
         compatible = "gpio-leds";
         pinctrl-names = "default";
@@ -2859,7 +2828,6 @@
         regulator-max-microvolt = <0x501BD0>;
         phandle = <0x98>;
     };
-    /* Camera 2.8 V analog rail, enable GPIO0_B0. */
     sc233hgs-avdd {
         compatible = "regulator-fixed";
         regulator-name = "sc233hgs_avdd";
@@ -2872,7 +2840,6 @@
         gpio = <0x95 0x8 0x0>;
         enable-active-high;
     };
-    /* Camera 1.8 V digital I/O rail. */
     sc233hgs-dovdd {
         compatible = "regulator-fixed";
         regulator-name = "sc233hgs_dovdd";
@@ -2883,7 +2850,6 @@
         vin-supply = <0xBC>;
         phandle = <0x9E>;
     };
-    /* Camera 1.2 V core rail, enable GPIO0_B2. */
     sc233hgs-dvdd {
         compatible = "regulator-fixed";
         regulator-name = "sc233hgs_dvdd";
@@ -2896,7 +2862,6 @@
         gpio = <0x95 0xA 0x0>;
         enable-active-high;
     };
-    /* Camera 1.8 V I/O switch, enable GPIO0_B1. */
     vcc1v5-cam {
         compatible = "regulator-fixed";
         regulator-name = "vcc1v8_camio";
@@ -2909,7 +2874,6 @@
         vin-supply = <0xBB>;
         phandle = <0x108>;
     };
-    /* microSD 3.3 V, enable GPIO0_A2 active low. */
     vcc1v8-sd {
         compatible = "regulator-fixed";
         regulator-name = "vcc3v3_sd";
@@ -2922,7 +2886,6 @@
         vin-supply = <0x99>;
         phandle = <0x109>;
     };
-    /* Wi-Fi module power sequence, GPIO0_A0. */
     sdio-pwrseq {
         compatible = "mmc-pwrseq-simple";
         pinctrl-names = "default";
@@ -2950,7 +2913,6 @@
         pinctrl-0 = <0xFD 0xFE>;
         status = "okay";
     };
-    /* Battery charger status, GPIO0_A7 active low. */
     gpio-charger {
         compatible = "gpio-charger";
         charger-type = "usb";
