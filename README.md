@@ -55,12 +55,6 @@ The offline package already has the compiler in `sdk/gcc`. From this repository:
 
 Python programs need no build step.
 
-## Not in this repository
-
-- PCB schematics (private)
-- Recordings and calibration data
-- Disk images, Wi-Fi firmware, kernel modules, NPU models and vendor libraries on the camera image (Rockchip ISP, encoder, NPU, RGA). Those stay in the offline package and are not rebuilt here.
-
 ## License
 
 MIT, see [LICENSE](LICENSE). Drivers under `drivers/` are GPL-2.0 as marked in each file.
