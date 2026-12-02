@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+from urllib.parse import unquote_plus
 
 try:
     import resource
@@ -931,7 +932,17 @@ res.onchange=function(){ cfgPost("res="+res.value); if(rec.className.indexOf("on
 rot.onchange=function(){ applyLook({rotate:rot.value, swap:window._swapEyes}); cfgPost("rotate="+rot.value); };
 swapeyes.onclick=function(){ window._swapEyes=!window._swapEyes; applyLook({rotate:rot.value, swap:window._swapEyes}); cfgPost("swap="+(window._swapEyes?"1":"0")); };
 imu.onchange=function(){ cfgPost("imu_hz="+imu.value); };
-wapply.onclick=function(){ cfgPost("wifi_ssid="+encodeURIComponent(wssid.value)+"&wifi_psk="+encodeURIComponent(wpsk.value)); };
+wapply.onclick=function(){
+ var ssid=(wssid.value||"").trim();
+ if(wnets && wnets.value && !ssid){ ssid=wnets.value; wssid.value=ssid; }
+ wapply.disabled=true;
+ cfgPost("wifi_ssid="+encodeURIComponent(ssid)+"&wifi_psk="+encodeURIComponent(wpsk.value||"")).then(function(r){ return r.json(); }).then(function(c){
+  if(c && c.wifi_ssid){ wssid.value=c.wifi_ssid; wapply.textContent="OK"; }
+  else { wapply.textContent="!"; }
+ }).catch(function(){ wapply.textContent="!"; }).then(function(){
+  setTimeout(function(){ wapply.disabled=false; wapply.textContent=L("apply"); }, 1500);
+ });
+};
 drtsp.onchange=function(){ cfgPost("depth_rtsp="+(drtsp.checked?"1":"0")); };
 wsearch.onclick=function(){
  wsearch.disabled=true;
@@ -6317,7 +6328,9 @@ def _cfg_form(body: bytes) -> dict:
         if b"=" not in bit:
             continue
         key, val = bit.split(b"=", 1)
-        form[key.decode("ascii", "replace")] = val.decode("utf-8", "replace")
+        form[unquote_plus(key.decode("ascii", "replace"))] = unquote_plus(
+            val.decode("utf-8", "replace")
+        )
     return form
 
 
@@ -6483,23 +6496,30 @@ def _kill_named(script: str) -> None:
 
 
 def _cfg_apply_device(wifi: bool = False, imu: bool = False, ble: bool = False) -> None:
-    if wifi and (CFG.get("wifi_ssid") or ""):
-        psk = str(CFG.get("wifi_psk") or "").replace("\\", "\\\\").replace('"', '\\"')
-        safe = str(CFG.get("wifi_ssid") or "").replace("\\", "\\\\").replace('"', '\\"')
-        text = (
-            "ctrl_interface=/var/run/wpa_supplicant\nupdate_config=0\nap_scan=1\n\n"
-            "network={\n\tssid=\"%s\"\n\tpsk=\"%s\"\n\tkey_mgmt=WPA-PSK\n\tproto=RSN\n\tpairwise=CCMP\n\tgroup=CCMP\n\tpriority=10\n\tscan_ssid=1\n}\n"
-            % (safe, psk)
-        )
+    if wifi:
+        ssid = str(CFG.get("wifi_ssid") or "")
+        if ssid:
+            psk = str(CFG.get("wifi_psk") or "").replace("\\", "\\\\").replace('"', '\\"')
+            safe = ssid.replace("\\", "\\\\").replace('"', '\\"')
+            text = (
+                "ctrl_interface=/var/run/wpa_supplicant\nupdate_config=0\nap_scan=1\n\n"
+                "network={\n\tssid=\"%s\"\n\tpsk=\"%s\"\n\tkey_mgmt=WPA-PSK\n\tproto=RSN\n\tpairwise=CCMP\n\tgroup=CCMP\n\tpriority=10\n\tscan_ssid=1\n}\n"
+                % (safe, psk)
+            )
+        else:
+            text = "ctrl_interface=/var/run/wpa_supplicant\nupdate_config=0\nap_scan=1\n"
         with open("/userdata/wpa_camevision.conf", "w", encoding="utf-8") as handle:
             handle.write(text)
-        subprocess.Popen(
-            ["sh", "/userdata/camevision-wifi.sh"],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        _kill_named("camevision-wifi.sh")
+        _kill_named("wpa_supplicant")
+        if ssid:
+            subprocess.Popen(
+                ["sh", "/userdata/camevision-wifi.sh"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
     if ble and os.path.isfile("/usr/bin/bluetoothctl"):
         name = str(CFG.get("ble_name") or "CameVision")
         if CFG.get("ble_on"):
