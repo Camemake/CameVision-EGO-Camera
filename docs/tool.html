@@ -71,7 +71,7 @@
         <label class="pkg-label" for="wifi-psk">Wi-Fi password</label>
         <input id="wifi-psk" type="password" autocomplete="off">
         <label class="pkg-label"><input id="depth-rtsp" type="checkbox" disabled> Depth webcam (beta)</label>
-        <p class="muted">Depth webcam can be turned on here only when a Wi-Fi name is entered. It sends the depth picture on that network. Release 1.3.2. The links are in the release note below.</p>
+        <p class="muted">Depth webcam can be turned on here only when a Wi-Fi name is entered. It sends the depth picture on that network. Release 1.3.3. The links are in the release note below.</p>
         <div class="file-row">
           <button type="button" id="btn-github">GitHub update</button>
           <label class="file-btn" for="pkg-file">Package file</label>
@@ -98,6 +98,8 @@
 
   <section>
     <div class="wrap">
+      <h2>Release 1.3.3</h2>
+      <p>This replaces release 1.3.2. Two SC233HGS and Two OX05B1S are both full images. Two SC233HGS is 1920×1200 at 15, 24, 30, and 60 fps. Two OX05B1S is 2592×1944 at 10 fps, and 1296×972 and 640×480 at 20 fps. The firmware name is 1.3.3. Two AR0235 remains a boot image.</p>
       <h2>Release 1.3.2</h2>
       <p>This replaces release 1.3.1. Picture has three controls: Exposure, Analog gain, and Digital gain. ISO is analog gain × digital gain × 50. Auto exposure on the page holds the picture at a middle brightness. A recording is never written to the camera's eMMC: Record writes the computer and SD Record writes the card. The computer checks that each movie has every picture the camera sent, and the camera frees its copy of a take once the computer has it. The port service runs once per computer, and each copy to the camera ends with a sync. The package has no saved Wi-Fi network. The firmware name is 1.3.2. The sdk folder of the offline package rebuilds the camera libraries and the flash tool.</p>
       <h2>Release 1.3.1</h2>
