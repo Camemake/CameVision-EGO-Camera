@@ -1,1 +1,2 @@
 obj-$(CONFIG_VIDEO_AR0235) += ar0235.o
+obj-$(CONFIG_VIDEO_OX05B1S) += ox05b1s.o

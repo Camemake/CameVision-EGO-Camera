@@ -30,7 +30,7 @@ Stereo mapping on the released image: right picture is CAM0 (`/dev/video24`, `ca
 
 | Folder | Contents |
 | --- | --- |
-| `camera/` | Board programs (`ego_stereo.py`, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
+| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
 | `sdk/` | Arm GNU Toolchain build scripts and C sources for `libego_stereo`, `libego_scale`, `libego_trig`, `libego_wb`, plus the flash tool source |
 | `flash-tool/` | `CameVisionFlash` source, release notes, image catalog |
 | `drivers/` | Linux sensor drivers (GPL-2.0) |

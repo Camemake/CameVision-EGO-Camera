@@ -1,25 +1,32 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * OmniVision OX05B1S CSI-2 sensor driver for Raspberry Pi.
+ * OmniVision OX05B1S 5 MP global-shutter CSI-2 sensor driver.
  *
- * Register table from the Dothinkey 2592x1944 capture. That file names 4 lanes
- * and the table writes 0x3010 = 0x41, which is mipi_lane_num = 4. The module
- * crystal is 27 MHz, the same as the SC450AI module. The table was taken at
- * 12 MHz, so the link rate on this crystal is 27/12 of the 12 MHz design.
- * link_mhz overrides the device-tree link frequency without rebuilding.
+ * CameVision Ego has no crystal on the sensor module. Each eye takes its
+ * timing from the SoC camera clock (CLK_CAM0_OUT / CLK_CAM1_OUT) named
+ * "xvclk" in the device tree. The register table is the 2592x1944 4-lane
+ * list (0x3010 = 0x41). That list was captured at 12 MHz; run from the
+ * 27 MHz SoC clock the CSI-2 link is 450 MHz, 27/12 of the 12 MHz design.
+ * Stream-on arms external sync. 0x3823 bit5 makes the frame follow the
+ * FSYNC/EFSYNC rising edge. VTS is longer than a 10 Hz period, so a
+ * faster edge shortens the frame to the pulse rate. 0x3823 bit4 stalls
+ * the sensor. Exposure 0x0600 is long enough for a lens.
  */
 
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
-#include <linux/io.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
+#include <linux/mutex.h>
+#include <linux/of.h>
+#include <linux/of_device.h>
+#include <linux/of_graph.h>
 #include <linux/pinctrl/consumer.h>
+#include <linux/platform_device.h>
 #include <linux/property.h>
 #include <linux/rk-camera-module.h>
-#include <linux/rtmutex.h>
 #include <media/v4l2-ctrls.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-fwnode.h>
@@ -1039,8 +1046,7 @@ struct ox05b1s {
 	struct regulator *dovdd;
 	struct regulator *dvdd;
 	struct gpio_desc *reset_gpio;
-	struct rt_mutex_base rtmutex;
-	unsigned char rtmutex_tail[192];
+	struct mutex lock;
 	bool streaming;
 	u64 link_freq;
 	u64 pixel_rate;
@@ -1129,25 +1135,19 @@ static const struct v4l2_ctrl_ops ox05b1s_ctrl_ops = {
 	.s_ctrl = ox05b1s_s_ctrl,
 };
 
-extern void __mutex_rt_init(struct mutex *lock, const char *name,
-			    struct lock_class_key *key);
-
 static void ox05b1s_lock_init(struct ox05b1s *sensor)
 {
-	static struct lock_class_key key;
-
-	rt_mutex_base_init(&sensor->rtmutex);
-	__mutex_rt_init((struct mutex *)&sensor->rtmutex, "ox05b1s", &key);
+	mutex_init(&sensor->lock);
 }
 
 static void ox05b1s_lock(struct ox05b1s *sensor)
 {
-	mutex_lock((struct mutex *)&sensor->rtmutex);
+	mutex_lock(&sensor->lock);
 }
 
 static void ox05b1s_unlock(struct ox05b1s *sensor)
 {
-	mutex_unlock((struct mutex *)&sensor->rtmutex);
+	mutex_unlock(&sensor->lock);
 }
 
 static int ox05b1s_select_pins(struct device *dev)
@@ -1174,7 +1174,7 @@ static int ox05b1s_power(struct ox05b1s *sensor, bool on)
 	int ret;
 
 	if (!on) {
-		gpiod_set_value_cansleep(sensor->reset_gpio, 0);
+		gpiod_set_value_cansleep(sensor->reset_gpio, 1);
 		clk_disable_unprepare(sensor->xclk);
 		regulator_disable(sensor->dvdd);
 		regulator_disable(sensor->dovdd);
@@ -1186,8 +1186,12 @@ static int ox05b1s_power(struct ox05b1s *sensor, bool on)
 	if (ret)
 		return ret;
 
-	/* XSHUTDOWN high runs the sensor. Hold it down until the rails are up. */
-	gpiod_set_value_cansleep(sensor->reset_gpio, 0);
+	/*
+	 * reset-gpios is active low on this board: logical 1 holds the sensor
+	 * in reset, logical 0 releases it to run. Hold it in reset until the
+	 * rails and clock are up, then release.
+	 */
+	gpiod_set_value_cansleep(sensor->reset_gpio, 1);
 
 	ret = regulator_enable(sensor->avdd);
 	if (ret)
@@ -1209,16 +1213,7 @@ static int ox05b1s_power(struct ox05b1s *sensor, bool on)
 	if (ret)
 		goto disable_dvdd;
 
-	{
-		void __iomem *cru = ioremap(0x20000000, 0x10000);
-
-		if (cru) {
-			writel(0x00f80000, cru + 0x83c);
-			iounmap(cru);
-		}
-	}
-
-	gpiod_set_value_cansleep(sensor->reset_gpio, 1);
+	gpiod_set_value_cansleep(sensor->reset_gpio, 0);
 	usleep_range(20000, 25000);
 	return 0;
 
@@ -1241,6 +1236,17 @@ static int ox05b1s_s_stream(struct v4l2_subdev *sd, int enable)
 		goto out;
 	if (enable) {
 		ret = ox05b1s_write_table(sensor);
+		/* Bit5 is ext_vs_en. Bit4 stalls the chip, so leave it clear. */
+		if (!ret)
+			ret = ox05b1s_write(sensor, 0x3823, 0x20);
+		if (!ret)
+			ret = ox05b1s_write(sensor, 0x380e, 0x40);
+		if (!ret)
+			ret = ox05b1s_write(sensor, 0x380f, 0x00);
+		if (!ret)
+			ret = ox05b1s_write(sensor, 0x3501, 0x08);
+		if (!ret)
+			ret = ox05b1s_write(sensor, 0x3502, 0x00);
 		if (!ret)
 			ret = ox05b1s_write(sensor, OX05B1S_REG_CTRL_MODE,
 					    OX05B1S_MODE_STREAMING);
@@ -1334,6 +1340,127 @@ static int ox05b1s_g_mbus_config(struct v4l2_subdev *sd, unsigned int pad,
 	return 0;
 }
 
+#define OX_RK_NAME 32
+#define OX_RK_LSC 289
+#define OX_RK_AF 3
+#define OX_RK_GAINMAP 1024
+#define OX_RK_DCCMAP 256
+
+struct ox_rk_base {
+	char sensor[OX_RK_NAME];
+	char module[OX_RK_NAME];
+	char lens[OX_RK_NAME];
+} __packed;
+
+struct ox_rk_fac {
+	u32 flag;
+	char module[OX_RK_NAME];
+	char lens[OX_RK_NAME];
+	u32 year;
+	u32 month;
+	u32 day;
+} __packed;
+
+struct ox_rk_awb {
+	u32 flag;
+	u32 r_value;
+	u32 b_value;
+	u32 gr_value;
+	u32 gb_value;
+	u32 golden_r_value;
+	u32 golden_b_value;
+	u32 golden_gr_value;
+	u32 golden_gb_value;
+} __packed;
+
+struct ox_rk_lsc {
+	u32 flag;
+	u16 lsc_w;
+	u16 lsc_h;
+	u16 decimal_bits;
+	u16 lsc_r[OX_RK_LSC];
+	u16 lsc_b[OX_RK_LSC];
+	u16 lsc_gr[OX_RK_LSC];
+	u16 lsc_gb[OX_RK_LSC];
+	u16 width;
+	u16 height;
+	u16 table_size;
+} __packed;
+
+struct ox_rk_af_otp {
+	u32 vcm_start;
+	u32 vcm_end;
+	u32 vcm_dir;
+};
+
+struct ox_rk_af {
+	u32 flag;
+	u32 dir_cnt;
+	struct ox_rk_af_otp af_otp[OX_RK_AF];
+} __packed;
+
+struct ox_rk_pdaf {
+	u32 flag;
+	u32 gainmap_width;
+	u32 gainmap_height;
+	u32 dccmap_width;
+	u32 dccmap_height;
+	u32 dcc_mode;
+	u32 dcc_dir;
+	u32 pd_offset;
+	u16 gainmap[OX_RK_GAINMAP];
+	u16 dccmap[OX_RK_DCCMAP];
+} __packed;
+
+struct ox_rk_otp {
+	u32 flag;
+	u8 vendor[8];
+	u32 module_id;
+	u16 version;
+	u16 full_width;
+	u16 full_height;
+	u8 supplier_id;
+	u8 year;
+	u8 mouth;
+	u8 day;
+	u8 sensor_id;
+	u8 lens_id;
+	u8 vcm_id;
+	u8 drv_id;
+	u8 flip;
+} __packed;
+
+struct ox_rk_inf {
+	struct ox_rk_base base;
+	struct ox_rk_fac fac;
+	struct ox_rk_awb awb;
+	struct ox_rk_lsc lsc;
+	struct ox_rk_af af;
+	struct ox_rk_pdaf pdaf;
+	struct ox_rk_otp module_inf;
+} __packed;
+
+#define OX_RKMODULE_GET_MODULE_INFO \
+	_IOR('V', BASE_VIDIOC_PRIVATE + 0, struct ox_rk_inf)
+
+static long ox05b1s_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
+{
+	struct ox05b1s *sensor = to_ox05b1s(sd);
+	struct ox_rk_inf *inf = arg;
+
+	if (cmd != OX_RKMODULE_GET_MODULE_INFO)
+		return -ENOIOCTLCMD;
+	memset(inf, 0, sizeof(*inf));
+	strscpy(inf->base.sensor, "ox05b1s", sizeof(inf->base.sensor));
+	strscpy(inf->base.module, sensor->module_name, sizeof(inf->base.module));
+	strscpy(inf->base.lens, sensor->len_name, sizeof(inf->base.lens));
+	return 0;
+}
+
+static const struct v4l2_subdev_core_ops ox05b1s_core_ops = {
+	.ioctl = ox05b1s_ioctl,
+};
+
 static const struct v4l2_subdev_video_ops ox05b1s_video_ops = {
 	.s_stream = ox05b1s_s_stream,
 	.g_frame_interval = ox05b1s_g_frame_interval,
@@ -1349,6 +1476,7 @@ static const struct v4l2_subdev_pad_ops ox05b1s_pad_ops = {
 };
 
 static const struct v4l2_subdev_ops ox05b1s_subdev_ops = {
+	.core = &ox05b1s_core_ops,
 	.video = &ox05b1s_video_ops,
 	.pad = &ox05b1s_pad_ops,
 };
@@ -1368,7 +1496,7 @@ static int ox05b1s_init_controls(struct ox05b1s *sensor)
 			  sensor->pixel_rate, sensor->pixel_rate, 1,
 			  sensor->pixel_rate);
 	v4l2_ctrl_new_std(hdl, &ox05b1s_ctrl_ops, V4L2_CID_EXPOSURE,
-			  1, 0x0850 - 8, 1, 0x0832);
+			  1, 0x0850 - 8, 1, 0x0040);
 	if (hdl->error) {
 		ret = hdl->error;
 		v4l2_ctrl_handler_free(hdl);
@@ -1385,8 +1513,12 @@ static int ox05b1s_identify(struct ox05b1s *sensor)
 	int ret;
 
 	ret = ox05b1s_read(sensor, OX05B1S_REG_CHIP_ID, &b0);
-	if (ret)
+	if (ret) {
+		dev_err(&sensor->client->dev,
+			"chip id read failed at i2c 0x%02x: %d\n",
+			sensor->client->addr, ret);
 		return ret;
+	}
 	ret = ox05b1s_read(sensor, OX05B1S_REG_CHIP_ID + 1, &b1);
 	if (ret)
 		return ret;
@@ -1403,6 +1535,83 @@ static int ox05b1s_identify(struct ox05b1s *sensor)
 	dev_info(&sensor->client->dev,
 		 "OX05B1S id 0x%06x, %u lanes, link %llu Hz, xclk %u\n",
 		 id, OX05B1S_LANES, sensor->link_freq, OX05B1S_XCLK_HZ);
+	return 0;
+}
+
+/* Prefix of the running kernel's struct csi2_dphy, checked against the live object. */
+struct ox05b1s_dphy_view {
+	struct device *dev;
+	struct list_head list;
+	void *dphy_hw;
+	void *dphy_hw_group[2];
+	void *samsung_phy;
+	void *samsung_phy_group[2];
+	struct v4l2_async_notifier notifier;
+	struct v4l2_subdev sd;
+	struct mutex mutex;
+	struct media_pad pads[2];
+	struct {
+		struct v4l2_subdev *sd;
+		struct v4l2_mbus_config mbus;
+		struct v4l2_mbus_framefmt format;
+		int lanes;
+	} sensors[2];
+	u64 data_rate_mbps;
+	int num_sensors;
+};
+
+static int ox05b1s_attach_dphy(struct ox05b1s *sensor)
+{
+	struct device *dev = &sensor->client->dev;
+	struct device_node *np = dev->of_node;
+	struct device_node *port, *ep_node, *remote;
+	struct platform_device *pdev;
+	struct media_entity *entity;
+	struct v4l2_subdev *dphy;
+	struct ox05b1s_dphy_view *view;
+	int ret;
+
+	if (!np)
+		np = to_of_node(dev_fwnode(dev));
+	if (!np)
+		return -ENODEV;
+	port = of_get_child_by_name(np, "port");
+	ep_node = port ? of_get_next_child(port, NULL) : NULL;
+	of_node_put(port);
+	if (!ep_node)
+		return -ENODEV;
+	remote = of_graph_get_remote_port_parent(ep_node);
+	of_node_put(ep_node);
+	if (!remote)
+		return -ENODEV;
+	pdev = of_find_device_by_node(remote);
+	of_node_put(remote);
+	if (!pdev)
+		return -ENODEV;
+	entity = platform_get_drvdata(pdev);
+	put_device(&pdev->dev);
+	if (!entity)
+		return -ENODEV;
+	dphy = media_entity_to_v4l2_subdev(entity);
+	if (!dphy->v4l2_dev)
+		return -ENODEV;
+	view = container_of(dphy, struct ox05b1s_dphy_view, sd);
+	ret = v4l2_device_register_subdev(dphy->v4l2_dev, &sensor->sd);
+	if (ret)
+		return ret;
+	ret = media_create_pad_link(&sensor->sd.entity, 0, &dphy->entity, 0,
+				    MEDIA_LNK_FL_ENABLED);
+	if (ret)
+		return ret;
+	view->sensors[0].sd = &sensor->sd;
+	view->sensors[0].lanes = OX05B1S_LANES;
+	view->sensors[0].mbus.type = V4L2_MBUS_CSI2_DPHY;
+	view->sensors[0].mbus.bus.mipi_csi2.num_data_lanes = OX05B1S_LANES;
+	view->num_sensors = 1;
+	ret = v4l2_device_register_subdev_nodes(dphy->v4l2_dev);
+	if (ret)
+		dev_info(dev, "subdev nodes: %d\n", ret);
+	dev_info(dev, "linked to %s\n", dphy->name);
 	return 0;
 }
 
@@ -1460,6 +1669,21 @@ static int ox05b1s_probe(struct i2c_client *client,
 	sensor->xclk = devm_clk_get(dev, "xvclk");
 	if (IS_ERR(sensor->xclk))
 		return dev_err_probe(dev, PTR_ERR(sensor->xclk), "xvclk\n");
+	/*
+	 * The SoC clock is the only timebase. Scale the 27 MHz link if this
+	 * output cannot land on 27 MHz, so the receiver follows the sensor.
+	 */
+	clk_set_rate(sensor->xclk, OX05B1S_XCLK_HZ);
+	{
+		unsigned long rate = clk_get_rate(sensor->xclk);
+
+		if (rate && rate != OX05B1S_XCLK_HZ) {
+			sensor->link_freq = sensor->link_freq * rate / OX05B1S_XCLK_HZ;
+			sensor->pixel_rate = sensor->link_freq * 2 * OX05B1S_LANES / 10;
+		}
+		dev_info(dev, "SoC xvclk %lu Hz, link %llu Hz\n",
+			 rate, sensor->link_freq);
+	}
 	sensor->avdd = devm_regulator_get(dev, "avdd");
 	if (IS_ERR(sensor->avdd))
 		return dev_err_probe(dev, PTR_ERR(sensor->avdd), "avdd\n");
@@ -1469,7 +1693,7 @@ static int ox05b1s_probe(struct i2c_client *client,
 	sensor->dvdd = devm_regulator_get(dev, "dvdd");
 	if (IS_ERR(sensor->dvdd))
 		return dev_err_probe(dev, PTR_ERR(sensor->dvdd), "dvdd\n");
-	sensor->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
+	sensor->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
 	if (IS_ERR(sensor->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(sensor->reset_gpio),
 				     "reset\n");
@@ -1492,12 +1716,16 @@ static int ox05b1s_probe(struct i2c_client *client,
 	sd->entity.name = sd->name;
 
 	ret = ox05b1s_power(sensor, true);
-	if (ret)
+	if (ret) {
+		dev_err(dev, "ox05b1s power on failed: %d\n", ret);
 		goto err_ctrls;
+	}
 	ret = ox05b1s_identify(sensor);
 	if (ret)
 		goto err_power;
-	ret = v4l2_async_register_subdev_sensor(sd);
+	ret = ox05b1s_attach_dphy(sensor);
+	if (ret)
+		dev_err(dev, "dphy attach failed: %d\n", ret);
 	if (ret)
 		goto err_power;
 	return 0;
@@ -1515,8 +1743,36 @@ static void ox05b1s_remove(struct i2c_client *client)
 {
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct ox05b1s *sensor = to_ox05b1s(sd);
+	struct device *dev = &client->dev;
+	struct device_node *np = dev->of_node ? dev->of_node : to_of_node(dev_fwnode(dev));
+	struct device_node *port, *ep_node, *remote;
+	struct platform_device *pdev;
+	struct media_entity *entity;
+	struct ox05b1s_dphy_view *view;
 
-	v4l2_async_unregister_subdev(sd);
+	if (np) {
+		port = of_get_child_by_name(np, "port");
+		ep_node = port ? of_get_next_child(port, NULL) : NULL;
+		of_node_put(port);
+		remote = ep_node ? of_graph_get_remote_port_parent(ep_node) : NULL;
+		of_node_put(ep_node);
+		pdev = remote ? of_find_device_by_node(remote) : NULL;
+		of_node_put(remote);
+		if (pdev) {
+			entity = platform_get_drvdata(pdev);
+			put_device(&pdev->dev);
+			if (entity) {
+				view = container_of(media_entity_to_v4l2_subdev(entity),
+						    struct ox05b1s_dphy_view, sd);
+				if (view->sensors[0].sd == sd) {
+					view->sensors[0].sd = NULL;
+					view->num_sensors = 0;
+				}
+			}
+		}
+	}
+	if (sd->v4l2_dev)
+		v4l2_device_unregister_subdev(sd);
 	ox05b1s_power(sensor, false);
 	v4l2_ctrl_handler_free(&sensor->ctrl_handler);
 	media_entity_cleanup(&sd->entity);

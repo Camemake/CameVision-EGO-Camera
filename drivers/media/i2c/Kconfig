@@ -7,3 +7,13 @@ config VIDEO_AR0235
 	  MIPI driver for the two AR0235 sensors on CameVision Ego.
 	  It builds inside the RV1126B kernel, which provides
 	  linux/rk-camera-module.h.
+
+config VIDEO_OX05B1S
+	tristate "OmniVision OX05B1S MIPI CSI-2 sensor"
+	depends on I2C && VIDEO_DEV
+	select VIDEO_V4L2_SUBDEV_API
+	select MEDIA_CONTROLLER
+	help
+	  MIPI driver for the two OX05B1S sensors on CameVision Ego.
+	  It builds inside the RV1126B kernel, which provides
+	  linux/rk-camera-module.h.
