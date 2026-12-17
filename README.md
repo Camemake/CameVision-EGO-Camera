@@ -67,8 +67,6 @@ The [V1.3.2 offline package](https://github.com/Camemake/CameVision-EGO-Camera/r
 
 This GitHub tree keeps the editable sources and docs (Python, C, device trees, drivers, flash-tool source, wiki). It does not duplicate those large vendor binaries in git. Edit and compile against the offline package; use this repository as the source view and documentation.
 
-Not published anywhere: PCB schematics. Not in the package: recordings and calibration captures.
-
 ## License
 
 MIT, see [LICENSE](LICENSE). Drivers under `drivers/` are GPL-2.0 as marked in each file.
