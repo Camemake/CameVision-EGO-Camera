@@ -11,12 +11,12 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | | |
 | --- | --- |
 | SoC | Rockchip RV1126B · dual ISP · NPU · Mali GPU · MPP |
-| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer |
-| Sensors (beta images) | onsemi AR0235 · OmniVision OX05B1S |
+| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer<br>OmniVision OX05B1S ×2 · 2592×1944 · global shutter · RGB-IR |
+| Sensors (beta images) | onsemi AR0235 |
 | Other kit options | SC132GS · AR0234 · Kaimou GS2.3 · AMS220 (MIRA220) — same PCB and 2G4P module |
 | Interface | 4-lane MIPI CSI-2 per eye |
 | Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge |
-| Frame rates | 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600 |
+| Frame rates | SC233HGS: 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480 |
 | IMU | ST LSM6DSV ×2 · SPI · 16-bit · up to 480 Hz · one IMU stays with each eye |
 | Time | CLOCK_MONOTONIC_ns on frames and IMU · RV-3028 RTC |
 | Storage | eMMC · microSD (recordings go to PC or card, not eMMC user data) |
@@ -24,7 +24,7 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | Depth | On-board stereo map (Jet / Gray / Heat / White) · Fast / Balanced / Fine |
 | Host page | Live view, exposure / gain / ISO, IMU rate, HDR, record, calibrate, health |
 
-Stereo mapping on the released image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`).
+Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`). On the OX05B1S image the right picture is CAM0 (`/dev/video1`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video12`, `cam_right`, IMU1, `spidev1.0`).
 
 ## Layout
 
