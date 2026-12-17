@@ -1,9 +1,9 @@
-# CameVision EGO 1.3.2
+# CameVision EGO 1.3.3
 
 CameVision EGO (CV-EGO01-OS) is a Camemake ODM stereo camera for egocentric and robotic capture. One board carries two global-shutter modules, one IMU next to each module, a Rockchip RV1126B with dual ISP and NPU, Wi-Fi, Bluetooth, microSD and USB.
 
 Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) ([`docs/`](docs/)).  
-Offline package (images, Windows host tools, Python, compiler): [V1.3.2 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2).  
+Offline package (images, Windows host tools, Python, compiler): [V1.3.3 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.3).  
 Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414).
 
 ## System
@@ -37,6 +37,12 @@ Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `ca
 | `device-tree/` | Board trees for SC233HGS, AR0235 and OX05B1S |
 | `docs/` | Product, start, flash, hardware, mechanical, optics, software and datasheet (EN / 中文) |
 
+## Release 1.3.3
+
+- Two full images: SC233HGS and OX05B1S. AR0235 stays a boot image.
+- OX05B1S: 2592×1944 at 10 fps; 1296×972 and 640×480 at 20 fps.
+- Firmware name `1.3.3`.
+
 ## Release 1.3.2
 
 - Exposure, analog gain and digital gain on the live page. ISO = analog × digital × 50. Auto exposure holds a middle brightness.
@@ -57,7 +63,7 @@ Python programs need no build step.
 
 ## Package vs this git tree
 
-The [V1.3.2 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.2) is what you flash and rebuild with. It already includes:
+The [V1.3.3 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.3) is what you flash and rebuild with. It already includes:
 
 - Maskrom disk images (`camevision_boot_*.img`, `oem_noko.img`, `rootfs_bootstable.img`, `userdata.img`, SPL loader)
 - Wi-Fi firmware and modules (SWT6621), other `.ko` overlays, IQ files

@@ -21,9 +21,9 @@ if grep -q 'core-%p' /etc/profile.d/enable_coredump.sh 2>/dev/null; then
 	mount -o remount,ro / 2>/dev/null || true
 fi
 
-# Health reads this file. The release name is 1.3.2.
-if ! grep -qx '1.3.2' /userdata/firmware-name 2>/dev/null; then
-	printf '%s\n' '1.3.2' > /userdata/firmware-name
+# Health reads this file. The release name is 1.3.3.
+if ! grep -qx '1.3.3' /userdata/firmware-name 2>/dev/null; then
+	printf '%s\n' '1.3.3' > /userdata/firmware-name
 fi
 
 # boot-start-once: S99ego-stereo and S99_auto_reboot both call this script.

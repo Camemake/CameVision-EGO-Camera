@@ -1,3 +1,7 @@
+1.3.3
+
+This release replaces 1.3.2. Two SC233HGS and Two OX05B1S are both full images in this package. Two SC233HGS is 1920×1200 at 15, 24, 30, and 60 fps. Two OX05B1S is 2592×1944 at 10 fps, and 1296×972 and 640×480 at 20 fps. The firmware name is 1.3.3. Two AR0235 remains a boot image.
+
 1.3.2
 
 This release replaces 1.3.1. Picture has Exposure, Analog gain and Digital gain. ISO is analog gain times digital gain times 50. Auto exposure holds a middle brightness. No recording is written to the eMMC. The computer checks that each movie has every frame, and the camera frees its copy after the transfer. The image carries no saved Wi-Fi network. The firmware name is 1.3.2. The sdk folder has the compiler and the scripts that rebuild the camera libraries and this tool.

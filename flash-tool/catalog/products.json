@@ -39,9 +39,6 @@
           "folder": "ox05b1s-stereo",
           "flash": "cv_ego_wifi_full_flash.py",
           "product_code": "CV-EGO01-OS-OX",
-          "beta": true,
-          "note_en": "Beta. This is not the released image.",
-          "note_zh": "测试版。这不是已发布的镜像。",
           "sensors": ["OX05B1S", "OX05B1S"]
         }
       ]
