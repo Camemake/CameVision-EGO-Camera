@@ -13,7 +13,7 @@ Shop: [CameVision EGO](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-d
 | | |
 | --- | --- |
 | SoC | Rockchip RV1126B · dual ISP · NPU · Mali GPU · MPP |
-| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer<br>OmniVision OX05B1S ×2 · 2592×1944 · global shutter · RGB-IR<br>onsemi AR0235 ×2 · 1920×1200 · global shutter<br>SmartSens SC233HGS ×1 · 1920×1200 · CameVision Ego Single Sensor |
+| Sensors (released) | CV-EGO01-OS-SC · SmartSens SC233HGS ×2 · 1920×1200<br>CV-EGO01-OS-OX · OmniVision OX05B1S ×2 · 2592×1944<br>CV-EGO01-OS-AR · onsemi AR0235 ×2 · 1920×1200<br>CV-EGO01-SS-SC · SmartSens SC233HGS ×1 · 1920×1200 |
 | Other kit options | SC132GS · AR0234 · Kaimou GS2.3 · AMS220 (MIRA220) — same PCB and 2G4P module |
 | Interface | 4-lane MIPI CSI-2 per eye |
 | Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge |

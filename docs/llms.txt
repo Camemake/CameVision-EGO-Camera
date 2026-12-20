@@ -5,7 +5,8 @@
 Camemake’s own demo software, board device-tree sources, and these pages are under the MIT License. Embedded Python, the Rockchip USB driver assistant, UnRAR, and the prebuilt Linux boot images keep their own licenses.
 
 ## Product
-- [Shop](https://www.camemake.eu/shop/camevision-ego-dual-global-shutter-ai-stereo-camera-2414): CameVision EGO, family CV-EGO01-OS
+- [Shop](https://www.camemake.eu/shop/camevision-ego-dual-global-shutter-ai-stereo-camera-2414): CameVision EGO, family CV-EGO01-OS. Released SKUs CV-EGO01-OS-SC, CV-EGO01-OS-OX, CV-EGO01-OS-AR
+- [Shop](https://www.camemake.eu/shop/camevision-ego-single-sensor-4547): CameVision Ego Single Sensor, family CV-EGO01-SS. Released SKU CV-EGO01-SS-SC
 - [Repository](https://github.com/Camemake/CameVision-EGO-Camera): source for this demo
 - [Citation](https://github.com/Camemake/CameVision-EGO-Camera/blob/main/CITATION.cff): cite Stefaan Joos and Camemake
 
