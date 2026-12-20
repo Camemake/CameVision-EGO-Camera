@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send an AR0235 compact RAW10 frame through the Rockchip hardware ISP."""
+"""Send a real AR0235 compact RAW10 frame through the Rockchip hardware ISP."""
 import argparse
 import ctypes
 import fcntl

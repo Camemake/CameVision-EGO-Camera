@@ -40,7 +40,7 @@ Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `ca
 
 - Three full images: SC233HGS, OX05B1S, and AR0235.
 - OX05B1S: 2592×1944 at 10 fps; 1296×972 and 640×480 at 20 fps.
-- AR0235: 1920×1200 at 30 fps.
+- AR0235: 1920×1200 at 30 fps. This is the image on the AR0235 board.
 - Firmware name `1.3.4`.
 
 ## Release 1.3.3

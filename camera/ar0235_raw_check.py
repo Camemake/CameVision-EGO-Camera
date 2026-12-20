@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture AR0235 RAW frames from the CIF receivers."""
+"""Bounded RV1126B CIF bring-up capture; run on the camera alongside _vgrab.py."""
 import argparse
 import re
 import signal
@@ -103,7 +103,8 @@ def run(args):
         cap = Grabber(dev, 6)
         cap.start()
         if args.frame_lines:
-            # The sensor driver rewrites FLL at STREAMON.
+            # The sensor driver rewrites FLL at STREAMON. Apply the experiment
+            # afterward or set it in sensor standby with the receiver open.
             prior[0x300a] = i2c(bus, 0x300a)
             if args.standby:
                 mode = i2c(bus, 0x301a)

@@ -185,6 +185,8 @@ class Cameras:
             if running:
                 self.stop_capture()
             self.fps = fps
+            # Trigger rate sets the frame rate. Keep the sensor frame shorter
+            # than the pulse period so a 30 Hz pulse is not cut in half.
             self.vts = FPS_VTS[60]
             self.exposure = min(self.exposure, self.vts - 1)
             self.live_exposure = min(self.live_exposure, self.vts - 1)

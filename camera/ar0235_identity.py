@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write board identity from the chip serial."""
+"""Write this candidate's identity with the actual chip serial on boot."""
 import json
 import os
 import re
@@ -27,6 +27,7 @@ def main():
         "configuration": "ar0235-stereo",
         "product_code": PRODUCT_CODE,
         "serial": serial,
+        "test_image": "ar0235-raw30-candidate",
         "sensors": [{"model": "AR0235"}, {"model": "AR0235"}],
     }, indent=2) + "\n"
     if board.is_file() and board.read_text() == data:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ISP35 black level, white balance and output gamma via V4L2."""
+"""Temporary ISP35 black level, white balance and output gamma via V4L2."""
 import errno
 import fcntl
 import mmap
@@ -9,6 +9,8 @@ import struct
 from _vgrab import (VIDIOC_DQBUF, VIDIOC_QBUF, VIDIOC_QUERYBUF, VIDIOC_REQBUFS,
                     VIDIOC_STREAMOFF, VIDIOC_STREAMON)
 
+# Verified on both nodes via VIDIOC_G_FMT. Field offsets below are generated
+# by ar0235_isp_layout.py against Rockchip BSP db3b7443ed53c36e19543b6a7fbb99ac93c878ad.
 META, MMAP = 14, 1
 SIZE, BLS, AWB, GAMMA = 13065, 1 << 1, 1 << 5, 1 << 9
 BLS_OFFSET, AWB_OFFSET, GAMMA_OFFSET = 1745, 1791, 6315
