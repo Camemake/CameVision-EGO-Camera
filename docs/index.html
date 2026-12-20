@@ -72,7 +72,7 @@
         <div class="card"><strong>SKU</strong>CV-EGO01-OS · hardware V1.I1</div>
         <div class="card"><strong>Cameras</strong>Released images: Two SC233HGS, Two OX05B1S, Two AR0235, and One SC233HGS. Also SC132GS, AR0234, Kaimou GS2.3, AMS220. Dual global shutter, 4-lane MIPI per eye. <a href="datasheet.html">Datasheet</a></div>
         <div class="card"><strong>Sync</strong>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. 75.0 mm baseline.</div>
-        <div class="card"><strong>IMU</strong>LSM6DSVQTR ×2, 16-bit, 480 Hz. ST typical 60 µg/√Hz · 2.8 mdps/√Hz. One SPI bus beside each camera. <a href="hardware.html">Precision</a></div>
+        <div class="card"><strong>IMU</strong>Stereo: LSM6DSVQTR ×2, 16-bit, 480 Hz, one SPI bus beside each camera. Single Sensor: one LSM6DSV on <code>spidev0.0</code>. <a href="hardware.html">Precision</a></div>
         <div class="card"><strong>Compute</strong>RV1126B · NPU · 1 GB DDR4 · 16 GB eMMC</div>
         <div class="card"><strong>I/O</strong>USB-C ADB · 1000 Mbit Ethernet · Wi-Fi 6 + BLE (VS6621) · microSD · RV-3028 RTC · BQ24072 charge · optional ATECC608C</div>
       </div>
@@ -98,10 +98,10 @@
   <section>
     <div class="wrap">
       <h2>Supported sensors</h2>
-      <p>This development kit supports these sensors. Each one is a global-shutter MIPI module on the same two-camera board. More cameras and optics are listed on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+      <p>This development kit supports these sensors. The stereo board takes two of the same module. CameVision Ego Single Sensor takes one SC233HGS. More cameras and optics are listed on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>.</p>
       <table>
         <tr><th>Sensor</th><th>Maker</th><th>On this kit</th></tr>
-        <tr><td><a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a></td><td>SmartSens</td><td>Released stereo image. Colour, global shutter. 1920×1200.</td></tr>
+        <tr><td><a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a></td><td>SmartSens</td><td>Released stereo image and released single-sensor image. Colour, global shutter. 1920×1200.</td></tr>
         <tr><td><a href="https://www.ovt.com/products/ox05b/">OX05B1S</a></td><td>OmniVision</td><td>Released stereo image. RGB-IR, global shutter. 2592×1944.</td></tr>
         <tr><td>SC132GS</td><td>SmartSens</td><td>Supported global shutter.</td></tr>
         <tr><td><a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a></td><td>onsemi</td><td>Supported global shutter.</td></tr>
@@ -115,7 +115,7 @@
   <section>
     <div class="wrap">
       <h2>What you can build</h2>
-      <p>Use the same capture for visual-inertial work, depth, or a recording on its own. Each eye has a picture, its own IMU, and a timestamp. Depth is one map from the two pictures. A recording is the two movies, the timestamp files, and the two IMU files. There is no ROS driver in this release. Read the files the recorder writes.</p>
+      <p>Use the same capture for visual-inertial work, depth, or a recording on its own. On the stereo board each eye has a picture, its own IMU, and a timestamp, and depth is one map from the two pictures. On the Single Sensor board the picture, the IMU, and the timestamp come from the one camera, and depth uses that picture and the IMU. There is no ROS driver in this release. Read the files the recorder writes.</p>
       <p>Lens measurements stay on the <a href="optics.html">optics</a> page. Board measurements stay on the <a href="hardware.html">hardware</a> page and the <a href="datasheet.html">datasheet</a>.</p>
     </div>
   </section>
@@ -178,14 +178,14 @@
           <td>GS2.3 is supported. Mono or RGB. 1920 × 1200, 3.0 µm, 1/2.6 in.</td>
         </tr>
       </table>
-      <p>The development kit supports SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, and AMS220. Released stereo images are SC233HGS, OX05B1S, and AR0235. Catalogue and shop: <a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>.</p>
+      <p>The development kit supports SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, and AMS220. Released images are Two SC233HGS, Two OX05B1S, Two AR0235, and One SC233HGS. Catalogue and shop: <a href="https://www.camemake.eu">camemake.eu</a> · <a href="https://www.camemaker.com">camemaker.com</a>.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <h2>On the camera</h2>
-      <p>On the board: stereo page, calibration <code>/cal</code>, IMU HUD. Open from the host with <code>python tools/cv_ego_page.py</code>.</p>
+      <p>On the board: live page, calibration <code>/cal</code>, IMU HUD. Open from the host with <code>python tools/cv_ego_page.py</code>.</p>
       <p><a href="datasheet.html">Datasheet</a> · <a href="start.html">Get started</a> · <a href="hardware.html">Pinmux</a> · <a href="mechanical.html">Mechanical</a> · <a href="optics.html">Optics</a> · <a href="software.html">Software</a></p>
     </div>
   </section>
