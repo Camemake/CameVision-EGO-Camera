@@ -1,34 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/*
- * onsemi AR0235CS MIPI CSI-2 driver for the CameVision Ego RV1126B.
- *
- * The Rockchip subdev shape follows
- * V4LCM_RPI/vendor/rockchip-linux/drivers/media/i2c/ar0230.c.
- * The 16-bit register bus follows
- * V4LCM_RPI/bringup/ar0234cs/ar0234cs.c.
- *
- * This is not the AR0234 driver. The AR0234 sequencer, its chip id
- * 0x0a56, and its 2-lane table are not loaded.
- *
- * Public AR0235CS product sheet (onsemi AR0235CS-PD):
- *   1920 x 1200 active, 8 border pixels on each side
- *   10-bit MIPI, 1, 2, or 4 lanes, up to 850 Mbps/lane
- *   input clock 10–48 MHz
- *   supplies 2.8 V analog, 1.25 V digital, 1.8 V I/O
- * The sheet does not publish the chip id or the 7-bit address.
- *
- * Register addresses used here are the ones shared by the public
- * onsemi drivers in that V4LCM tree and the public AR0233 driver:
- *   0x3000 chip version
- *   0x3002/0x3004/0x3006/0x3008 window
- *   0x3012 coarse integration
- *   0x301a reset/control, bit 2 is stream on the public AR0233 driver
- *   0x3060 analog gain
- *   0x31ac 0x0a0a is 10-bit in the V4LCM AR0234 driver
- *   0x31ae: V4LCM AR0234 says 0x0202 is 2 lanes. The public AR0233
- *           driver writes (2 << 8) | lane count. Four lanes are 0x0204.
- * The PLL table is not published for this sensor, so it is not written.
- */
+/* onsemi AR0235CS MIPI CSI-2 driver for the CameVision Ego RV1126B. */
 
 #include <linux/clk.h>
 #include <linux/compat.h>
@@ -63,9 +34,29 @@
 #define AR0235_REG_FRAME_LENGTH		0x300a
 #define AR0235_REG_EXPOSURE		0x3012
 #define AR0235_REG_RESET		0x301a
-#define AR0235_REG_ANALOG_GAIN		0x3060
-#define AR0235_REG_DATA_FORMAT		0x31ac
+#define AR0235_REG_ANALOG_GAIN		0x0204
+#define AR0235_GAIN_MIN			2
+#define AR0235_GAIN_MAX			31
+#define AR0235_GAIN_DEF			2
 #define AR0235_REG_SERIAL_FORMAT	0x31ae
+/*
+ * AR0235 keeps the SMIA PLL block. The 0x302a addresses are the AR0234
+ * map and do not hold this sensor's live dividers.
+ */
+#define AR0235_REG_PRE_PLL_CLK_DIV	0x0304
+#define AR0235_REG_PLL_MULTIPLIER	0x0306
+#define AR0235_REG_OP_SYS_CLK_DIV	0x030a
+#define AR0235_REG_CSI_DATA_FORMAT	0x0112
+#define AR0235_REG_LINE_LENGTH		0x300c
+
+/* MIPI timing bytes that belong with the divider set above. */
+#define AR0235_REG_TIMING_0		0x31b0
+#define AR0235_REG_TIMING_1		0x31b2
+#define AR0235_REG_TIMING_2		0x31b4
+#define AR0235_REG_TIMING_3		0x31b6
+#define AR0235_REG_TIMING_4		0x31b8
+#define AR0235_REG_TIMING_5		0x31ba
+#define AR0235_REG_TIMING_6		0x31bc
 
 #define AR0235_STREAM_BIT		BIT(2)
 
@@ -76,7 +67,13 @@
 #define AR0235_HEIGHT			1200
 #define AR0235_X_END			(AR0235_X_START + AR0235_WIDTH - 1)
 #define AR0235_Y_END			(AR0235_Y_START + AR0235_HEIGHT - 1)
-#define AR0235_FRAME_LENGTH		(AR0235_Y_END + 1 + 16)
+/* Full-resolution free-run timing at 24.75 MHz XVCLK. */
+#define AR0235_LINE_LENGTH		2304
+#define AR0235_FRAME_LENGTH		4870
+#define AR0235_FRAME_LENGTH_15		9740
+#define AR0235_FRAME_LENGTH_60		2435
+#define AR0235_PIXEL_CLOCK		336600000
+#define AR0235_MBUS_CODE			MEDIA_BUS_FMT_SGRBG10_1X10
 
 /* Electrical table in AR0235CS/D is measured at 25 MHz. Range is 10–48. */
 #define AR0235_XVCLK_HZ			25000000
@@ -85,7 +82,7 @@
 #define AR0235_SERIAL_MIPI		(2 << 8)
 #define AR0235_SERIAL_4LANE		(AR0235_SERIAL_MIPI | AR0235_LANES)
 
-/* Published ceiling: 850 Mbps/lane, 4 lanes, 10-bit samples. Not measured. */
+/* 850 Mbps/lane, 4 lanes, 10-bit samples. */
 #define AR0235_PIXEL_RATE_MAX		(850000000ULL * AR0235_LANES / 10)
 
 #define AR0235_NAME			"ar0235"
@@ -109,6 +106,8 @@ struct ar0235 {
 	struct media_pad	pad;
 	struct v4l2_ctrl_handler ctrl_handler;
 	struct v4l2_ctrl	*exposure;
+	struct v4l2_ctrl	*vblank;
+	u32			vts;
 	/*
 	 * The running kernel is PREEMPT_RT. Its mutex is an rtmutex and
 	 * the initializer is rt_mutex_base_init, not __mutex_init.
@@ -123,6 +122,8 @@ struct ar0235 {
 	const char		*module_name;
 	const char		*len_name;
 	u16			chip_id;
+	s64			link_freq_menu[1];
+	u64			pixel_rate;
 };
 
 extern void __mutex_rt_init(struct mutex *lock, const char *name,
@@ -150,10 +151,9 @@ static const struct ar0235_mode ar0235_modes[] = {
 	{
 		.width = AR0235_WIDTH,
 		.height = AR0235_HEIGHT,
-		/* Published full-resolution maximum. Not a measured rate. */
 		.max_fps = {
-			.numerator = 10000,
-			.denominator = 1200000,
+			.numerator = 1,
+			.denominator = 30,
 		},
 		.vts_def = AR0235_FRAME_LENGTH,
 		.exp_def = 500,
@@ -297,6 +297,8 @@ static void ar0235_power_off(struct ar0235 *sensor)
 	regulator_disable(sensor->avdd);
 }
 
+static int ar0235_read_clock(struct ar0235 *sensor);
+
 static int ar0235_identify(struct ar0235 *sensor)
 {
 	struct device *dev = &sensor->client->dev;
@@ -314,6 +316,81 @@ static int ar0235_identify(struct ar0235 *sensor)
 	sensor->chip_id = id;
 	dev_info(dev, "AR0235 chip version 0x%04x at 0x%02x\n",
 		 id, sensor->client->addr);
+	return ar0235_read_clock(sensor);
+}
+
+/*
+ * Read the factory SMIA dividers for the receiver's DDR link frequency.
+ */
+static int ar0235_read_clock(struct ar0235 *sensor)
+{
+	struct device *dev = &sensor->client->dev;
+	u16 pre = 0, mult = 0, op_sys = 0;
+	u16 fmt = 0, ser = 0, reset = 0;
+	unsigned long xvclk;
+	u64 lane_bps;
+	int ret = 0;
+
+	ret |= ar0235_read16(sensor, AR0235_REG_PRE_PLL_CLK_DIV, &pre);
+	ret |= ar0235_read16(sensor, AR0235_REG_PLL_MULTIPLIER, &mult);
+	ret |= ar0235_read16(sensor, AR0235_REG_OP_SYS_CLK_DIV, &op_sys);
+	ret |= ar0235_read16(sensor, AR0235_REG_CSI_DATA_FORMAT, &fmt);
+	ret |= ar0235_read16(sensor, AR0235_REG_SERIAL_FORMAT, &ser);
+	ret |= ar0235_read16(sensor, AR0235_REG_RESET, &reset);
+	if (ret) {
+		dev_err(dev, "factory clock read failed\n");
+		return ret;
+	}
+
+	pre = (pre >> 8) & 0x3f;
+	mult = (mult >> 8) & 0xff;
+	op_sys = op_sys & 0x1f;
+	if (!pre || !mult || !op_sys) {
+		dev_err(dev, "factory pll pre=%u mult=%u op_sys=%u\n",
+			pre, mult, op_sys);
+		return -EINVAL;
+	}
+
+	xvclk = clk_get_rate(sensor->xvclk);
+	if (!xvclk)
+		xvclk = AR0235_XVCLK_HZ;
+
+	/*
+	 * PLL2 VCO is the lane bit rate. The CSI D-PHY wants half of that
+	 * as the link frequency, and the pixel rate is lanes * bit rate / 10.
+	 */
+	lane_bps = div_u64((u64)xvclk * mult, (u32)pre * op_sys);
+	sensor->link_freq_menu[0] = lane_bps / 2;
+	sensor->pixel_rate = div_u64(lane_bps * AR0235_LANES, 10);
+
+	dev_info(dev,
+		 "factory pll pre=%u mult=%u op_sys=%u fmt=0x%04x ser=0x%04x reset=0x%04x xvclk=%lu link=%lld pixel=%llu\n",
+		 pre, mult, op_sys, fmt, ser, reset, xvclk,
+		 sensor->link_freq_menu[0], sensor->pixel_rate);
+	return 0;
+}
+
+static int ar0235_log_clock(struct ar0235 *sensor, const char *tag)
+{
+	struct device *dev = &sensor->client->dev;
+	u16 pre = 0, mult = 0, op_sys = 0;
+	u16 timing = 0, line = 0, frame = 0, reset = 0;
+	int ret = 0;
+
+	ret |= ar0235_read16(sensor, AR0235_REG_PRE_PLL_CLK_DIV, &pre);
+	ret |= ar0235_read16(sensor, AR0235_REG_PLL_MULTIPLIER, &mult);
+	ret |= ar0235_read16(sensor, AR0235_REG_OP_SYS_CLK_DIV, &op_sys);
+	ret |= ar0235_read16(sensor, AR0235_REG_TIMING_0, &timing);
+	ret |= ar0235_read16(sensor, AR0235_REG_LINE_LENGTH, &line);
+	ret |= ar0235_read16(sensor, AR0235_REG_FRAME_LENGTH, &frame);
+	ret |= ar0235_read16(sensor, AR0235_REG_RESET, &reset);
+	if (ret)
+		return ret;
+
+	dev_info(dev,
+		 "clock %s pre=0x%04x mult=0x%04x op_sys=0x%04x timing=0x%04x line=%u frame=%u reset=0x%04x xvclk=%lu\n",
+		 tag, pre, mult, op_sys, timing, line,
+		 frame, reset, clk_get_rate(sensor->xvclk));
 	return 0;
 }
 
@@ -329,9 +406,11 @@ static int ar0235_write_window(struct ar0235 *sensor)
 	ret |= ar0235_write16(sensor, AR0235_REG_X_START, AR0235_X_START);
 	ret |= ar0235_write16(sensor, AR0235_REG_Y_END, AR0235_Y_END);
 	ret |= ar0235_write16(sensor, AR0235_REG_X_END, AR0235_X_END);
+	ret |= ar0235_write16(sensor, AR0235_REG_LINE_LENGTH,
+			      AR0235_LINE_LENGTH);
 	ret |= ar0235_write16(sensor, AR0235_REG_FRAME_LENGTH,
-			      AR0235_FRAME_LENGTH);
-	ret |= ar0235_write16(sensor, AR0235_REG_DATA_FORMAT,
+			      sensor->vts ? sensor->vts : sensor->cur_mode->vts_def);
+	ret |= ar0235_write16(sensor, AR0235_REG_CSI_DATA_FORMAT,
 			      AR0235_DATA_FORMAT_10BIT);
 	ret |= ar0235_write16(sensor, AR0235_REG_SERIAL_FORMAT,
 			      AR0235_SERIAL_4LANE);
@@ -357,7 +436,13 @@ static int ar0235_start(struct ar0235 *sensor)
 {
 	int ret;
 
+	ret = ar0235_log_clock(sensor, "standby");
+	if (ret)
+		return ret;
 	ret = ar0235_write_window(sensor);
+	if (ret)
+		return ret;
+	ret = ar0235_log_clock(sensor, "window");
 	if (ret)
 		return ret;
 
@@ -407,7 +492,9 @@ static int ar0235_g_frame_interval(struct v4l2_subdev *sd,
 {
 	struct ar0235 *sensor = to_ar0235(sd);
 
-	fi->interval = sensor->cur_mode->max_fps;
+	fi->interval.numerator = (sensor->vts ? sensor->vts : sensor->cur_mode->vts_def) *
+				 AR0235_LINE_LENGTH;
+	fi->interval.denominator = AR0235_PIXEL_CLOCK;
 	return 0;
 }
 
@@ -417,7 +504,7 @@ static int ar0235_enum_mbus_code(struct v4l2_subdev *sd,
 {
 	if (code->index > 0)
 		return -EINVAL;
-	code->code = MEDIA_BUS_FMT_SRGGB10_1X10;
+	code->code = AR0235_MBUS_CODE;
 	return 0;
 }
 
@@ -427,7 +514,7 @@ static int ar0235_enum_frame_sizes(struct v4l2_subdev *sd,
 {
 	if (fse->index > 0)
 		return -EINVAL;
-	if (fse->code != MEDIA_BUS_FMT_SRGGB10_1X10)
+	if (fse->code != AR0235_MBUS_CODE)
 		return -EINVAL;
 	fse->min_width = AR0235_WIDTH;
 	fse->max_width = AR0235_WIDTH;
@@ -440,7 +527,8 @@ static void ar0235_fill_fmt(struct v4l2_mbus_framefmt *fmt)
 {
 	fmt->width = AR0235_WIDTH;
 	fmt->height = AR0235_HEIGHT;
-	fmt->code = MEDIA_BUS_FMT_SRGGB10_1X10;
+	/* Unflipped phase confirmed by reading all four solid-pattern sites. */
+	fmt->code = AR0235_MBUS_CODE;
 	fmt->field = V4L2_FIELD_NONE;
 	fmt->colorspace = V4L2_COLORSPACE_RAW;
 	fmt->ycbcr_enc = V4L2_YCBCR_ENC_601;
@@ -469,8 +557,19 @@ static int ar0235_set_ctrl(struct v4l2_ctrl *ctrl)
 	struct ar0235 *sensor = container_of(ctrl->handler, struct ar0235,
 					     ctrl_handler);
 	int ret;
+	bool powered;
 
-	if (!pm_runtime_get_if_in_use(&sensor->client->dev))
+	if (ctrl->id == V4L2_CID_VBLANK) {
+		sensor->vts = AR0235_HEIGHT + ctrl->val;
+		if (sensor->exposure)
+			__v4l2_ctrl_modify_range(sensor->exposure, 1,
+						 sensor->vts - 1, 1,
+						 min_t(s32, sensor->exposure->val,
+						       sensor->vts - 1));
+	}
+
+	powered = pm_runtime_get_if_in_use(&sensor->client->dev);
+	if (!powered)
 		return 0;
 
 	switch (ctrl->id) {
@@ -479,6 +578,9 @@ static int ar0235_set_ctrl(struct v4l2_ctrl *ctrl)
 		break;
 	case V4L2_CID_ANALOGUE_GAIN:
 		ret = ar0235_write16(sensor, AR0235_REG_ANALOG_GAIN, ctrl->val);
+		break;
+	case V4L2_CID_VBLANK:
+		ret = ar0235_write16(sensor, AR0235_REG_FRAME_LENGTH, sensor->vts);
 		break;
 	default:
 		ret = -EINVAL;
@@ -499,20 +601,31 @@ static int ar0235_init_controls(struct ar0235 *sensor)
 	const struct ar0235_mode *mode = sensor->cur_mode;
 	int ret;
 
-	ret = v4l2_ctrl_handler_init(handler, 3);
+	ret = v4l2_ctrl_handler_init(handler, 5);
 	if (ret)
 		return ret;
 
+	if (!sensor->link_freq_menu[0])
+		sensor->link_freq_menu[0] = 270000000;
+	if (!sensor->pixel_rate)
+		sensor->pixel_rate = AR0235_PIXEL_RATE_MAX;
+
+	v4l2_ctrl_new_int_menu(handler, NULL, V4L2_CID_LINK_FREQ,
+			       0, 0, sensor->link_freq_menu);
 	v4l2_ctrl_new_std(handler, NULL, V4L2_CID_PIXEL_RATE,
-			  0, AR0235_PIXEL_RATE_MAX, 1,
-			  AR0235_PIXEL_RATE_MAX);
+			  sensor->pixel_rate, sensor->pixel_rate, 1,
+			  sensor->pixel_rate);
 
 	sensor->exposure = v4l2_ctrl_new_std(handler, &ar0235_ctrl_ops,
 					     V4L2_CID_EXPOSURE, 1,
 					     mode->vts_def - 1, 1,
 					     mode->exp_def);
 	v4l2_ctrl_new_std(handler, &ar0235_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
-			  0, 0x00ff, 1, 0x000e);
+			  AR0235_GAIN_MIN, AR0235_GAIN_MAX, 1, AR0235_GAIN_DEF);
+	sensor->vblank = v4l2_ctrl_new_std(handler, &ar0235_ctrl_ops, V4L2_CID_VBLANK,
+					   AR0235_FRAME_LENGTH_60 - AR0235_HEIGHT,
+					   AR0235_FRAME_LENGTH_15 - AR0235_HEIGHT, 1,
+					   mode->vts_def - AR0235_HEIGHT);
 
 	if (handler->error) {
 		ret = handler->error;
@@ -625,11 +738,20 @@ static const struct v4l2_subdev_video_ops ar0235_video_ops = {
 	.g_frame_interval = ar0235_g_frame_interval,
 };
 
+static int ar0235_g_mbus_config(struct v4l2_subdev *sd, unsigned int pad,
+				struct v4l2_mbus_config *cfg)
+{
+	cfg->type = V4L2_MBUS_CSI2_DPHY;
+	cfg->bus.mipi_csi2.num_data_lanes = AR0235_LANES;
+	return 0;
+}
+
 static const struct v4l2_subdev_pad_ops ar0235_pad_ops = {
 	.enum_mbus_code = ar0235_enum_mbus_code,
 	.enum_frame_size = ar0235_enum_frame_sizes,
 	.get_fmt = ar0235_get_fmt,
 	.set_fmt = ar0235_set_fmt,
+	.get_mbus_config = ar0235_g_mbus_config,
 };
 
 static const struct v4l2_subdev_ops ar0235_subdev_ops = {
@@ -773,6 +895,7 @@ static int ar0235_probe(struct i2c_client *client,
 
 	sensor->client = client;
 	sensor->cur_mode = &ar0235_modes[0];
+	sensor->vts = sensor->cur_mode->vts_def;
 	sensor->xvclk = devm_clk_get(dev, "xvclk");
 	if (IS_ERR(sensor->xvclk))
 		return dev_err_probe(dev, PTR_ERR(sensor->xvclk), "xvclk\n");
@@ -795,16 +918,15 @@ static int ar0235_probe(struct i2c_client *client,
 	ar0235_lock_init(sensor);
 	sd = &sensor->subdev;
 	v4l2_i2c_subdev_init(sd, client, &ar0235_subdev_ops);
-	ret = ar0235_init_controls(sensor);
-	if (ret)
-		goto err_mutex;
-
 	ret = ar0235_power_on(sensor);
 	if (ret)
-		goto err_ctrls;
+		goto err_mutex;
 	ret = ar0235_identify(sensor);
 	if (ret)
-		goto err_power;
+		goto err_off;
+	ret = ar0235_init_controls(sensor);
+	if (ret)
+		goto err_off;
 
 #ifdef CONFIG_VIDEO_V4L2_SUBDEV_API
 	sd->internal_ops = &ar0235_internal_ops;
@@ -837,8 +959,10 @@ err_entity:
 	media_entity_cleanup(&sd->entity);
 err_power:
 	ar0235_power_off(sensor);
-err_ctrls:
 	v4l2_ctrl_handler_free(&sensor->ctrl_handler);
+	return ret;
+err_off:
+	ar0235_power_off(sensor);
 err_mutex:
 	/* RT mutex has no destroy. */
 	return ret;

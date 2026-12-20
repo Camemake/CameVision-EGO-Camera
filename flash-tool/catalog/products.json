@@ -19,19 +19,6 @@
           "sensors": ["SC233HGS", "SC233HGS"]
         },
         {
-          "id": "ar0235-stereo",
-          "name_en": "Two AR0235",
-          "name_zh": "双 AR0235",
-          "package": "camevision-ego-ar0235",
-          "folder": "ar0235-stereo",
-          "flash": "cv_ego_wifi_full_flash.py",
-          "product_code": "CV-EGO01-OS-AR",
-          "beta": true,
-          "note_en": "Beta. This is not the released image.",
-          "note_zh": "测试版。这不是已发布的镜像。",
-          "sensors": ["AR0235", "AR0235"]
-        },
-        {
           "id": "ox05b1s-stereo",
           "name_en": "Two OX05B1S",
           "name_zh": "双 OX05B1S",
@@ -40,6 +27,16 @@
           "flash": "cv_ego_wifi_full_flash.py",
           "product_code": "CV-EGO01-OS-OX",
           "sensors": ["OX05B1S", "OX05B1S"]
+        },
+        {
+          "id": "ar0235-stereo",
+          "name_en": "Two AR0235",
+          "name_zh": "双 AR0235",
+          "package": "camevision-ego-ar0235",
+          "folder": "ar0235-stereo",
+          "flash": "cv_ego_wifi_full_flash.py",
+          "product_code": "CV-EGO01-OS-AR",
+          "sensors": ["AR0235", "AR0235"]
         }
       ]
     }

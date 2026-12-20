@@ -9,7 +9,9 @@ import math
 import mmap
 import os
 import queue
+import re
 import select
+import signal
 import socket
 import struct
 import subprocess
@@ -420,7 +422,7 @@ var EN={
  qag:"Analog gain, 1× to 54×. The sensor amplifies the signal before it turns it into numbers. The picture gets brighter and the noise with it. Raise it after exposure time is as long as motion allows.",
  qdg:"Digital gain, 1× to 31.75×. The sensor multiplies the numbers after conversion. It adds no information: noise and steps grow as much as the picture, and bright parts clip sooner. Use it only when analog gain is at its maximum.",
  qiso:"ISO is shown, not set. It is analog gain × digital gain × 50, the scale Rockchip's camera software uses (1× = ISO 50). It is a gain figure, not a measured ISO 12232 sensitivity.",
- qlight:"Mains frequency of the room lights. Choose 50 Hz or 60 Hz. When the exposure time is 10 ms or longer (8.3 ms at 60 Hz), auto exposure keeps it to whole flicker steps so the picture does not band.",
+ qlight:"Mains frequency of the room lights. Choose 50 Hz or 60 Hz. Auto and manual exposure use whole flicker steps, at least 10 ms (8.3 ms at 60 Hz), so lamps do not flicker.",
  qimu:"Motion samples per second. 480 is the full stream from the chip. 240 keeps every second sample. 120 keeps every fourth.",
  qhdr:"HDR on uses the sensor's highest HDR mode. Off leaves HDR off.",
  qfps:"Frames per second for the live view and the next recording. 60 is the highest.",
@@ -470,7 +472,7 @@ var ZH={
  qag:"模拟增益，1× 到 54×。传感器在把信号转换成数字之前放大信号。画面变亮，噪声也随之变大。先把曝光时间加到运动允许的最长，再加模拟增益。",
  qdg:"数字增益，1× 到 31.75×。传感器在转换之后把数字相乘。它不增加信息：噪声和台阶与画面同样放大，亮部更早溢出。只有模拟增益已到最大时才使用。",
  qiso:"ISO 只显示，不能设定。它等于模拟增益 × 数字增益 × 50，这是瑞芯微相机软件使用的刻度（1× = ISO 50）。它是增益数值，不是按 ISO 12232 测得的感光度。",
- qlight:"房间灯光的电源频率。选择 50 Hz 或 60 Hz。曝光时间达到 10 ms 以上（60 Hz 时为 8.3 ms）时，自动曝光把它保持为闪烁周期的整数倍，画面不会出现条纹。",
+ qlight:"房间灯光的电源频率。选择 50 Hz 或 60 Hz。自动和手动曝光都使用闪烁周期的整数倍，至少 10 ms（60 Hz 时为 8.3 ms），灯光不会闪烁。",
  qimu:"每秒运动采样次数。480 是芯片的完整数据流。240 保留每第二个采样，120 保留每第四个。",
  qhdr:"打开时使用传感器的最高 HDR。关闭则不用 HDR。",
  qfps:"实时画面和下一次录像的每秒帧数。最高是 60。",
@@ -599,7 +601,7 @@ function blk(l,i,d,s,fps){
  return l+"  "+(i.bus||"")+"\\n"+(i.t_iso||d.t_iso||"")+
   "\\nIMU "+n(i.read_hz||d.read_hz,0)+" Hz   color "+n(fps==null?(s&&s.color_fps):fps,1)+" fps"+
   "\\n|a| "+n(i.a_g,3)+" g   w "+n(i.gx,1)+" "+n(i.gy,1)+" "+n(i.gz,1)+
-  "\\nbaseline 75.000 mm  "+(res.value||"1920x1200");
+  "\\nbaseline 75.000 mm  "+((s&&s.w&&s.h)?(s.w+"×"+s.h):(res.value||"1920x1200"));
 }
 async function recWhere(){
  try{
@@ -731,6 +733,7 @@ async function t(){
  try{ d=await (await fetch("/imu")).json(); }catch(e){}
  if(!d){ try{ d=await (await fetch("http://127.0.0.1:8083/")).json(); }catch(e){} }
  try{ s=await (await fetch("/stat")).json(); }catch(e){}
+ if(s && !!s.rec_on!==!!window._recOn){ window._recOn=!!s.rec_on; applyLook({rotate:rot.value, swap:window._swapEyes}); }
  if(Date.now()-wifiAt>2000){
   wifiAt=Date.now();
   fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(c){
@@ -1015,6 +1018,7 @@ function armStream(img, path){
   }
   function show(jpg){
    busy=true;
+   if(!jpg||jpg.length<4||jpg[0]!==255||jpg[1]!==216||jpg[jpg.length-2]!==255||jpg[jpg.length-1]!==217){ finish(); return; }
    var u=URL.createObjectURL(new Blob([jpg],{type:"image/jpeg"}));
    var pre=new Image();
    function finish(){
@@ -1054,7 +1058,7 @@ function armStream(img, path){
     var last=null, one=take();
     while(one){ last=one; one=take(); }
     if(last) paint(last);
-    if(buf.length>300000) buf=buf.slice(buf.length-65536);
+    if(buf.length>1000000) buf=new Uint8Array(0);
     return pump();
    });
   }
@@ -1068,7 +1072,7 @@ function applyLook(c){
  if(rot===360) rot=0;
  if([0,90,180,270].indexOf(rot)<0) rot=180;
  window._swapEyes=!!c.swap;
- var turn="rotate("+rot+"deg)";
+ var turn=window._recOn?"none":("rotate("+rot+"deg)");
  var pics=document.querySelectorAll("img.v");
  for(var i=0;i<pics.length;i++) pics[i].style.transform=pics[i].id==="imgD"?"":turn;
  if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
@@ -1105,7 +1109,7 @@ healthclose.onclick=function(){ document.getElementById("health").hidden=true; }
 var aeWait=null;
 var aeBusy=false;
 var aeHold=0;
-var aeLight="auto";
+var aeLight="50";
 var AG_MAX=53.975, DG_MAX=31.75;
 function paintLight(){
  if(!lightsel.options.length) return;
@@ -1292,7 +1296,12 @@ def _rot180_nv12(src, dst, w: int, h: int) -> None:
         fn.restype = None
         _rot180 = fn
     n = w * h * 3 // 2
-    s = (ctypes.c_ubyte * n).from_buffer(src)
+    if len(src) < n or len(dst) < n:
+        raise ValueError("NV12 rotate buffer is smaller than %dx%d" % (w, h))
+    try:
+        s = (ctypes.c_ubyte * n).from_buffer(src)
+    except TypeError:
+        s = (ctypes.c_ubyte * n).from_buffer_copy(src)
     d = (ctypes.c_ubyte * n).from_buffer(dst)
     _rot180(s, int(w), int(h), d, int(w))
 
@@ -1556,13 +1565,15 @@ def _npu_cal_load() -> None:
     try:
         with open(NPU_CAL_PATH, encoding="utf-8") as fh:
             data = json.load(fh)
-        if isinstance(data, dict):
+        if isinstance(data, dict) and (not shared.get("sensor") or data.get("sensor") == shared["sensor"]):
             shared["npu_cal"] = data
     except (OSError, ValueError):
         pass
 
 
 def _npu_cal_save(data: dict) -> None:
+    if shared.get("sensor"):
+        data = {**data, "sensor": shared["sensor"]}
     os.makedirs("/userdata/camevision", exist_ok=True)
     tmp = NPU_CAL_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -2098,13 +2109,22 @@ def find_board_np(img, cols: int, rows: int):
 
 def cal_loop() -> None:
     """Checkerboard lock runs on the board from the live 1920 NV12 Y plane."""
+    seen = None
     while True:
         if not cal["running"]:
             if not cal.get("result"):
                 cal["hint"] = "Live preview is on. Press Start, then move the device around the board."
             time.sleep(0.08)
             continue
-        left, right = eyes()
+        if shared.get("sensor") == "AR0235":
+            a, b = shared.get("cal_" + LEFT_KEY), shared.get("cal_" + RIGHT_KEY)
+            if not a or not b or abs(a[0] - b[0]) > 18_000_000 or (a[0], b[0]) == seen:
+                time.sleep(0.02)
+                continue
+            seen = a[0], b[0]
+            left, right = a[1], b[1]
+        else:
+            left, right = eyes()
         if not left or not right:
             cal["hint"] = "Waiting for both cameras…"
             time.sleep(0.03)
@@ -2475,9 +2495,7 @@ class MppEnc:
                 else:
                     jpg = ctypes.string_at(pos, length)
                 if self.packet.value != self.base_packet:
-                    # MPP's encode_get_packet overwrites the pointer with a packet of its own. Free that one
-                    # and point back at our packet (its buffer is self.hold). Making a new one each time
-                    # leaked the old one: ~450 B per encode, ~95 MB/h at 2 x 30 fps (2026-11-29 soak).
+                    # See encode(): free MPP's packet, keep ours.
                     self.lib.mpp_packet_deinit(ctypes.byref(self.packet))
                     self.packet.value = self.base_packet
                 return jpg
@@ -4261,11 +4279,14 @@ def _up_to(src, dw: int, dh: int):
 
 def _depth_size():
     raw = str(shared.get("depth_res") or "1920x1200")
-    if raw == "1280x800":
-        return 1280, 800
-    if raw == "960x600":
-        return 960, 600
-    return 1920, 1200
+    sizes = {
+        "1280x800": (1280, 800),
+        "960x600": (960, 600),
+        "1296x972": (1296, 972),
+        "864x648": (864, 648),
+        "648x486": (648, 486),
+    }
+    return sizes.get(raw, (1920, 1200))
 
 
 def _depth_grid():
@@ -4605,12 +4626,69 @@ def _npu_tiles_nv12(planes) -> bytearray:
     return buf
 
 
+def _npu_fast_paint() -> None:
+    """Encode the fast depth map off the infer thread so 15 and 20 can be asked honestly."""
+    seen = None
+    while True:
+        norm = shared.get("_npu_paint")
+        if norm is None or norm is seen:
+            time.sleep(0.002)
+            continue
+        seen = norm
+        try:
+            import cv2
+            import numpy as np
+
+            dw, dh = _depth_size()
+            color = str(shared.get("depth_color") or "jet")
+            lut = shared.get("_heat_lut")
+            if lut is None or lut[0] != color:
+                table = _DEPTH_LUTS.get(color) or LUT
+                bend = [min(255, int(round(255.0 * (i / 255.0) ** 0.7))) for i in range(256)]
+                lut_y = np.array([[table[bend[i]][0]] for i in range(256)], dtype=np.uint8)
+                lut_u = np.array([[table[bend[i]][1]] for i in range(256)], dtype=np.uint8)
+                lut_v = np.array([[table[bend[i]][2]] for i in range(256)], dtype=np.uint8)
+                shared["_heat_lut"] = (color, lut_y, lut_u, lut_v)
+            else:
+                _, lut_y, lut_u, lut_v = lut
+            y = cv2.resize(cv2.LUT(norm, lut_y), (dw, dh), interpolation=cv2.INTER_NEAREST)
+            half = cv2.resize(norm, (dw // 2, dh // 2), interpolation=cv2.INTER_NEAREST)
+            u = cv2.LUT(half, lut_u)
+            v = cv2.LUT(half, lut_v)
+            dframe = dw * dh * 3 // 2
+            raw = bytearray(dframe)
+            nv = np.frombuffer(raw, dtype=np.uint8)
+            nv[: dw * dh] = y.reshape(-1)
+            chroma = nv[dw * dh :].reshape(-1, 2)
+            chroma[:, 0] = u.reshape(-1)
+            chroma[:, 1] = v.reshape(-1)
+            frame, ew, eh = _turned_depth(raw, int(dw), int(dh))
+            enc = (shared.get("enc_depth") or {}).get((int(ew), int(eh)))
+            if enc is None:
+                enc = _rtsp_encoder(int(ew), int(eh))
+                shared.setdefault("enc_depth", {})[(int(ew), int(eh))] = enc
+            if isinstance(enc, (TurboEnc, MppEnc)):
+                jpg = enc.encode(frame)
+                if jpg:
+                    _show_jpg("xyz", jpg)
+            shared["depth_frame"] = (dw, dh)
+            shared["_paint_n"] = int(shared.get("_paint_n") or 0) + 1
+            now = time.monotonic()
+            t0p = float(shared.get("_paint_t0") or 0.0)
+            if t0p <= 0.0:
+                shared["_paint_t0"] = now
+            elif now - t0p >= 1.0:
+                shared["depth_fps"] = shared["_paint_n"] / (now - t0p)
+                shared["heat_fps"] = shared["depth_fps"]
+                shared["_paint_n"] = 0
+                shared["_paint_t0"] = now
+        except Exception as exc:
+            shared["_depth_err"] = "paint_" + type(exc).__name__
+
+
 def npu_depth_loop() -> None:
     """One-camera depth on the NPU, then a full-frame upsample on the NPU."""
-    try:
-        os.sched_setaffinity(0, {3})
-    except Exception:
-        pass
+    threading.Thread(target=_npu_fast_paint, daemon=True).start()
     try:
         open("/sys/class/devfreq/22000000.npu/min_freq", "w").write("950000000\n")
     except Exception:
@@ -4743,7 +4821,11 @@ def npu_depth_loop() -> None:
             if nowp < next_t:
                 time.sleep(next_t - nowp)
             shared["_depth_next"] = time.monotonic() + period
-            lo, hi = (float(v) for v in np.percentile(small, (2, 98)))
+            flat = small.reshape(-1)
+            step = max(1, int(flat.size) // 256)
+            sample_px = flat[::step]
+            lo = float(sample_px.min())
+            hi = float(sample_px.max())
             if float(small.mean()) >= 235.0 and (hi - lo) <= 24.0:
                 prev = None
                 shared["depth_blank"] = True
@@ -4807,7 +4889,9 @@ def npu_depth_loop() -> None:
             shared["disp_wh"] = (nx * grid_w, ny * grid_h)
             infer_ms = (time.monotonic() - t_inf) * 1000
             t_paint = time.monotonic()
-            if show:
+            if show and acc == "fast":
+                shared["_npu_paint"] = norm.copy()
+            elif show:
                 dw, dh = _depth_size()
                 raw = None
                 if acc != "fast":
@@ -4818,8 +4902,12 @@ def npu_depth_loop() -> None:
                     if _run_model(up, np.ascontiguousarray(up_in), up_out):
                         raw = _npu_tiles_nv12(up_out)
                         infer_ms = (time.monotonic() - t_inf) * 1000
+                        shared["_depth_err"] = ""
                     else:
                         shared["_depth_err"] = "npu_up_run"
+                        if shared.get("_up_logged") != acc:
+                            shared["_up_logged"] = acc
+                            open("/tmp/ego-npu.log", "a").write("upsample %s failed\n" % acc)
                 if raw is None:
                     color = str(shared.get("depth_color") or "jet")
                     lut = shared.get("_heat_lut")
@@ -4867,30 +4955,34 @@ def npu_depth_loop() -> None:
                 fps = n / (now - t0)
                 n = 0
                 t0 = now
-                shared["depth_fps"] = fps
-                shared["heat_fps"] = fps
+                if not (show and acc == "fast"):
+                    shared["depth_fps"] = fps
+                    shared["heat_fps"] = fps
                 if shared.get("view") != "depth":
                     continue
                 dw, dh = shared.get("depth_frame") or _depth_size()
-                set_stat(
-                    color_fps=float(shared.get("color_fps") or 0.0),
-                    depth_fps=fps,
-                    heat_fps=fps,
-                    w=_live_wh()[0],
-                    h=_live_wh()[1],
-                    dw=int(dw),
-                    dh=int(dh),
-                    kind=str(shared.get("bm_kind") or "npu"),
-                    bm_ms=float(shared.get("depth_ms") or 0.0),
-                    npu_ms=float(shared.get("npu_ms") or 0.0),
-                    paint=float(shared.get("heat_ms") or 0.0),
-                    grid="%dx%d" % (nx, ny),
-                    heat_err=shared.get("_heat_err") or "",
-                    bm_err=shared.get("_depth_err") or "",
-                    trig=1 if shared.get("trig_on") else 0,
-                    rec_on=1 if shared.get("rec_on") else 0,
-                    sd_on=1 if os.path.ismount("/mnt/sdcard") else 0,
-                )
+                if _ox_board():
+                    _ox_set_stat()
+                elif AR_CAMERA is None:
+                    set_stat(
+                        color_fps=float(shared.get("color_fps") or 0.0),
+                        depth_fps=fps,
+                        heat_fps=fps,
+                        w=_live_wh()[0],
+                        h=_live_wh()[1],
+                        dw=int(dw),
+                        dh=int(dh),
+                        kind=str(shared.get("bm_kind") or "npu"),
+                        bm_ms=float(shared.get("depth_ms") or 0.0),
+                        npu_ms=float(shared.get("npu_ms") or 0.0),
+                        paint=float(shared.get("heat_ms") or 0.0),
+                        grid="%dx%d" % (nx, ny),
+                        heat_err=shared.get("_heat_err") or "",
+                        bm_err=shared.get("_depth_err") or "",
+                        trig=1 if shared.get("trig_on") else 0,
+                        rec_on=1 if shared.get("rec_on") else 0,
+                        sd_on=1 if os.path.ismount("/mnt/sdcard") else 0,
+                    )
         except Exception as exc:
             shared["_depth_err"] = "npu_" + type(exc).__name__
             print("npu depth", type(exc).__name__, exc, flush=True)
@@ -5243,7 +5335,7 @@ def _uvc_apply_controls() -> None:
             lines = int(round(max(1, stamp[1]) * 1e-4 / _ae_line_s))
             total = (_AE_AGAIN_MAX * _AE_DGAIN_MAX) ** (max(0, min(128, stamp[2])) / 128.0)
             again, dgain = _ae_total_split(total)
-            want = {"lines": max(3, min(_ae_lines_max(), lines)), "again": again, "dgain": dgain}
+            want = {"lines": _ae_flicker_snap(lines), "again": again, "dgain": dgain}
             shared["_uvc_manual"] = True
         elif shared.get("_uvc_manual"):
             want = None
@@ -5704,7 +5796,7 @@ def _ae_eye(dev: str) -> dict:
 
 
 def _ae_write(dev: str, want: dict, force: bool = False) -> None:
-    lines = max(3, min(_ae_lines_max(), int(want["lines"])))
+    lines = _ae_flicker_snap(want["lines"])
     a_c, a_f, _ = _ae_again_regs(want["again"])
     d_c, d_f, _ = _ae_dgain_regs(want["dgain"])
     key = (lines, a_c, a_f, d_c, d_f)
@@ -5756,14 +5848,24 @@ def _ae_flicker_lines() -> int:
     return int(round(1.0 / (2.0 * hz) / _ae_line_s))
 
 
+def _ae_flicker_snap(lines) -> int:
+    """Auto or manual exposure to whole flicker steps, at least one."""
+    lines_max = _ae_lines_max()
+    step = _ae_flicker_lines()
+    if step > lines_max:
+        return max(3, min(lines_max, int(lines)))
+    n = max(1, min(lines_max // step, int(round(float(lines) / step))))
+    return n * step
+
+
 def _ae_plan(total: float) -> dict:
     """Total exposure (rows x gain) -> exposure first, then analog gain, then digital gain.
-    Exposure is kept to whole mains-flicker steps once it is at least one step long."""
+    Exposure is whole mains-flicker steps, at least one step, so lamps do not flicker."""
     lines_max = _ae_lines_max()
     step = _ae_flicker_lines()
     lines = max(3.0, min(float(lines_max), total))
-    if lines >= step:
-        lines = float(int(lines // step) * step)
+    if step <= lines_max:
+        lines = float(max(1, int(lines // step)) * step)
     rest = max(1.0, total / lines)
     again = min(_AE_AGAIN_MAX, rest)
     dgain = max(1.0, min(_AE_DGAIN_MAX, rest / again))
@@ -5839,7 +5941,7 @@ _AE_IQ_PATHS = (
     "/etc/iqfiles/sc233hgs_camevision-sc233hgs_default.json",
     "/oem/usr/share/iqfiles/sc233hgs_camevision-sc233hgs_default.json",
 )
-_ae_light = "auto"
+_ae_light = "50"
 
 
 def _ae_light_save() -> None:
@@ -5880,7 +5982,7 @@ def _ae_light_load() -> None:
             continue
         key, val = line.split("=", 1)
         vals[key.strip()] = val.strip()
-    if vals.get("light") in ("auto", "50", "60"):
+    if vals.get("light") in ("50", "60"):
         _ae_light = vals["light"]
     try:
         if "lines" not in vals:
@@ -6047,6 +6149,297 @@ def _ae_light_boot() -> None:
     _iq_update(light=token_light)
 
 
+_OX_BUSES = (3, 6)  # bus 3 is CAM0 / right, bus 6 is CAM1 / left
+_OX_LINE_S = 7.0e-6
+_OX_AGAIN_MAX = 15.5
+_OX_DGAIN_MAX = 15.5
+_ox_ae = {
+    "lines": 0x0800,
+    "again": 1.0,
+    "dgain": 1.0,
+    "manual": False,
+    "light": "50",
+    "hdr": False,
+}
+_ox_ae_lock = threading.Lock()
+
+
+def _ox_i2c(bus: int, reg: int, val: int | None = None) -> int:
+    fd = os.open("/dev/i2c-%d" % bus, os.O_RDWR)
+    try:
+        fcntl.ioctl(fd, 0x0706, 0x36)
+        if val is None:
+            os.write(fd, bytes(((reg >> 8) & 0xFF, reg & 0xFF)))
+            return os.read(fd, 1)[0]
+        os.write(fd, bytes(((reg >> 8) & 0xFF, reg & 0xFF, val & 0xFF)))
+        return val & 0xFF
+    finally:
+        os.close(fd)
+
+
+def _ox_put(bus: int, reg: int, val: int) -> None:
+    """Write once and confirm once. A streaming sensor often reads back the
+    value from the previous frame, and repeating the write tears that frame."""
+    val &= 0xFF
+    last = "none"
+    for _ in range(2):
+        try:
+            _ox_i2c(bus, reg, val)
+        except OSError as exc:
+            last = str(exc)
+            time.sleep(0.002)
+            continue
+        time.sleep(0.002)
+        try:
+            got = _ox_i2c(bus, reg)
+        except OSError as exc:
+            last = str(exc)
+            continue
+        if got == val:
+            return
+        last = "%02x" % got
+    print("ox i2c%d 0x%04x want %02x got %s" % (bus, reg, val, last), flush=True)
+
+
+def _ox_gain_bytes(real: float, limit: float) -> tuple[int, int]:
+    real = max(1.0, min(limit, float(real)))
+    whole = int(real)
+    frac = int(round((real - whole) * 16.0))
+    if frac >= 16:
+        whole += 1
+        frac = 0
+    if whole > 15:
+        whole, frac = 15, 15
+    return whole & 0x1F, (frac & 0x0F) << 4
+
+
+def _ox_gain_real(hi: int, lo: int) -> float:
+    return float(hi & 0x1F) + ((lo >> 4) & 0x0F) / 16.0
+
+
+def _ox_lines_max() -> int:
+    fps = int(CFG.get("fps") or 10)
+    if fps >= 30:
+        frame_s = 1.0 / 30.0
+    elif fps >= 20:
+        frame_s = 1.0 / 20.0
+    else:
+        frame_s = 1.0 / 10.0
+    return max(16, int((frame_s - 0.002) / _OX_LINE_S))
+
+
+def _ox_flicker_step() -> int:
+    step_s = 0.01 if _ox_ae.get("light") != "60" else (1.0 / 120.0)
+    return max(1, int(round(step_s / _OX_LINE_S)))
+
+
+def _ox_snap_lines(lines: int) -> int:
+    step = _ox_flicker_step()
+    lines = max(step, min(_ox_lines_max(), int(lines)))
+    snapped = max(step, int(round(lines / step)) * step)
+    return min(_ox_lines_max(), snapped)
+
+
+def _ox_hold_sync() -> None:
+    """The loaded module leaves the frame at the 68 fps table (VTS 0x0850)
+    and 0x3823 with the stall bit set. The 20 Hz pulse then cuts the frame
+    in half, so the picture flickers and the meter reads about half.
+    A long VTS makes the pulse the frame clock. 0x3823 bit5 follows the
+    pulse and bit4 must stay clear."""
+    for bus in _OX_BUSES:
+        try:
+            sync = _ox_i2c(bus, 0x3823)
+            vts = (_ox_i2c(bus, 0x380E) << 8) | _ox_i2c(bus, 0x380F)
+        except OSError:
+            continue
+        if sync != 0x20:
+            _ox_put(bus, 0x3823, 0x20)
+        if vts != 0x4000:
+            _ox_put(bus, 0x380E, 0x40)
+            _ox_put(bus, 0x380F, 0x00)
+
+
+def _ox_apply_locked() -> None:
+    lines = _ox_snap_lines(_ox_ae["lines"])
+    _ox_ae["lines"] = lines
+    ag_h, ag_l = _ox_gain_bytes(_ox_ae["again"], _OX_AGAIN_MAX)
+    dg_h, dg_l = _ox_gain_bytes(_ox_ae["dgain"], _OX_DGAIN_MAX)
+    _ox_ae["again"] = _ox_gain_real(ag_h, ag_l)
+    _ox_ae["dgain"] = _ox_gain_real(dg_h, dg_l)
+    for bus in _OX_BUSES:
+        _ox_put(bus, 0x3501, (lines >> 8) & 0xFF)
+        _ox_put(bus, 0x3502, lines & 0xFF)
+        _ox_put(bus, 0x3508, ag_h)
+        _ox_put(bus, 0x3509, ag_l)
+        _ox_put(bus, 0x350A, dg_h)
+        _ox_put(bus, 0x350B, dg_l)
+    _ox_hold_sync()
+
+
+def _ox_word(bus: int, hi: int, lo: int) -> int | None:
+    """Read a 16-bit sensor register twice. A split read comes back as
+    0x0095 or 0x0500 and the page slider jumps even though the frame did not."""
+    a = (_ox_i2c(bus, hi) << 8) | _ox_i2c(bus, lo)
+    b = (_ox_i2c(bus, hi) << 8) | _ox_i2c(bus, lo)
+    if a != b:
+        return None
+    return a
+
+
+def _ox_eye(bus: int) -> dict:
+    try:
+        lines = _ox_word(bus, 0x3501, 0x3502)
+        ag = _ox_word(bus, 0x3508, 0x3509)
+        dg = _ox_word(bus, 0x350A, 0x350B)
+        if lines is None or ag is None or dg is None:
+            raise OSError("split read")
+        again = _ox_gain_real((ag >> 8) & 0xFF, ag & 0xFF)
+        dgain = _ox_gain_real((dg >> 8) & 0xFF, dg & 0xFF)
+    except OSError:
+        lines = int(_ox_ae["lines"])
+        again = float(_ox_ae["again"])
+        dgain = float(_ox_ae["dgain"])
+    if again < 1.0:
+        again = 1.0
+    if dgain < 1.0:
+        dgain = 1.0
+    ms = lines * _OX_LINE_S * 1000.0
+    return {
+        "lines": lines,
+        "ms": round(ms, 2),
+        "again": round(again, 3),
+        "dgain": round(dgain, 3),
+        "iso": int(round(again * dgain * 50.0)),
+    }
+
+
+def _ox_ae_publish() -> None:
+    with _ox_ae_lock:
+        left = _ox_eye(6)
+        right = _ox_eye(3)
+        light = _ox_ae["light"]
+        manual = _ox_ae["manual"]
+        hdr = 1 if _ox_ae["hdr"] else 0
+    snap = {
+        "left": left,
+        "right": right,
+        "manual": 1 if manual else 0,
+        "light": light,
+        "again_max": _OX_AGAIN_MAX,
+        "dgain_max": _OX_DGAIN_MAX,
+        "lines_max": _ox_lines_max(),
+        "hdr": hdr,
+    }
+    raw = json.dumps(snap).encode()
+    with lock:
+        latest["ae"] = raw
+
+
+def _ox_ae_from_body(body: bytes) -> None:
+    form = {}
+    for bit in body.split(b"&"):
+        if b"=" not in bit:
+            continue
+        key, val = bit.split(b"=", 1)
+        form[key.decode("ascii", "replace")] = val.decode("ascii", "replace")
+    with _ox_ae_lock:
+        if form.get("auto") == "1":
+            _ox_ae["manual"] = False
+        elif form.get("light") in ("50", "60"):
+            _ox_ae["light"] = form["light"]
+            _ox_ae["lines"] = _ox_snap_lines(_ox_ae["lines"])
+        else:
+            try:
+                if "exposure_ms" in form:
+                    _ox_ae["lines"] = int(round(float(form["exposure_ms"]) / 1000.0 / _OX_LINE_S))
+                    _ox_ae["manual"] = True
+                if "again" in form:
+                    _ox_ae["again"] = float(form["again"])
+                    _ox_ae["manual"] = True
+                if "dgain" in form:
+                    _ox_ae["dgain"] = float(form["dgain"])
+                    _ox_ae["manual"] = True
+            except ValueError:
+                pass
+        _ox_apply_locked()
+        light = _ox_ae["light"]
+    try:
+        global _ae_light, _ae_manual
+        _ae_light = light
+        _ae_manual = {"lines": _ox_ae["lines"], "again": _ox_ae["again"], "dgain": _ox_ae["dgain"]} if _ox_ae["manual"] else None
+        _ae_light_save()
+    except OSError:
+        pass
+
+
+def _ox_hdr(on: bool) -> None:
+    with _ox_ae_lock:
+        _ox_ae["hdr"] = bool(on)
+    try:
+        open("/tmp/ox-hdr", "w").write("1\n" if on else "0\n")
+    except OSError as exc:
+        print("ox hdr %s" % exc, flush=True)
+    _ox_ae_publish()
+
+
+def _ox_ymean(name: str) -> float | None:
+    try:
+        return float(open("/tmp/ox-y-%s" % name).read())
+    except (OSError, ValueError):
+        return None
+
+
+def _ox_ae_loop() -> None:
+    outside = 0
+    while True:
+        time.sleep(0.4)
+        _ox_hold_sync()
+        y0, y1 = _ox_ymean("cam0"), _ox_ymean("cam1")
+        samples = [y for y in (y0, y1) if y is not None]
+        if not samples:
+            _ox_ae_publish()
+            continue
+        # A torn frame reads about half of the other eye. One of those
+        # was pulling the average under the floor and the loop then
+        # doubled the exposure, which is the flicker.
+        if len(samples) == 2 and min(samples) < max(samples) * 0.75:
+            y = max(samples)
+        else:
+            y = sum(samples) / len(samples)
+        with _ox_ae_lock:
+            if _ox_ae["manual"]:
+                outside = 0
+            else:
+                step = _ox_flicker_step()
+                before = (_ox_ae["lines"], round(_ox_ae["again"], 3), round(_ox_ae["dgain"], 3))
+                if 80 <= y <= 150:
+                    outside = 0
+                else:
+                    outside += 1
+                # Four reads is about 1.6 s. A single dark frame must not move.
+                if outside >= 4:
+                    outside = 0
+                    if y > 150:
+                        if _ox_ae["dgain"] > 1.05:
+                            _ox_ae["dgain"] = max(1.0, _ox_ae["dgain"] - 0.25)
+                        elif _ox_ae["again"] > 1.05:
+                            _ox_ae["again"] = max(1.0, _ox_ae["again"] - 0.25)
+                        elif _ox_ae["lines"] > step:
+                            _ox_ae["lines"] = max(step, _ox_ae["lines"] - step)
+                    elif y < 80:
+                        # Gain moves by a quarter. A flicker step doubles the light.
+                        if _ox_ae["again"] < _OX_AGAIN_MAX:
+                            _ox_ae["again"] = min(_OX_AGAIN_MAX, _ox_ae["again"] + 0.25)
+                        elif _ox_ae["dgain"] < _OX_DGAIN_MAX:
+                            _ox_ae["dgain"] = min(_OX_DGAIN_MAX, _ox_ae["dgain"] + 0.25)
+                        elif _ox_ae["lines"] + step <= _ox_lines_max():
+                            _ox_ae["lines"] = _ox_ae["lines"] + step
+                after = (_ox_ae["lines"], round(_ox_ae["again"], 3), round(_ox_ae["dgain"], 3))
+                if after != before:
+                    _ox_apply_locked()
+        _ox_ae_publish()
+
+
 def _ae_from_body(body: bytes) -> bool:
     """POST /ae. auto=1, light=50|60, exposure_ms, again, dgain.
     gain (a total gain) and iso (total gain x 50) are still accepted from older clients."""
@@ -6066,13 +6459,15 @@ def _ae_from_body(body: bytes) -> bool:
         elif form.get("light") in ("50", "60"):
             _ae_light = form["light"]
             freq = _AE_FREQ_60 if _ae_light == "60" else _AE_FREQ_50
+            if manual:
+                manual["lines"] = _ae_flicker_snap(manual["lines"])
         elif any(k in form for k in ("exposure_ms", "again", "dgain", "gain", "iso")):
             if manual is None:
                 manual = dict(_ae_auto)
             try:
                 if "exposure_ms" in form:
                     lines = int(round(float(form["exposure_ms"]) / 1000.0 / _ae_line_s))
-                    manual["lines"] = max(3, min(_ae_lines_max(), lines))
+                    manual["lines"] = _ae_flicker_snap(lines)
                 if "again" in form:
                     manual["again"] = max(1.0, min(_AE_AGAIN_MAX, float(form["again"])))
                 if "dgain" in form:
@@ -6103,6 +6498,7 @@ def _ae_from_body(body: bytes) -> bool:
 
 
 CFG_PATH = "/userdata/camevision/viewer.json"
+AR_CAMERA = None
 CFG = {
     "fps": 30,
     "res": "1920x1200",
@@ -6222,7 +6618,9 @@ def _cfg_load() -> None:
         CFG["depth_color"] = "jet"
     if str(CFG.get("depth_acc") or "") not in ("fast", "mid", "fine"):
         CFG["depth_acc"] = "fast"
-    if str(CFG.get("depth_res") or "") not in ("1920x1200", "1280x800", "960x600"):
+    if str(CFG.get("depth_res") or "") not in (
+        "1920x1200", "1280x800", "960x600", "1296x972", "864x648", "648x486",
+    ):
         CFG["depth_res"] = "1920x1200"
     CFG["depth_warn"] = bool(CFG.get("depth_warn", True))
     shared["view"] = CFG["view"]
@@ -6233,6 +6631,8 @@ def _cfg_load() -> None:
     shared["cap_fps"] = fps
     shared["res"] = CFG["res"]
     _cfg_save()
+    if AR_CAMERA is not None:
+        return
     _hdr_sync(restart=False)
     light = "60" if _ae_light == "60" else "50"
     if CFG.get("light") in ("50", "60"):
@@ -6299,7 +6699,12 @@ def _rtsp_sync() -> None:
 
 
 def _cfg_public() -> dict:
+    if AR_CAMERA is not None:
+        sensor = {"sensor": "AR0235", "hdr_mode": "bracket-still", "record_supported": REC is not None}
+    else:
+        sensor = {}
     return {
+        **sensor,
         "fps": CFG.get("fps"),
         "res": CFG.get("res"),
         "rotate": CFG.get("rotate"),
@@ -6318,7 +6723,7 @@ def _cfg_public() -> dict:
         "wifi_ssid": CFG.get("wifi_ssid") or "",
         "ble_on": bool(CFG.get("ble_on")),
         "ble_name": CFG.get("ble_name") or "CameVision",
-        "light": CFG.get("light") or "50",
+        "light": AR_CAMERA.light if AR_CAMERA is not None else (CFG.get("light") or "50"),
     }
 
 
@@ -6388,12 +6793,50 @@ def _apply_fps(fps: int) -> None:
 
 
 def _cfg_apply(form: dict) -> None:
+    if AR_CAMERA is not None:
+        allowed = {"rotate", "swap", "lang", "res", "fps", "imu_hz", "wifi_ssid", "wifi_psk", "ble_name", "ble_on",
+                   "view", "depth_fps", "depth_color", "depth_acc", "depth_res", "depth_warn", "depth_rtsp"}
+        if shared.get("rec_on") or shared.get("rec_saving"):
+            allowed -= {"rotate", "swap", "res", "fps", "imu_hz"}
+        form = {key: value for key, value in form.items() if key in allowed}
+        if form.get("res") not in ("1920x1200", "1280x800", "960x600"):
+            form.pop("res", None)
+        if form.get("depth_res") not in ("1920x1200", "1280x800", "960x600"):
+            form.pop("depth_res", None)
+        if "fps" in form:
+            fps = int(form.get("fps") or 30)
+            if fps in (15, 24, 30, 60):
+                AR_CAMERA.set_fps(fps)
+                CFG["fps"] = fps
+                shared["cap_fps"] = fps
+                sync = shared.get("cam_sync")
+                if sync is not None:
+                    sync.set_fps(fps)
+                    if hasattr(sync, "rearm"):
+                        sync.rearm()
+            form.pop("fps", None)
     wifi = False
     imu = False
     ble = False
+    if _ox_board() and "hdr" in form:
+        CFG["hdr"] = str(form.get("hdr")) == "1"
+        _ox_hdr(CFG["hdr"])
     if "fps" in form:
         fps = int(form["fps"] or 30)
-        if fps in (15, 24, 30, 60) and int(fps) != int(shared.get("cap_fps") or 0):
+        if _ox_board() and fps in (10, 20, 30):
+            CFG["fps"] = fps
+            shared["cap_fps"] = fps
+            fps, res, scale = _ox_rate_size(fps=fps)
+            CFG["fps"] = fps
+            shared["cap_fps"] = fps
+            CFG["res"] = res
+            shared["res"] = res
+            try:
+                open("/tmp/ox-fps", "w").write("%d\n" % fps)
+                open("/tmp/ox-scale", "w").write("%d\n" % scale)
+            except OSError:
+                pass
+        elif fps in (15, 24, 30, 60) and int(fps) != int(shared.get("cap_fps") or 0):
             CFG["fps"] = fps
             shared["cap_fps"] = fps
             threading.Thread(target=_apply_fps, args=(fps,), daemon=True).start()
@@ -6406,9 +6849,20 @@ def _cfg_apply(form: dict) -> None:
                 except Exception:
                     pass
             _iq_update(fps=fps)
-    if "res" in form and form["res"] in ("1920x1200", "1280x800", "960x600"):
+    if "res" in form and form["res"] in ("1920x1200", "1280x800", "960x600", "2592x1944", "1296x972", "640x480"):
         CFG["res"] = form["res"]
         shared["res"] = form["res"]
+        if _ox_board() and form["res"] in ("2592x1944", "1296x972", "640x480"):
+            fps, res, scale = _ox_rate_size(res=form["res"])
+            CFG["fps"] = fps
+            CFG["res"] = res
+            shared["cap_fps"] = fps
+            shared["res"] = res
+            try:
+                open("/tmp/ox-fps", "w").write("%d\n" % fps)
+                open("/tmp/ox-scale", "w").write("%d\n" % scale)
+            except OSError:
+                pass
     if "rotate" in form:
         try:
             rot = int(form["rotate"])
@@ -6438,6 +6892,8 @@ def _cfg_apply(form: dict) -> None:
             depth_fps = int(form.get("depth_fps") or 20)
         except ValueError:
             depth_fps = 20
+        if _ox_board():
+            depth_fps = 10
         if depth_fps in (10, 15, 20):
             CFG["depth_fps"] = depth_fps
             shared["depth_cap"] = depth_fps
@@ -6450,7 +6906,8 @@ def _cfg_apply(form: dict) -> None:
         shared["depth_acc"] = form["depth_acc"]
         shared["depth_order"] = None
         shared["_depth_align"] = None
-    if form.get("depth_res") in ("1920x1200", "1280x800", "960x600"):
+        shared["_ox_align_until"] = 0.0
+    if form.get("depth_res") in ("1920x1200", "1280x800", "960x600", "1296x972", "864x648", "648x486"):
         CFG["depth_res"] = form["depth_res"]
         shared["depth_res"] = form["depth_res"]
     if "depth_warn" in form:
@@ -6623,8 +7080,45 @@ def handle(conn: socket.socket) -> None:
         except OSError:
             pass
         method, path, query, body = _read_http(conn)
+        if AR_CAMERA is not None:
+            if path in (b"/ar0235/settings", b"/ar0235/hdr"):
+                result = {"ok": True}
+                if method == b"POST":
+                    try:
+                        if path == b"/ar0235/settings":
+                            AR_CAMERA.update(_cfg_form(body))
+                        else:
+                            if shared.get("rec_on") or shared.get("rec_saving") or cal.get("running"):
+                                raise RuntimeError("Stop recording or calibration before capturing an HDR still")
+                            AR_CAMERA.request_hdr(int(CFG["rotate"]))
+                    except (OSError, RuntimeError, TypeError, ValueError) as exc:
+                        result.update(ok=False, err=str(exc))
+                _send(conn, b"application/json", json.dumps({**AR_CAMERA.public(), **result}).encode())
+                return
+            if path in (b"/ar0235/hdr/0.jpg", b"/ar0235/hdr/1.jpg"):
+                images = AR_CAMERA.hdr_images
+                if images:
+                    _send(conn, b"image/jpeg", images[int(path[-5:-4])])
+                else:
+                    conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                return
+            if path == b"/ae":
+                result = {"ok": True}
+                if method == b"POST":
+                    try:
+                        AR_CAMERA.update(_cfg_form(body))
+                    except (OSError, RuntimeError, TypeError, ValueError, OverflowError) as exc:
+                        result.update(ok=False, err=str(exc))
+                _send(conn, b"application/json", json.dumps({**AR_CAMERA.ae_status(), **result}).encode())
+                return
+            if path in (b"/record/start", b"/record/local/start", b"/record/sd/start", b"/record/toggle", b"/cal/start") and (
+                AR_CAMERA.hdr_state == "running" or (path == b"/cal/start" and shared.get("rec_on"))
+                or (path.startswith(b"/record/") and cal.get("running"))
+            ):
+                _send(conn, b"application/json", b'{"ok":0,"on":0,"err":"Stop the active HDR, calibration, or recording job first"}')
+                return
         if path == b"/record/feed":
-            rec = shared.get("recorder")
+            rec = _OXREC if _ox_board() else shared.get("recorder")
             if rec is not None and rec.take_feed(conn):
                 conn = None
                 return
@@ -6639,6 +7133,9 @@ def handle(conn: socket.socket) -> None:
             _send(conn, b"application/json", json.dumps(_cfg_public()).encode())
             return
         if path in (b"/record/phone/start", b"/record/phone/start-sd", b"/record/phone/stop"):
+            if AR_CAMERA is not None or _ox_board():
+                _send(conn, b"application/json", b'{"on":0,"err":"phone recording is not enabled on this sensor"}')
+                return
             rec = shared.get("recorder")
             if rec is None:
                 _send(conn, b"application/json", b'{"on":0,"err":"no recorder"}')
@@ -6652,13 +7149,27 @@ def handle(conn: socket.socket) -> None:
             _send(conn, b"application/json", json.dumps(result).encode())
             return
         if path in (b"/record", b"/record/stat"):
-            rec = shared.get("recorder")
+            rec = _OXREC if _ox_board() else shared.get("recorder")
             body = rec.status() if rec is not None else {"on": 0, "err": "no recorder"}
             _send(conn, b"application/json", json.dumps(body).encode())
             return
         if path in (b"/record/toggle", b"/record/start", b"/record/stop",
                     b"/record/local/start", b"/record/local/stop",
                     b"/record/sd/start"):
+            if _ox_board():
+                if path == b"/record/sd/start":
+                    if os.path.ismount("/mnt/sdcard"):
+                        result = {"on": 0, "err": "microSD record is not on this sensor", "storage": "sd", "session_id": ""}
+                    else:
+                        result = {"on": 0, "err": "microSD is not mounted", "storage": "sd", "session_id": ""}
+                elif path in (b"/record/start", b"/record/local/start") or (
+                    path == b"/record/toggle" and not _OXREC.active
+                ):
+                    result = _OXREC.start()
+                else:
+                    result = _OXREC.stop()
+                _send(conn, b"application/json", json.dumps(result).encode())
+                return
             rec = shared.get("recorder")
             if rec is None:
                 _send(conn, b"application/json", b'{"on":0,"err":"no recorder"}')
@@ -6721,6 +7232,14 @@ def handle(conn: socket.socket) -> None:
             _send(conn, b"application/json", body)
             return
         if path == b"/ae":
+            if _ox_board():
+                if method == b"POST":
+                    _ox_ae_from_body(body)
+                _ox_ae_publish()
+                with lock:
+                    raw = latest.get("ae") or b'{"left":{},"right":{},"manual":0}'
+                _send(conn, b"application/json", raw)
+                return
             restart = _ae_from_body(body) if method == b"POST" else False
             with lock:
                 raw = latest.get("ae") or b'{"left":{},"right":{},"manual":0}'
@@ -6943,8 +7462,1019 @@ def serve() -> None:
         time.sleep(0.2)
 
 
+def _ox_board() -> bool:
+    """This camera is the OX05B1S pair, not the SC233HGS kit."""
+    for node in ("3-0036", "6-0036"):
+        try:
+            name = open("/sys/bus/i2c/devices/%s/name" % node, encoding="ascii").read().lower()
+        except OSError:
+            continue
+        if "ox05" in name:
+            return True
+    return False
+
+
+def _ox_page() -> None:
+    """Sensor line, size, and rate match the OX05B1S ISP picture."""
+    global PAGE
+    PAGE = PAGE.replace("SC233HGS", "OX05B1S")
+    PAGE = PAGE.replace("1920&times;1200", "2592&times;1944")
+    PAGE = PAGE.replace("1920×1200", "2592×1944")
+    PAGE = PAGE.replace("1920x1200", "2592x1944")
+    PAGE = PAGE.replace(
+        '<select id="res"><option selected>2592x1944</option><option>1280x800</option><option>960x600</option></select>',
+        '<select id="res"><option selected>2592x1944</option><option>1296x972</option><option>640x480</option></select>',
+    )
+    PAGE = PAGE.replace(
+        '<select id="fps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select>',
+        '<select id="fps"><option selected>10</option><option>20</option></select>',
+    )
+    PAGE = PAGE.replace(
+        "function fpsLimits(){\n var fast=parseInt(fps.value,10)>=60;\n ex.max=fast?\"16\":\"33\";",
+        "function fpsLimits(){\n var f=parseInt(fps.value,10)||10;\n ex.max=String(f>=30?28:(f>=20?40:80));",
+    )
+    PAGE = PAGE.replace(
+        'qfps:"Frames per second for the live view and the next recording. 60 is the highest."',
+        'qfps:"Live rate for both eyes. 10 is 2592x1944. 20 is 1296x972. 30 was measured short of 30 and is not offered."',
+    )
+    PAGE = PAGE.replace(
+        'qfps:"实时画面和下一次录像的每秒帧数。最高是 60。"',
+        'qfps:"两路实时画面的帧率。10 是 2592x1944，20 是 1296x972。30 测下来到不了 30，所以不提供。"',
+    )
+    PAGE = PAGE.replace(
+        'qdfps:"How many depth pictures per second. The choices are 10, 15, and 20."',
+        'qdfps:"Depth pictures per second. This sensor holds 10."',
+    )
+    PAGE = PAGE.replace(
+        'qdfps:"深度画面每秒更新次数。可选 10、15、20。"',
+        'qdfps:"深度画面每秒更新次数。这个传感器稳定在 10。"',
+    )
+    PAGE = PAGE.replace(
+        'qsize:"Pixel size of the live picture and the recording. 2592×1944 is the full frame from the sensor."',
+        'qsize:"2592×1944 runs at 10 fps. 1296×972 and 640×480 run at 20."',
+    )
+    PAGE = PAGE.replace(
+        'qsize:"实时画面和录像的像素尺寸。2592×1944 是传感器的整幅画面。"',
+        'qsize:"2592×1944 对应 10 帧。1296×972 和 640×480 对应 20 帧。"',
+    )
+    PAGE = PAGE.replace('||"30"', '||"10"')
+    PAGE = PAGE.replace(
+        "if(c.fps) fps.value=String(c.fps);",
+        "if(c.fps && [].some.call(fps.options,function(o){return o.value===String(c.fps);})) fps.value=String(c.fps);",
+    )
+    PAGE = PAGE.replace(
+        "if(c.res) res.value=c.res;",
+        "if(c.res && [].some.call(res.options,function(o){return o.value===c.res;})) res.value=c.res;",
+    )
+    PAGE = PAGE.replace(
+        '<select id="dres"><option selected>2592x1944</option><option>1280x800</option><option>960x600</option></select>',
+        '<select id="dres"><option selected>1296x972</option><option>864x648</option><option>648x486</option></select>',
+    )
+    PAGE = PAGE.replace(
+        "if(c.depth_res) dres.value=c.depth_res;",
+        "if(c.depth_res && [].some.call(dres.options,function(o){return o.value===c.depth_res;})) dres.value=c.depth_res;",
+    )
+    PAGE = PAGE.replace(
+        '<select id="dfps"><option>10</option><option>15</option><option selected>20</option></select>',
+        '<select id="dfps"><option selected>10</option></select>',
+    )
+    PAGE = PAGE.replace(
+        "paintClock(d&&d.t_iso);",
+        "paintClock(d&&d.t_iso);"
+        "if(!recPhase&&!sdPhase&&!sdHold&&s&&rec.className.indexOf('on')<0){"
+        "var m=((+s.c0||0)+(+s.c1||0))/((s.c0&&s.c1)?2:1);"
+        "if(m>0) recmsg.textContent=((s.w&&s.h)?(s.w+'x'+s.h):(res.value||'2592x1944'))+' at '+m.toFixed(1)+' fps';}",
+    )
+
+
+def _ox_engine_running() -> bool:
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            cmd = open("/proc/%s/cmdline" % pid, "rb").read().replace(b"\x00", b" ")
+        except OSError:
+            continue
+        if b"ox_isp" in cmd or b"isp_live" in cmd:
+            return True
+    return False
+
+
+def _ox_watch() -> None:
+    """Bring the ISP back when a rate change asks it to reopen at a new size."""
+    while True:
+        time.sleep(0.4)
+        if not _ox_engine_running():
+            time.sleep(0.3)
+            if not _ox_engine_running():
+                _ox_engine()
+
+
+def _ox_load_driver() -> None:
+    """The sensor driver is a module. After a reboot the nodes exist and open fails until it is loaded."""
+    if os.path.islink("/sys/bus/i2c/devices/3-0036/driver"):
+        return
+    ko = "/userdata/ox05b1s.ko"
+    if not os.path.isfile(ko):
+        print("OX sensor module missing", flush=True)
+        return
+    rc = subprocess.call(
+        ["insmod", ko],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.STDOUT,
+    )
+    print("OX sensor module %s" % ("loaded" if rc == 0 else "insmod %s" % rc), flush=True)
+
+
+def _ox_engine() -> None:
+    """Start the ISP reader if this page did not already inherit one."""
+    if _ox_engine_running():
+        print("OX ISP engine already running", flush=True)
+        return
+    binary = "/userdata/ox_isp"
+    if not os.path.isfile(binary):
+        binary = "/tmp/isp_live"
+    if not os.path.isfile(binary):
+        print("OX ISP engine missing", flush=True)
+        return
+    log = open("/tmp/ox_isp.log", "ab", buffering=0)
+    subprocess.Popen(
+        [binary],
+        stdout=log,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+_OX_GRAY_W, _OX_GRAY_H = 648, 486
+
+
+def _ox_depth_grid():
+    """Match grid for the 4:3 OX pair. Fine looks harder and runs slower."""
+    acc = str(shared.get("depth_acc") or "fast")
+    if acc == "fine":
+        return 432, 324, 64, 5, "fine"
+    if acc == "mid":
+        return 324, 243, 48, 5, "mid"
+    return 216, 162, 32, 5, "fast"
+
+
+def _ox_load_gray(name: str):
+    try:
+        data = open("/tmp/ox-gray-%s" % name, "rb").read()
+    except OSError:
+        return None
+    if len(data) != _OX_GRAY_W * _OX_GRAY_H:
+        return None
+    return data
+
+
+def _ox_depth_match(left_gray: bytes, right_gray: bytes) -> bytearray:
+    """One depth map from the left eye (CAM1) and the right eye (CAM0)."""
+    import cv2
+    import numpy as np
+
+    mw, mh, nd, bs, kind = _ox_depth_grid()
+    left = np.frombuffer(left_gray, dtype=np.uint8).reshape(_OX_GRAY_H, _OX_GRAY_W)
+    right = np.frombuffer(right_gray, dtype=np.uint8).reshape(_OX_GRAY_H, _OX_GRAY_W)
+    left = cv2.resize(left, (mw, mh), interpolation=cv2.INTER_AREA)
+    right = cv2.resize(right, (mw, mh), interpolation=cv2.INTER_AREA)
+    clahe = shared.get("_clahe")
+    if clahe is None:
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        shared["_clahe"] = clahe
+    left = clahe.apply(np.ascontiguousarray(left))
+    right = clahe.apply(np.ascontiguousarray(right))
+    now = time.monotonic()
+    if now < float(shared.get("_ox_align_until") or 0):
+        shift = shared.get("_depth_align")
+        if shift and shift[0] == left.shape:
+            import cv2
+            right = cv2.remap(right, shift[2], shift[3], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    else:
+        aligned = _depth_align(left, right)
+        shared["_ox_align_until"] = now + 4.0
+        right = aligned
+    matcher = _depth_matcher(nd, bs)
+    order = shared.get("depth_order")
+    if order not in (0, 1):
+        forward = _depth_compute(matcher, left, right, nd)
+        backward = _depth_compute(matcher, right, left, nd)
+        left_score = _depth_score(forward, nd)
+        right_score = _depth_score(backward, nd)
+        order = 1 if right_score > left_score else 0
+        shared["depth_order"] = order
+        raw = backward if order else forward
+    elif order:
+        raw = _depth_compute(matcher, right, left, nd)
+    else:
+        raw = _depth_compute(matcher, left, right, nd)
+    disp = np.clip(raw >> 4, 0, nd - 1).astype(np.uint8)
+    disp[raw < 16] = 0
+    disp = cv2.medianBlur(disp, 3)
+    valid = disp >= 1
+    if 0.12 < float(valid.mean()) < 0.9:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        closed = cv2.morphologyEx(valid.astype(np.uint8), cv2.MORPH_CLOSE, kernel)
+        holes = (closed > 0) & (~valid)
+        if int(holes.sum()) > 8:
+            painted = cv2.inpaint(disp, (holes.astype(np.uint8) * 255), 3, cv2.INPAINT_TELEA)
+            disp = disp.copy()
+            disp[holes] = painted[holes]
+    shared["disp_wh"] = (mw, mh)
+    shared["hit"] = int(np.count_nonzero(disp))
+    shared["bm_kind"] = kind
+    return bytearray(np.ascontiguousarray(disp).tobytes())
+
+
+def _ox_depth_jpeg(nv12, w: int, h: int) -> bytes:
+    enc = _rtsp_encoder(int(w), int(h))
+    if isinstance(enc, (TurboEnc, MppEnc)):
+        jpg = enc.encode(nv12)
+        if jpg and jpg[:2] == b"\xff\xd8" and jpg.rfind(b"\xff\xd9") >= 0:
+            return jpg
+    import cv2
+    import numpy as np
+
+    y = np.frombuffer(nv12, dtype=np.uint8, count=w * h).reshape(h, w)
+    uv = np.frombuffer(nv12, dtype=np.uint8, count=w * h // 2, offset=w * h).reshape(h // 2, w // 2, 2)
+    picture = cv2.cvtColor(cv2.merge((
+        y,
+        cv2.resize(uv[:, :, 0], (w, h), interpolation=cv2.INTER_LINEAR),
+        cv2.resize(uv[:, :, 1], (w, h), interpolation=cv2.INTER_LINEAR),
+    )), cv2.COLOR_YUV2BGR)
+    ok, buf = cv2.imencode(".jpg", picture, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+    return bytes(buf) if ok else b""
+
+
+def _ox_set_stat() -> None:
+    def _hz(name):
+        try:
+            return float(open("/tmp/ox-hz-%s" % name).read())
+        except (OSError, ValueError):
+            return 0.0
+
+    c0, c1 = _hz("cam0"), _hz("cam1")
+    try:
+        ow, oh = open("/tmp/ox-wh").read().strip().split("x")
+        ow, oh = int(ow), int(oh)
+    except (OSError, ValueError):
+        ow, oh = 2592, 1944
+    fields = {
+        "color_fps": (c0 + c1) / 2.0,
+        "c0": c0,
+        "c1": c1,
+        "w": ow,
+        "h": oh,
+        "trig": 1,
+        "rec_on": 1 if shared.get("rec_on") else 0,
+        "rec_storage": str(shared.get("rec_storage") or ""),
+        "rec_saving": 1 if shared.get("rec_saving") else 0,
+        "rec_saving_kind": str(shared.get("rec_saving_kind") or ""),
+        "sd_on": 1 if os.path.ismount("/mnt/sdcard") else 0,
+    }
+    if shared.get("view") == "depth":
+        dw, dh = shared.get("depth_frame") or _depth_size()
+        rate = float(shared.get("depth_fps") or 0.0)
+        fields.update({
+            "depth_fps": rate,
+            "heat_fps": rate,
+            "dw": int(dw),
+            "dh": int(dh),
+            "kind": str(shared.get("bm_kind") or ""),
+        })
+    set_stat(**fields)
+
+
+def _ox_coarse_loop() -> None:
+    """Full right-eye picture for the NPU depth model, not a corner of it."""
+    import numpy as np
+
+    try:
+        import cv2
+    except Exception as exc:
+        print("ox coarse", type(exc).__name__, exc, flush=True)
+        return
+    last = None
+    while True:
+        try:
+            data = open("/tmp/ox-gray-cam0", "rb").read()
+        except OSError:
+            time.sleep(0.05)
+            continue
+        if len(data) != _OX_GRAY_W * _OX_GRAY_H or data == last:
+            time.sleep(0.03)
+            continue
+        last = data
+        img = np.frombuffer(data, dtype=np.uint8).reshape(_OX_GRAY_H, _OX_GRAY_W)
+        mask = img > 18
+        ys, xs = np.where(mask)
+        if ys.size > 400:
+            y0, y1 = int(ys.min()), int(ys.max()) + 1
+            x0, x1 = int(xs.min()), int(xs.max()) + 1
+            if y1 - y0 > 40 and x1 - x0 > 40:
+                img = img[y0:y1, x0:x1]
+        small = cv2.resize(img, (160, 100), interpolation=cv2.INTER_AREA)
+        shared["cam0_coarse"] = np.ascontiguousarray(small)
+
+
+def _ox_depth_loop() -> None:
+    """Stereo depth from both OX eyes. The map is slower than the color view."""
+    try:
+        os.nice(8)
+    except Exception:
+        pass
+    try:
+        import cv2
+        cv2.setNumThreads(2)
+    except Exception as exc:
+        print("ox depth import", type(exc).__name__, exc, flush=True)
+        return
+    seen = (None, None)
+    n = 0
+    t0 = time.monotonic()
+    while True:
+        if shared.get("view") != "depth":
+            time.sleep(0.1)
+            continue
+        started = time.monotonic()
+        try:
+            right = _ox_load_gray("cam0")
+            left = _ox_load_gray("cam1")
+            if not left or not right or (left == seen[0] and right == seen[1]):
+                time.sleep(0.03)
+                continue
+            seen = (left, right)
+            disp = _ox_depth_match(left, right)
+            raw = render_xyz(disp)
+            dw, dh = shared.get("depth_frame") or _depth_size()
+            frame, ew, eh = _turned_depth(raw, int(dw), int(dh))
+            jpg = _ox_depth_jpeg(frame, int(ew), int(eh))
+            if jpg:
+                _show_jpg("xyz", jpg)
+        except Exception as exc:
+            if shared.get("_bm_err") != type(exc).__name__:
+                shared["_bm_err"] = type(exc).__name__
+                print("ox depth", type(exc).__name__, exc, flush=True)
+            time.sleep(0.2)
+            continue
+        n += 1
+        now = time.monotonic()
+        if now - t0 >= 1.0:
+            shared["depth_fps"] = n / (now - t0)
+            shared["heat_fps"] = shared["depth_fps"]
+            n = 0
+            t0 = now
+            _ox_set_stat()
+        cap = int(shared.get("depth_cap") or 10)
+        leftover = (1.0 / float(max(1, min(20, cap)))) - (time.monotonic() - started)
+        if leftover > 0:
+            time.sleep(leftover)
+
+
+def _ox_feed() -> None:
+    """Publish the ISP JPEGs on the demo streams. Right is CAM0, left is CAM1."""
+    eyes = (("ov0", "/tmp/eye0.jpg"), ("ov1", "/tmp/eye1.jpg"))
+    told = 0
+    while True:
+        changed = False
+        try:
+            for key, path in eyes:
+                try:
+                    jpg = open(path, "rb").read()
+                except OSError:
+                    continue
+                end = jpg.rfind(b"\xff\xd9")
+                if len(jpg) < 100 or not jpg.startswith(b"\xff\xd8") or end < 0:
+                    continue
+                jpg = jpg[: end + 2]
+                with lock:
+                    if jpg == latest.get(key):
+                        continue
+                    latest[key] = jpg
+                    shared["live_seq_" + key] = int(shared.get("live_seq_" + key) or 0) + 1
+                    shared["live_t_" + key] = time.monotonic()
+                changed = True
+            if changed:
+                _live_wake.set()
+                _ox_set_stat()
+                if told < 4:
+                    told += 1
+                    print("ox frame", told, flush=True)
+        except Exception as exc:
+            print("ox feed", exc, flush=True)
+        time.sleep(0.05)
+
+
+def _ox_rate_size(fps: int = 0, res: str = "") -> tuple:
+    """Rates the ISP held on two one-second reads. 30 did not, so it is not offered."""
+    if res == "640x480":
+        return 20, "640x480", 4
+    if res == "2592x1944" or int(fps) == 10:
+        return 10, "2592x1944", 1
+    return 20, "1296x972", 2
+
+
+def _ox_chip_serial() -> str:
+    for path in ("/proc/device-tree/serial-number", "/sys/firmware/devicetree/base/serial-number"):
+        try:
+            text = open(path, "rb").read().strip(b"\x00").decode("ascii", "replace").strip()
+        except OSError:
+            continue
+        if text:
+            return text
+    return "ego"
+
+
+class _OxRec:
+    """PC recording from the JPEGs the OX ISP already writes. Does not open the ISP nodes."""
+
+    def __init__(self) -> None:
+        self.active = False
+        self.err = ""
+        self.session_id = ""
+        self.n_left = 0
+        self.n_right = 0
+        self.storage = "host"
+        self._feed = None
+        self._wait = False
+        self._lock = threading.Lock()
+        self._send_lock = threading.Lock()
+        self._th = None
+
+    def status(self) -> dict:
+        return {
+            "on": 1 if self.active else 0,
+            "err": self.err,
+            "session_id": self.session_id,
+            "n_left": self.n_left,
+            "n_right": self.n_right,
+            "storage": self.storage,
+            "bytes": 0,
+            "saving": 1 if shared.get("rec_saving") else 0,
+        }
+
+    def take_feed(self, conn) -> bool:
+        with self._lock:
+            if not self._wait or self._feed is not None:
+                return False
+            self._feed = conn
+            self._wait = False
+        return True
+
+    def start(self) -> dict:
+        if self.active:
+            return self.status()
+        self.err = ""
+        self.n_left = 0
+        self.n_right = 0
+        self.session_id = _ox_chip_serial() + "_" + str(int(time.time()))
+        self.storage = "host"
+        with self._lock:
+            self._feed = None
+            self._wait = True
+        self.active = True
+        shared["rec_on"] = True
+        shared["rec_storage"] = "host"
+        shared["rec_saving"] = False
+        self._th = threading.Thread(target=self._run, daemon=True)
+        self._th.start()
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            with self._lock:
+                got = self._feed is not None
+            if got or self.err:
+                break
+            time.sleep(0.05)
+        if self._feed is None and not self.err:
+            self.err = "computer recorder did not connect"
+            self.active = False
+            shared["rec_on"] = False
+            shared["rec_storage"] = ""
+            with self._lock:
+                self._wait = False
+        return self.status()
+
+    def stop(self) -> dict:
+        self.active = False
+        shared["rec_on"] = False
+        shared["rec_storage"] = ""
+        th = self._th
+        if th is not None and th is not threading.current_thread():
+            th.join(timeout=4.0)
+        if self.n_left and self.n_right:
+            shared["rec_saving"] = True
+
+            def _clear() -> None:
+                time.sleep(3.0)
+                shared["rec_saving"] = False
+
+            threading.Thread(target=_clear, daemon=True).start()
+        return self.status()
+
+    def _send(self, sock, kind: int, payload: bytes) -> None:
+        packet = b"EGOR" + struct.pack(">BBHI", 1, kind, 0, len(payload)) + payload
+        with self._send_lock:
+            sock.sendall(packet)
+
+    def _imu_run(self, sock) -> None:
+        seq = 0
+        while self.active:
+            try:
+                seq = self._imu(sock, seq)
+            except Exception:
+                return
+            time.sleep(0.02)
+
+    def _imu(self, sock, seq: int) -> int:
+        req = ("GET /pull?imu=both&seq=%d HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n" % seq).encode()
+        try:
+            s = socket.create_connection(("127.0.0.1", 8083), 0.3)
+            s.sendall(req)
+            data = b""
+            while True:
+                chunk = s.recv(65536)
+                if not chunk:
+                    break
+                data += chunk
+                if len(data) > 2_000_000:
+                    break
+            s.close()
+        except OSError:
+            return seq
+        body = data.split(b"\r\n\r\n", 1)[-1]
+        try:
+            parsed = json.loads(body)
+        except (ValueError, UnicodeError):
+            return seq
+        seq = int(parsed.get("seq") or seq)
+        left = parsed.get("imu0") or []
+        right = parsed.get("imu1") or []
+        lines_l = []
+        lines_r = []
+        for i in range(min(len(left), len(right))):
+            a, b = left[i], right[i]
+            if int(a.get("timestamp_or_counter") or 0) != int(b.get("timestamp_or_counter") or 0):
+                continue
+            lines_l.append(json.dumps(a, separators=(",", ":")))
+            lines_r.append(json.dumps(b, separators=(",", ":")))
+        if lines_l:
+            self._send(sock, 7, ("\n".join(lines_l) + "\n").encode())
+            self._send(sock, 8, ("\n".join(lines_r) + "\n").encode())
+        return seq
+
+    def _jpeg(self, path: str):
+        try:
+            st = os.stat(path)
+            jpg = open(path, "rb").read()
+        except OSError:
+            return None
+        end = jpg.rfind(b"\xff\xd9")
+        if len(jpg) < 100 or not jpg.startswith(b"\xff\xd8") or end < 10:
+            return None
+        return jpg[: end + 2], (st.st_mtime_ns, st.st_size)
+
+    def _run(self) -> None:
+        deadline = time.monotonic() + 8.0
+        sock = None
+        while self.active and time.monotonic() < deadline:
+            with self._lock:
+                sock = self._feed
+            if sock is not None:
+                break
+            time.sleep(0.02)
+        if sock is None:
+            return
+        try:
+            wh = open("/tmp/ox-wh", encoding="utf-8").read().strip().split("x")
+            width, height = int(wh[0]), int(wh[1])
+        except (OSError, ValueError, IndexError):
+            width, height = 1296, 972
+        try:
+            fps = int(CFG.get("fps") or 20)
+        except (TypeError, ValueError):
+            fps = 20
+        try:
+            turn = int(CFG.get("rotate") or 0)
+        except (TypeError, ValueError):
+            turn = 0
+        manifest = {
+            "session_id": self.session_id,
+            "product": "CameVision Ego",
+            "video": {
+                "codec": "mjpeg",
+                "width": width,
+                "height": height,
+                "fps_target": fps,
+            "rotate_deg": turn,
+            "turn_baked": 0,
+            },
+            "storage": "host",
+        }
+        try:
+            self._send(sock, 11, self.session_id.encode())
+            self._send(sock, 1, json.dumps(manifest).encode())
+            self._send(sock, 2, b"{}")
+            seen = {"left": None, "right": None}
+            imu = threading.Thread(target=self._imu_run, args=(sock,), daemon=True)
+            imu.start()
+            while self.active:
+                sent = False
+                for path, kind, ts_kind, side, attr in (
+                    ("/tmp/eye0.jpg", 3, 5, "left", "n_left"),
+                    ("/tmp/eye1.jpg", 4, 6, "right", "n_right"),
+                ):
+                    got = self._jpeg(path)
+                    if got is None or got[1] == seen[side]:
+                        continue
+                    jpg, mark = got
+                    t_ns = time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+                    n = getattr(self, attr)
+                    line = json.dumps({
+                        "frame_index": n,
+                        "frame_id": n,
+                        "timestamp_or_counter": t_ns,
+                        "pts": 0,
+                        "trigger_index": n,
+                        "exposure_us": int(float(_ox_ae.get("lines") or 0) * 7.0),
+                        "again": float(_ox_ae.get("again") or 1.0),
+                        "dgain": float(_ox_ae.get("dgain") or 1.0),
+                        "awb_r_gain": 1.0,
+                        "awb_b_gain": 1.0,
+                        "flags": 0,
+                    }) + "\n"
+                    self._send(sock, kind, jpg)
+                    self._send(sock, ts_kind, line.encode())
+                    setattr(self, attr, n + 1)
+                    seen[side] = mark
+                    sent = True
+                if not sent:
+                    time.sleep(0.002)
+            self._send(sock, 9, json.dumps({
+                "ok": 1,
+                "frames": {"left": self.n_left, "right": self.n_right},
+            }).encode())
+        except Exception as exc:
+            self.err = type(exc).__name__
+        finally:
+            self.active = False
+            shared["rec_on"] = False
+            shared["rec_storage"] = ""
+            try:
+                sock.close()
+            except Exception:
+                pass
+
+
+_OXREC = _OxRec()
+
+
+def _ox_cfg_boot() -> None:
+    """Remembered page state. The SC233 loader rejects 10 and 20 fps, so this path does not use it."""
+    try:
+        with open(CFG_PATH, encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            CFG.update(data)
+    except (OSError, ValueError):
+        pass
+    res = str(CFG.get("res") or "")
+    fps = int(CFG.get("fps") or 20)
+    if res in ("2592x1944", "1296x972", "640x480"):
+        fps, res, scale = _ox_rate_size(res=res)
+    else:
+        fps, res, scale = _ox_rate_size(fps=fps)
+    CFG["fps"] = fps
+    CFG["res"] = res
+    shared["cap_fps"] = fps
+    shared["res"] = res
+    rot = CFG.get("rotate")
+    try:
+        rot = int(rot)
+    except (TypeError, ValueError):
+        rot = 180
+    if rot == 360:
+        rot = 0
+    if rot not in (0, 90, 180, 270):
+        rot = 180
+    CFG["rotate"] = rot
+    shared["rotate"] = rot
+    CFG["swap"] = bool(CFG.get("swap"))
+    CFG["view"] = "depth" if CFG.get("view") == "depth" else "cameras"
+    shared["view"] = CFG["view"]
+    CFG["lang"] = "zh" if CFG.get("lang") == "zh" else "en"
+    CFG["hdr"] = bool(CFG.get("hdr"))
+    imu = int(CFG.get("imu_hz") or 480)
+    if imu not in (120, 240, 480):
+        imu = 480
+    CFG["imu_hz"] = imu
+    depth_fps = 10
+    CFG["depth_fps"] = depth_fps
+    shared["depth_cap"] = depth_fps
+    if str(CFG.get("depth_color") or "") not in ("jet", "gray", "heat", "white"):
+        CFG["depth_color"] = "jet"
+    if str(CFG.get("depth_acc") or "") not in ("fast", "mid", "fine"):
+        CFG["depth_acc"] = "fast"
+    if str(CFG.get("depth_res") or "") not in ("1296x972", "864x648", "648x486"):
+        CFG["depth_res"] = "1296x972"
+    shared["depth_color"] = CFG["depth_color"]
+    shared["depth_acc"] = CFG["depth_acc"]
+    shared["depth_res"] = CFG["depth_res"]
+    CFG["depth_warn"] = bool(CFG.get("depth_warn", True))
+    try:
+        open("/tmp/ox-fps", "w").write("%d\n" % fps)
+        open("/tmp/ox-scale", "w").write("%d\n" % scale)
+    except OSError:
+        pass
+    _cfg_save()
+
+
+def _ar_page() -> None:
+    global PAGE
+    PAGE = PAGE.replace("SC233HGS", "AR0235")
+    PAGE = PAGE.replace(
+        'function fpsLimits(){\n var fast=parseInt(fps.value,10)>=60;\n ex.max=fast?"16":"33";',
+        'function fpsLimits(){\n var f=parseInt(fps.value,10)||30;\n ex.max=f>=60?"16.66":(f<=15?"66.66":"33.33");',
+    )
+    PAGE = (PAGE
+        .replace('min="0.1" max="33" step="0.1" value="10"', 'min="0.007" max="33.33" step="0.007" value="5.48"')
+        .replace('min="0" max="5.754" step="0.01" value="0"', 'min="2" max="31" step="1" value="2"')
+        .replace('ag.value=lg2(e.again)', 'ag.value=e.gain_code')
+        .replace('ag.max=String(lg2(AG_MAX))', 'ag.max=String(j.gain_code_max||31)')
+        .replace('aeBoth(a,b,"again",fx)', 'aeBoth(a,b,"gain_code",String)')
+        .replace('var v=Math.min(AG_MAX,Math.pow(2,+ag.value));\n agv.textContent=fx(v);\n aePost("again="+v.toFixed(3));',
+                 'agv.textContent=ag.value;\n aePost("gain_code="+ag.value);')
+        .replace('dwarn:"Calibrate the cameras before trusting this depth."',
+                 'dwarn:"Estimated depth from the camera image. Calibrate before using distances."')
+        .replace('dwarn:"使用深度前请先标定相机。"', 'dwarn:"深度是从相机图像估算的。使用距离前请先标定。"'))
+    PAGE = PAGE.replace('qimu:"Motion samples', 'blc:"BLC", qblc:"", qimu:"Motion samples', 1)
+    PAGE = PAGE.replace('qimu:"每秒运动采样次数。', 'blc:"BLC", qblc:"", qimu:"每秒运动采样次数。', 1)
+    for key, en, zh in (
+        ("qag", "Adjusts both sensors’ analog gain codes. These are register steps, not calibrated gain multiples.",
+         "调整两个传感器的模拟增益码。数值为寄存器步进，并非经标定的增益倍数。"),
+        ("qdg", "Applies 1–4× digital gain in the ISP before the output tone curve.",
+         "在输出色调曲线之前应用 1–4 倍 ISP 数字增益。"),
+        ("qiso", "AR0235 ISO is not calibrated; the viewer does not estimate it from raw gain codes.",
+         "AR0235 未测定 ISO；界面不会根据增益码估算 ISO。"),
+        ("qlight", "In auto exposure, uses exposure steps compatible with the selected 50 or 60 Hz lighting.",
+         "自动曝光时，按选择的 50 或 60 Hz 灯光调整长曝光步进。"),
+        ("qhdr", "HDR captures one still from four exposures and pauses the live picture. Off returns to the live picture.",
+         "HDR 用四档曝光拍摄一张静态照片，并暂停实时画面。关闭后回到实时画面。"),
+        ("qblc", "Manual backlight compensation. On lifts the darker parts of the picture. Off leaves the normal tone.",
+         "手动逆光补偿。打开后提亮画面中较暗的部分。关闭后保持原来的影调。"),
+    ):
+        PAGE = re.sub(rf'{key}:"[^"]*"', f'{key}:"{en}"', PAGE, count=1)
+        first = PAGE.index(f'{key}:"{en}"') + len(key) + len(en) + 3
+        PAGE = PAGE[:first] + re.sub(rf'{key}:"[^"]*"', f'{key}:"{zh}"', PAGE[first:], count=1)
+    PAGE = PAGE.replace(
+        '<label>HDR<button type="button" class="q" data-q="qhdr">?</button> <select id="hdr"><option value="0">Off</option><option value="1">HDR</option></select></label>',
+        '<label>HDR<button type="button" class="q" data-q="qhdr">?</button> <select id="hdr"><option value="0">Off</option><option value="1">HDR</option></select></label>'
+        '<label><span data-k="blc">BLC</span><button type="button" class="q" data-q="qblc">?</button> <select id="blc"><option value="0">Off</option><option value="1">On</option></select></label>',
+        1,
+    )
+    extra = """
+<style>
+.ar-hdr-result { margin:8px; }
+.ar-hdr-result img { width:48%; height:auto; vertical-align:top; margin-right:1%; }
+.ar-hdr-result[hidden] { display:none; }
+</style>
+<div hidden class="ar-hdr-result" id="ar-hdr-result"><img id="ar-hdr-left" alt="Left HDR"><img id="ar-hdr-right" alt="Right HDR"></div>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const bl=$("blc"), hdr=$("hdr");
+ const req=(url,body)=>fetch(url,body===undefined?{cache:"no-store"}:{
+    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body
+ }).then(r=>r.json());
+ let waiting=false, hdrWasReady=false;
+ function show(data){
+    if(document.activeElement!==bl) bl.value=data.backlight?"1":"0";
+    bl.options[0].textContent=L("off");
+    bl.options[1].textContent=LANG==="zh"?"开":"On";
+    const busy=data.hdr==="running";
+    bl.disabled=hdr.disabled=busy||waiting;
+    for(const id of ["ex","ag","dg","aeauto","lightsel"]) $(id).disabled=busy;
+    if(data.hdr==="ready"&&!hdrWasReady){
+       const swap=!!window._swapEyes, t="?t="+Date.now();
+       $("ar-hdr-left").src="/ar0235/hdr/"+(swap?0:1)+".jpg"+t;
+       $("ar-hdr-right").src="/ar0235/hdr/"+(swap?1:0)+".jpg"+t;
+       $("ar-hdr-result").hidden=false;
+       hdr.value="1";
+    }
+    if(data.hdr!=="ready"&&data.hdr!=="running") $("ar-hdr-result").hidden=true;
+    hdrWasReady=data.hdr==="ready";
+ }
+ function refresh(){ if(!waiting) req("/ar0235/settings").then(show).catch(()=>{}); }
+ function post(url,body){
+    waiting=true;bl.disabled=hdr.disabled=true;
+    req(url,body).then(data=>{
+       waiting=false;show(data);
+    },()=>{waiting=false;refresh();});
+ }
+ bl.onchange=()=>post("/ar0235/settings",new URLSearchParams({backlight:bl.value}));
+ hdr.onchange=()=>{
+    if(hdr.value==="1") post("/ar0235/hdr","");
+    else $("ar-hdr-result").hidden=true;
+ };
+ refresh();setInterval(refresh,1000);
+})();
+</script>
+"""
+    PAGE = PAGE.replace("</body></html>", extra + "</body></html>", 1)
+
+
+def _ar_main(camera_type) -> int:
+    global AR_CAMERA, CAL_PAGE, LOGO, CFG_PATH, CALIB_PATH, PORT
+    import numpy as np
+
+    _ar_page()
+    CAL_PAGE, LOGO = load_cal_page(), load_logo()
+    PORT = int(os.environ.get("CAMEVISION_AR0235_PORT", "8081"))
+    CFG_PATH = "/userdata/camevision/ar0235-viewer.json"
+    CALIB_PATH = "/userdata/camevision/ar0235-calib.json"
+    shared.update(sensor="AR0235", trig_on=True, cap_fps=30)
+    shared.pop("npu_cal", None)
+    if REC is not None:
+        shared.update(record_preview_jpeg=True, record_viewer_cfg=CFG_PATH)
+    load_calib()
+    def make_ar_jpeg(w, h):
+        try:
+            return MppEnc(w, h, 55)
+        except Exception:
+            return TurboEnc(w, h, 55)
+
+    encoders = []
+    for eye in (0, 1):
+        encoders.append({(w, h): make_ar_jpeg(w, h) for w, h in ((1920, 1200), (1280, 800), (960, 600))})
+    jpg_count = [0, 0]
+    jpg_start = [time.monotonic(), time.monotonic()]
+
+    def frame(eye, timestamp, raw, dma_fd, size):
+        key = f"cam{eye}"
+        _grab_note(key, timestamp / 1e9)
+        if eye == 0 and not shared.get("rec_on") and (
+            shared.get("view") == "depth" or shared.get("depth_rtsp") or cal.get("running")
+            or float(shared.get("depth_probe") or 0) > time.monotonic()
+        ):
+            luma = np.frombuffer(raw, dtype=np.uint8, count=CAM_W * CAM_H).reshape(CAM_H, CAM_W)
+            shared["cam0_coarse"] = np.ascontiguousarray(luma[::12, ::12])
+        if cal.get("running"):
+            shared["cal_" + key] = (timestamp, raw[:CAM_W * CAM_H])
+        w, h = _live_wh()
+        src = raw
+        if (w, h) != (CAM_W, CAM_H):
+            fit = _scale_live(key, dma_fd, size, w, h)
+            src = fit if fit is not None else _preview_fit(raw, w, h)
+        turn = int(shared.get("rotate") or 0) if shared.get("rec_on") else 0
+        if turn:
+            src, w, h = _orient_nv12(src, w, h, turn)
+        if (w, h) not in encoders[eye]:
+            encoders[eye][(w, h)] = make_ar_jpeg(w, h)
+        encoder = encoders[eye][(w, h)]
+        jpg = b""
+        if not turn and (w, h) == (CAM_W, CAM_H):
+            jpg = encoder.encode_fd(dma_fd, size) if isinstance(encoder, MppEnc) and dma_fd >= 0 else b""
+        if not jpg:
+            jpg = encoder.encode(src if turn or (w, h) != (CAM_W, CAM_H) else raw)
+        jpg = _jpeg_eoi(jpg)
+        if jpg:
+            _show_jpg(f"ov{eye}", jpg)
+            jpg_count[eye] += 1
+            if REC is not None and shared.get("rec_on"):
+                values = AR_CAMERA.ae_status()["right" if eye == 0 else "left"]
+                REC.offer_jpeg(key, jpg, timestamp, {
+                    "exposure_us": round(values["ms"] * 1000),
+                    "gain_code": values["gain_code"], "dgain": values["dgain"],
+                })
+        now = time.monotonic()
+        if now - jpg_start[eye] >= 1:
+            shared[f"pv_ov{eye}"] = jpg_count[eye] / (now - jpg_start[eye])
+            jpg_start[eye], jpg_count[eye] = now, 0
+
+    def stats():
+        while True:
+            time.sleep(1)
+            c0, c1 = (float(shared.get(f"cam{eye}_fps") or 0) for eye in (0, 1))
+            pv0, pv1 = (float(shared.get(f"pv_ov{eye}") or 0) for eye in (0, 1))
+            if AR_CAMERA.hdr_state == "running":
+                c0 = c1 = pv0 = pv1 = 0.0
+            w, h = _live_wh()
+            dw, dh = _depth_size()
+            show_depth = shared.get("view") == "depth" and not shared.get("rec_on") and AR_CAMERA.hdr_state != "running"
+            with lock:
+                latest["stat"] = json.dumps(dict(
+                    color_fps=(c0+c1)/2, c0=c0, c1=c1, w=w, h=h, pv0=pv0, pv1=pv1,
+                    dw=dw, dh=dh, sensor="AR0235", trig=1 if shared.get("trig_on") else 0,
+                    depth_fps=float(shared.get("depth_fps") or 0) if show_depth else 0,
+                    heat_fps=float(shared.get("heat_fps") or 0) if show_depth else 0,
+                    kind=shared.get("bm_kind") or "", bm_err=shared.get("_depth_err") or "",
+                    rec_on=int(bool(shared.get("rec_on"))),
+                    rec_storage=getattr(REC, "_storage", "") if REC else "",
+                    rec_saving=int(bool(shared.get("rec_saving"))),
+                    rec_saving_kind=shared.get("rec_saving_kind") or "",
+                    rec_saved_kind=shared.get("rec_saved_kind") or "",
+                    rec_path=shared.get("rec_saved_path") or "",
+                    sd_on=int(os.path.ismount("/mnt/sdcard")),
+                ), separators=(",", ":")).encode()
+
+    def quit_ar(signum, _):
+        raise SystemExit(128 + signum)
+
+    AR_CAMERA = camera_type(frame)
+    shared["record_picture"] = lambda: {
+        **AR_CAMERA.ae_status()["right"],
+        "light": AR_CAMERA.light, "exposure_ms": AR_CAMERA.ae_status()["right"]["ms"],
+    }
+    _cfg_load()
+    fps = int(CFG.get("fps") or 30)
+    if fps not in (15, 24, 30, 60):
+        fps = 30
+    CFG.update(fps=fps, hdr=False)
+    if CFG["depth_res"] not in ("1920x1200", "1280x800", "960x600"):
+        CFG["depth_res"] = shared["depth_res"] = "1920x1200"
+    shared["cap_fps"] = fps
+    AR_CAMERA.set_fps(fps)
+    _cfg_save()
+    signal.signal(signal.SIGINT, quit_ar)
+    signal.signal(signal.SIGTERM, quit_ar)
+    AR_CAMERA.start()
+    time.sleep(0.4)
+    try:
+        from ar0235_trigger import Trigger
+        trigger = Trigger()
+        trigger.set_fps(float(shared.get("cap_fps") or 30))
+        trigger.arm()
+        shared["cam_sync"] = trigger
+        print("AR0235 trigger armed fps=%.2f" % trigger.fps, flush=True)
+    except Exception as exc:
+        shared["trig_on"] = False
+        shared.pop("cam_sync", None)
+        print("AR0235 trigger", type(exc).__name__, exc, flush=True)
+    threading.Thread(target=npu_depth_loop, daemon=True).start()
+    threading.Thread(target=cal_loop, daemon=True).start()
+    threading.Thread(target=stats, daemon=True).start()
+    _rtsp_sync()
+    print("AR0235 stereo: hardware ISP readback", flush=True)
+    try:
+        serve()
+    finally:
+        sync = shared.get("cam_sync")
+        if sync is not None and hasattr(sync, "close"):
+            sync.close()
+        AR_CAMERA.close()
+    return 0
+
+
 def main() -> int:
     global CAL_PAGE, LOGO, BW, BH, ND, TH, SCALE, LUT_Y, LUT_U, LUT_V
+    try:
+        with open("/proc/device-tree/model", "rb") as model:
+            expects_ar0235 = b"ar0235" in model.read().lower()
+    except OSError:
+        expects_ar0235 = False
+    try:
+        from ar0235_viewer import Cameras, detected
+    except ImportError as exc:
+        if expects_ar0235:
+            raise SystemExit(f"AR0235 viewer files are missing: {exc}") from exc
+    else:
+        if detected():
+            return _ar_main(Cameras)
+        if expects_ar0235:
+            raise SystemExit("AR0235 image requires two bound AR0235 sensors")
+    if _ox_board():
+        _ox_page()
+        CAL_PAGE = load_cal_page()
+        LOGO = load_logo()
+        _ox_cfg_boot()
+        _ox_ae["hdr"] = bool(CFG.get("hdr"))
+        try:
+            open("/tmp/ox-hdr", "w").write("1\n" if _ox_ae["hdr"] else "0\n")
+        except OSError:
+            pass
+        try:
+            _ox_ae["light"] = "60" if open("/userdata/ego-light.conf", encoding="utf-8").read().find("light=60") >= 0 else "50"
+        except OSError:
+            pass
+        with _ox_ae_lock:
+            _ox_apply_locked()
+        _ox_ae_publish()
+        threading.Thread(target=_ox_ae_loop, daemon=True).start()
+        if str(shared.get("depth_res")) not in ("1296x972", "864x648", "648x486"):
+            CFG["depth_res"] = "1296x972"
+            shared["depth_res"] = "1296x972"
+        if int(shared.get("depth_cap") or 0) not in (10, 15, 20):
+            shared["depth_cap"] = 10
+        threading.Thread(target=_ox_coarse_loop, daemon=True).start()
+        threading.Thread(target=npu_depth_loop, daemon=True).start()
+        threading.Thread(target=_ox_watch, daemon=True).start()
+        _ox_load_driver()
+        _ox_engine()
+        threading.Thread(target=_ox_feed, daemon=True).start()
+        print("OX05B1S ISP demo", flush=True)
+        serve()
+        return 0
     _np_ok()
     _cv_ok()
     CAL_PAGE = load_cal_page()

@@ -1,9 +1,9 @@
-# CameVision EGO 1.3.3
+# CameVision EGO 1.3.4
 
 CameVision EGO (CV-EGO01-OS) is a Camemake ODM stereo camera for egocentric and robotic capture. One board carries two global-shutter modules, one IMU next to each module, a Rockchip RV1126B with dual ISP and NPU, Wi-Fi, Bluetooth, microSD and USB.
 
 Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) ([`docs/`](docs/)).  
-Offline package (images, Windows host tools, Python, compiler): [V1.3.3 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.3).  
+Offline package (images, Windows host tools, Python, compiler): [V1.3.4 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.4).  
 Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414).
 
 ## System
@@ -11,12 +11,11 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | | |
 | --- | --- |
 | SoC | Rockchip RV1126B · dual ISP · NPU · Mali GPU · MPP |
-| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer<br>OmniVision OX05B1S ×2 · 2592×1944 · global shutter · RGB-IR |
-| Sensors (beta images) | onsemi AR0235 |
+| Sensors (released) | SmartSens SC233HGS ×2 · 1920×1200 · global shutter · colour Bayer<br>OmniVision OX05B1S ×2 · 2592×1944 · global shutter · RGB-IR<br>onsemi AR0235 ×2 · 1920×1200 · global shutter |
 | Other kit options | SC132GS · AR0234 · Kaimou GS2.3 · AMS220 (MIRA220) — same PCB and 2G4P module |
 | Interface | 4-lane MIPI CSI-2 per eye |
 | Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge |
-| Frame rates | SC233HGS: 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480 |
+| Frame rates | SC233HGS: 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480. AR0235: 30 fps at 1920×1200 |
 | IMU | ST LSM6DSV ×2 · SPI · 16-bit · up to 480 Hz · one IMU stays with each eye |
 | Time | CLOCK_MONOTONIC_ns on frames and IMU · RV-3028 RTC |
 | Storage | eMMC · microSD (recordings go to PC or card, not eMMC user data) |
@@ -24,18 +23,25 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | Depth | On-board stereo map (Jet / Gray / Heat / White) · Fast / Balanced / Fine |
 | Host page | Live view, exposure / gain / ISO, IMU rate, HDR, record, calibrate, health |
 
-Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`). On the OX05B1S image the right picture is CAM0 (`/dev/video1`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video12`, `cam_right`, IMU1, `spidev1.0`).
+Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`). On the OX05B1S image the right picture is CAM0 (`/dev/video1`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video12`, `cam_right`, IMU1, `spidev1.0`). On the AR0235 image the right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`).
 
 ## Layout
 
 | Folder | Contents |
 | --- | --- |
-| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
+| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, AR0235 viewer programs, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
 | `sdk/` | Arm GNU Toolchain build scripts and C sources for `libego_stereo`, `libego_scale`, `libego_trig`, `libego_wb`, plus the flash tool source |
 | `flash-tool/` | `CameVisionFlash` source, release notes, image catalog |
 | `drivers/` | Linux sensor drivers (GPL-2.0) |
 | `device-tree/` | Board trees for SC233HGS, AR0235 and OX05B1S |
 | `docs/` | Product, start, flash, hardware, mechanical, optics, software and datasheet (EN / 中文) |
+
+## Release 1.3.4
+
+- Three full images: SC233HGS, OX05B1S, and AR0235.
+- OX05B1S: 2592×1944 at 10 fps; 1296×972 and 640×480 at 20 fps.
+- AR0235: 1920×1200 at 30 fps.
+- Firmware name `1.3.4`.
 
 ## Release 1.3.3
 
@@ -63,7 +69,7 @@ Python programs need no build step.
 
 ## Package vs this git tree
 
-The [V1.3.3 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.3) is what you flash and rebuild with. It already includes:
+The [V1.3.4 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.4) is what you flash and rebuild with. It already includes:
 
 - Maskrom disk images (`camevision_boot_*.img`, `oem_noko.img`, `rootfs_bootstable.img`, `userdata.img`, SPL loader)
 - Wi-Fi firmware and modules (SWT6621), other `.ko` overlays, IQ files

@@ -2,7 +2,7 @@
 
 > CameVision EGO (CV-EGO01-OS) is Camemake’s dual global-shutter AI stereo camera: two cameras, one IMU per camera, and an on-board RV1126B with NPU. This site documents the open demo software. The board is a commercial Camemake product.
 
-Camemake’s own demo software, board device-tree sources, and these pages are under the MIT License. Embedded Python, the Rockchip USB driver assistant, UnRAR, and the prebuilt Linux boot images keep their own licenses. PCB schematics are not in the repository.
+Camemake’s own demo software, board device-tree sources, and these pages are under the MIT License. Embedded Python, the Rockchip USB driver assistant, UnRAR, and the prebuilt Linux boot images keep their own licenses.
 
 ## Product
 - [Shop](https://www.camemake.eu/shop/camevision-ego-dual-global-shutter-ai-stereo-camera-2414): CameVision EGO, family CV-EGO01-OS

@@ -78,7 +78,7 @@
         <pre>python tools/cv_ego_flash.py --prebuilt --package camevision-ego</pre>
         <p>SC233HGS rebuild (Wi-Fi + RV-3028 DTB):</p>
         <pre>python tools/cv_ego_flash.py --rebuild --package camevision-ego</pre>
-        <p>Release BOOT when the board starts. This package is CameVision EGO 1.3.3. Two SC233HGS is 1920×1200. Two OX05B1S is 2592×1944.</p>
+        <p>Release BOOT when the board starts. This package is CameVision EGO 1.3.4. Two SC233HGS is 1920×1200. Two OX05B1S is 2592×1944. Two AR0235 is 1920×1200.</p>
       </article>
       <article class="step">
         <div class="step-num">ADB</div>
@@ -122,7 +122,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
   <section>
     <div class="wrap">
       <h2>Where the images live</h2>
-      <p>This package is CameVision EGO 1.3.3. Two SC233HGS lives in <code>restore/CameVision-EGO-SC233HGS/</code> (boot <code>camevision_boot_ego.img</code>). Two OX05B1S lives in <code>restore/CameVision-EGO-OX05B1S/</code> (boot <code>camevision_boot_ox05b1s.img</code>). Device tree: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code> and <code>device-tree/rv1126b-camevision-ego-ox05b1s.dts</code>.</p>
+      <p>This package is CameVision EGO 1.3.4. Two SC233HGS lives in <code>restore/CameVision-EGO-SC233HGS/</code> (boot <code>camevision_boot_ego.img</code>). Two OX05B1S lives in <code>restore/CameVision-EGO-OX05B1S/</code> (boot <code>camevision_boot_ox05b1s.img</code>). Two AR0235 lives in <code>restore/CameVision-EGO-AR0235/</code> (boot <code>camevision_boot_ar0235_nosync.img</code>). Device tree: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>, <code>device-tree/rv1126b-camevision-ego-ox05b1s.dts</code> and <code>device-tree/rv1126b-camevision-ego-ar0235.dts</code>.</p>
       <p>Boot FIT source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>. Overlay source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/tree/main/camera"><code>restore/CameVision-EGO-SC233HGS/overlay/</code></a> and the copies under <code>tools/</code>.</p>
     </div>
   </section>
@@ -148,6 +148,8 @@ python tools/cv_ego_overlay_deploy_am.py</pre>
 
   <section>
     <div class="wrap">
+      <h2>Release 1.3.4</h2>
+      <p>This replaces release 1.3.3. Two SC233HGS, Two OX05B1S, and Two AR0235 are full images. Two SC233HGS is 1920×1200 at 15, 24, 30, and 60 fps. Two OX05B1S is 2592×1944 at 10 fps, and 1296×972 and 640×480 at 20 fps. Two AR0235 is 1920×1200 at 30 fps. The firmware name is 1.3.4.</p>
       <h2>Release 1.3.3</h2>
       <p>This replaces release 1.3.2. Two SC233HGS and Two OX05B1S are both full images. Two SC233HGS is 1920×1200 at 15, 24, 30, and 60 fps. Two OX05B1S is 2592×1944 at 10 fps, and 1296×972 and 640×480 at 20 fps. The firmware name is 1.3.3. Two AR0235 remains a boot image.</p>
       <h2>Release 1.3.2</h2>

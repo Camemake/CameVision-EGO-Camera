@@ -1,4 +1,4 @@
-CameVision EGO 1.3.2 sdk
+CameVision EGO 1.3.4 sdk
 
 This folder rebuilds the camera libraries and the flash tool on a Windows PC. It needs no internet connection.
 
@@ -27,7 +27,7 @@ Build the camera libraries
       Builds them, then copies them into the sensor folders under build\Camevision_EGO_V1.1\sensors.
       Then open CameVisionFlash.exe and choose Install (or Flash) to put them on the camera.
 
-  The libraries shipped in 1.3.2 were built by this script. libego_scale.so, libego_trig.so and libego_wb.so rebuild byte for byte.
+  The libraries shipped in 1.3.4 were built by this script. libego_scale.so, libego_trig.so and libego_wb.so rebuild byte for byte.
 
 Build the flash tool
 
@@ -44,4 +44,4 @@ Python programs
 
 Not included
 
-  PCB schematics. Vendor binaries on the camera image (Rockchip ISP, encoder, NPU and RGA libraries) are not open source and are not rebuilt here.
+  Vendor binaries on the camera image (Rockchip ISP, encoder, NPU and RGA libraries) are not open source and are not rebuilt here.
