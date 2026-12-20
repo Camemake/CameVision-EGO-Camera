@@ -52,7 +52,7 @@
     <div class="wrap">
       <div class="kicker">CameVision Ego V1.I1</div>
       <h1>硬件</h1>
-      <p class="lead">RV1126B 管脚，CameVision Ego V1.I1。源：<code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>。</p>
+      <p class="lead">RV1126B 管脚，CameVision Ego V1.I1。设备树：<code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>、<code>-ox05b1s.dts</code>、<code>-ar0235.dts</code>。</p>
       <p class="note">演示工具（烧录、现场页、标定）为英文界面。</p>
     </div>
   </div>
@@ -81,13 +81,13 @@
       <h2>相机</h2>
       <table>
         <tr><th>网络</th><th>焊盘 / GPIO</th><th>功能</th></tr>
-        <tr><td>CAM0 MIPI</td><td>CSI RX0，4 通道 + CLK</td><td>U7 → <code>/dev/video24</code></td></tr>
+        <tr><td>CAM0 MIPI</td><td>CSI RX0，4 通道 + CLK</td><td>U7 → SC233HGS、OX05B1S、AR0235 均为 <code>/dev/video24</code></td></tr>
         <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5</td><td>CAM0 控制，400 kHz。SC233HGS 为 0x30。OX05B1S 和 AR0235 为 0x36。</td></tr>
         <tr><td>CAM0 XVCLK</td><td>CLK_CAM0_OUT 27 MHz</td><td>传感器时钟</td></tr>
         <tr><td>CAM0_PWDN</td><td>GPIO4_A3 焊盘 1V21</td><td>XSHUTDN，高有效</td></tr>
         <tr><td>MIPI_RX0_SYNC</td><td>AG32 GPIO4_A1</td><td>FSYNC → U7.D3</td></tr>
         <tr><td>MIPI_RX0_TRIGGER</td><td>U31 GPIO6_C2</td><td>EFSYNC → U7.B5</td></tr>
-        <tr><td>CAM1 MIPI</td><td>CSI RX1，4 通道 + CLK</td><td>U10 → <code>/dev/video32</code></td></tr>
+        <tr><td>CAM1 MIPI</td><td>CSI RX1，4 通道 + CLK</td><td>U10 → SC233HGS、OX05B1S、AR0235 均为 <code>/dev/video32</code></td></tr>
         <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA</td><td>CAM1 软件模拟（焊盘相对 SoC I2C4_M2 对调）。地址与 CAM0 相同。</td></tr>
         <tr><td>CAM1 XVCLK</td><td>CLK_CAM1_OUT 27 MHz</td><td>传感器时钟</td></tr>
         <tr><td>CAM1_PWDN</td><td>GPIO4_A2 焊盘 1Y23</td><td>XSHUTDN</td></tr>

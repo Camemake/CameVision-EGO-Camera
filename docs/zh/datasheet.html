@@ -259,7 +259,7 @@
         <tr><td>OS-AR</td><td>AR0235 黑白</td><td>1920 × 1200</td><td>2.80 µm</td><td>1/2.8 英寸</td><td>5.376 × 3.360 mm</td><td>黑白，全局</td><td>639 px</td></tr>
         <tr><td>OS-OX</td><td>OX05B1S</td><td>2592 × 1944</td><td>2.20 µm</td><td>1/2.53 英寸</td><td>5.702 × 4.277 mm</td><td>Nyxel / PureCel Plus-S，全局</td><td>814 px</td></tr>
         <tr><td>OS-GS</td><td>开眸 GS2.3</td><td>1920 × 1200</td><td>3.00 µm</td><td>1/2.6 英寸</td><td>5.78 × 3.62 mm</td><td>黑白或 RGB，全局</td><td>597 px</td></tr>
-        <tr><td colspan="8">SC233HGS 和 AR0235：<code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1。OX05B1S：<code>/dev/video1</code> CAM0 · <code>/dev/video12</code> CAM1。各型号共用 2G4P 模组，视场随芯片尺寸变化。</td></tr>
+        <tr><td colspan="8">SC233HGS、OX05B1S 和 AR0235：<code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1。各型号共用 2G4P 模组，视场随芯片尺寸变化。</td></tr>
       </table>
     </div>
   </section>
@@ -307,7 +307,7 @@
         <tr><td>标定</td><td>立体页上的 <code>/cal</code></td></tr>
         <tr><td>IMU 抬头显示</td><td>与立体页一同转发</td></tr>
         <tr><td>3A</td><td><code>rkaiq_3A_server</code></td></tr>
-        <tr><td>IQ（SC）</td><td><code>camevision-sc233hgs</code></td></tr>
+        <tr><td>IQ</td><td>SC233HGS、OX05B1S 和 AR0235 各用该镜像的 IQ 文件</td></tr>
         <tr><td>烧录</td><td>loader · env · idblock · U-Boot · boot FIT · userdata · oem · rootfs · overlay</td></tr>
       </table>
     </div>

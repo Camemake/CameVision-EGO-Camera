@@ -66,9 +66,9 @@
         <tr><th>Place</th><th>What sits there</th></tr>
         <tr><td>This PC</td><td>USB driver, flash, overlay push, ADB forwards, diagnostics, session writer</td></tr>
         <tr><td>Board <code>/userdata</code></td><td>Stereo page, FSYNC/EFSYNC, IMU HUD, calibration UI, Wi-Fi STA, IQ JSON, native matcher, boot scripts</td></tr>
-        <tr><td>Board kernel</td><td>Device tree, CSI, I2C/SPI, SDIO Wi-Fi, ADB gadget: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></td></tr>
+        <tr><td>Board kernel</td><td>Device tree, CSI, I2C/SPI, SDIO Wi-Fi, ADB gadget. One tree per image: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>, <code>-ox05b1s.dts</code>, <code>-ar0235.dts</code></td></tr>
       </table>
-      <p>Sources: <code>tools/</code>. Overlay: <code>restore/CameVision-EGO-SC233HGS/overlay/</code> → <code>/userdata/</code>. Links: <code>/src/…</code>.</p>
+      <p>Sources: <code>tools/</code>. Overlay folders: <code>restore/CameVision-EGO-SC233HGS/overlay/</code>, <code>restore/CameVision-EGO-OX05B1S/overlay/</code>, and <code>restore/CameVision-EGO-AR0235/overlay/</code> → <code>/userdata/</code>.</p>
     </div>
   </section>
 
@@ -77,6 +77,13 @@
       <h2>Development kit</h2>
       <p>CameVision EGO is a development kit for egocentric capture. Use the same board for visual-inertial work, depth, or a recording on its own. Each eye is a global-shutter picture with its own IMU and a timestamp. Depth is one map from the two pictures. A recording is the two movies, the timestamp files, and the two IMU files.</p>
       <p>Released stereo images: <a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>, <a href="https://www.ovt.com/products/ox05b/">OX05B1S</a>, and <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>. The kit also supports SC132GS, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a>, <a href="https://www.kaimou-semiconductor.com/en/specification">Kaimou GS2.3</a>, and AMS220. More cameras and optics are on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>. There is no ROS driver in this release. Use the files the recorder writes.</p>
+      <table>
+        <tr><th>Image</th><th>Live size and rate</th><th>Boot</th><th>I2C</th></tr>
+        <tr><td>Two SC233HGS</td><td>1920×1200 at 15, 24, 30, or 60 fps. Also 1280×800 and 960×600.</td><td><code>camevision_boot_ego.img</code></td><td>0x30</td></tr>
+        <tr><td>Two OX05B1S</td><td>2592×1944 at 10 fps. 1296×972 and 640×480 at 20 fps. Depth size 1296×972, 864×648, or 648×486. Depth FPS 10.</td><td><code>camevision_boot_ox05b1s.img</code></td><td>0x36</td></tr>
+        <tr><td>Two AR0235</td><td>1920×1200 at 30 fps. Also 1280×800 and 960×600.</td><td><code>camevision_boot_ar0235_nosync.img</code></td><td>0x36</td></tr>
+      </table>
+      <p>On all three images the right picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0. The left picture is CAM1, <code>/dev/video32</code>, file <code>cam_right</code>, IMU1. The board has 1000 Mbit Ethernet and an optional ATECC608C.</p>
     </div>
   </section>
   <section>
@@ -133,7 +140,7 @@ sync</pre>
       <h2>Phone</h2>
       <p>The phone app is <a href="https://github.com/Camemake/CameVision-App">CameVision-App</a> 1.2.11. English is the app language. 中文 is selectable on first start and in Setup.</p>
       <p>First start chooses USB recording and viewing, or Bluetooth control only. Setup can switch that later. USB mode shows the camera and Setup. Bluetooth mode shows record, card, and Setup.</p>
-      <p>On USB, the computer keeps configuration 1. Ego stays ADB, <code>2207:0006</code>. The phone selects configuration 2 and records HEVC 1920×1200, both eyes and both IMUs, on the same 30 fps trigger. The folder is <code>My Recordings/&lt;session&gt;/episode</code>, with <code>cam_left.mp4</code> and <code>cam_right.mp4</code>. The webpage Record button writes that folder on the computer. SD Record writes <code>/mnt/sdcard/recordings</code> and the button stays on Writing until both movies are on the card.</p>
+      <p>On USB, the computer keeps configuration 1. Ego stays ADB, <code>2207:0006</code>. The phone selects configuration 2 and records both eyes and both IMUs. SC233HGS and AR0235 record 1920×1200. OX05B1S records the size selected on that image. The folder is <code>My Recordings/&lt;session&gt;/episode</code>, with <code>cam_left.mp4</code> and <code>cam_right.mp4</code>. The webpage Record button writes that folder on the computer. SD Record writes <code>/mnt/sdcard/recordings</code> and the button stays on Writing until both movies are on the card.</p>
       <p>On Bluetooth, the phone starts and stops a recording on the card, then copies or uploads it. That card layout stays <code>camevision/sessions/</code>.</p>
     </div>
   </section>
@@ -145,7 +152,7 @@ sync</pre>
         <tr><th>Item</th><th>Value</th></tr>
         <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
         <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
-        <tr><td>Frame rate</td><td>SC233HGS. Both eyes share the FPS selected on the live page: 15, 24, 30, or 60. The next recording uses that FPS and the selected Size. <a href="#fps">Settings</a>.</td></tr>
+        <tr><td>Frame rate</td><td>SC233HGS: 15, 24, 30, or 60 fps. OX05B1S: 10 fps at 2592×1944, and 20 fps at 1296×972 or 640×480. AR0235: 30 fps at 1920×1200. The next recording uses the FPS and Size selected on the live page. <a href="#fps">Settings</a>.</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
         <tr><td>Timestamp</td><td>CLOCK_MONOTONIC_ns on frames and IMU. CLOCK_REALTIME + ISO on IMU JSON. RV-3028 sets the system clock. Record: <code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
@@ -187,9 +194,9 @@ sync</pre>
         <tr><th>Block</th><th>Driver / compatible</th><th>Where it lives</th><th>Live nodes</th></tr>
         <tr>
           <td>MIPI sensor</td>
-          <td><code>smartsens,sc233hgs</code></td>
-          <td>In the boot FIT (kernel + DTB)</td>
-          <td>I2C <code>3-0030</code>, <code>6-0030</code> · chip id <code>0xcb61</code></td>
+          <td><code>smartsens,sc233hgs</code> · <code>ovti,ox05b1s</code> · <code>onsemi,ar0235</code></td>
+          <td>In the boot FIT (kernel + DTB). OX05B1S also loads <code>ox05b1s.ko</code> from the overlay.</td>
+          <td>SC233HGS I2C <code>3-0030</code>, <code>6-0030</code>, chip id <code>0xcb61</code>. OX05B1S and AR0235 I2C <code>3-0036</code>, <code>6-0036</code>.</td>
         </tr>
         <tr>
           <td>MIPI CSI-2 D-PHY</td>
@@ -213,7 +220,7 @@ sync</pre>
           <td>ISP / VPSS</td>
           <td><code>rkisp</code> · <code>rkisp_vir0/1</code> · <code>rkvpss_vir0/1</code> · <code>rkdvbm</code></td>
           <td>DTB + Rockchip ISP</td>
-          <td><code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1</td>
+          <td><code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1 on all three images</td>
         </tr>
         <tr>
           <td>3A / IQ</td>
@@ -282,7 +289,7 @@ sync</pre>
         <tr><td><code>sdmmc1</code> + <code>sdio-pwrseq</code> · <code>wireless-wlan</code> · UART2 BT</td><td>VS6621</td></tr>
         <tr><td><code>emmc</code> 8-bit HS200 · <code>sdmmc0</code> 4-bit</td><td>Okay</td></tr>
         <tr><td><code>usb@21500000</code></td><td><code>dr_mode = peripheral</code> (ADB)</td></tr>
-        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>gmac</code> · <code>dsi</code> · <code>i2c1</code></td><td>Disabled</td></tr>
+        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>dsi</code> · <code>i2c1</code></td><td>Disabled</td></tr>
         <tr><td>1000 Mbit Ethernet · optional ATECC608C on I2C5</td><td>On the board</td></tr>
         <tr><td><code>uart0</code></td><td>Console 1.5 Mbaud</td></tr>
       </table>
@@ -401,8 +408,8 @@ done</pre>
       <h3>View</h3>
       <table>
         <tr><th>Control</th><th>Choices</th><th>What it does</th></tr>
-        <tr><td>FPS</td><td>15, 24, 30, 60</td><td>Sets the shared trigger for both eyes and the target rate of the next recording. 60 is the highest choice. The number printed on the picture is the measured rate.</td></tr>
-        <tr><td>Size</td><td>1920×1200, 1280×800, 960×600</td><td>Pixel size of each live picture and of the next recording. 1920×1200 is the full frame from the sensor.</td></tr>
+        <tr><td>FPS</td><td>SC233HGS: 15, 24, 30, 60. OX05B1S: 10, 20. AR0235: 30.</td><td>Sets the shared trigger for both eyes and the target rate of the next recording. The number printed on the picture is the measured rate.</td></tr>
+        <tr><td>Size</td><td>SC233HGS and AR0235: 1920×1200, 1280×800, 960×600. OX05B1S: 2592×1944, 1296×972, 640×480.</td><td>Pixel size of each live picture and of the next recording.</td></tr>
         <tr><td>Turn</td><td>0, 90, 180, 270</td><td>Rotates both pictures. The recording uses the same turn.</td></tr>
         <tr><td>Swap</td><td>Button</td><td>Exchanges the left and right pictures. The motion sensor stays with its camera.</td></tr>
       </table>
@@ -416,7 +423,7 @@ done</pre>
         <tr><td>Depth FPS</td><td>10, 15, 20</td><td>How many depth pictures per second the page aims for.</td></tr>
         <tr><td>Color</td><td>Jet, Gray, Heat, White</td><td>The colors used to draw near and far.</td></tr>
         <tr><td>Accuracy</td><td>Fast, Balanced, Fine</td><td>How hard the depth picture looks. Fine takes more time.</td></tr>
-        <tr><td>Resolution</td><td>1920×1200, 1280×800, 960×600</td><td>Pixel size of the depth picture. The depth JPEG is this size.</td></tr>
+        <tr><td>Resolution</td><td>SC233HGS and AR0235: 1920×1200, 1280×800, 960×600. OX05B1S: 1296×972, 864×648, 648×486.</td><td>Pixel size of the depth picture. The depth JPEG is this size.</td></tr>
         <tr><td>Warning</td><td>Checkbox</td><td>Shows or hides the note to calibrate the cameras before trusting the depth.</td></tr>
       </table>
       <p>Calibrate is the link on that note and in the top bar. A finished calibration writes <code>/userdata/camevision/npu_depth.json</code>. The depth view uses that file.</p>
@@ -521,7 +528,7 @@ ip -4 addr show wlan0</pre>
         <tr><td><code>0x0</code></td><td><code>env.img</code></td><td>same</td></tr>
         <tr><td><code>0x40</code></td><td><code>idblock.img</code></td><td>same</td></tr>
         <tr><td><code>0x440</code></td><td><code>uboot.img</code></td><td>same</td></tr>
-        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code></td><td>kernel + DTB FIT</td></tr>
+        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code>, <code>camevision_boot_ox05b1s.img</code>, or <code>camevision_boot_ar0235_nosync.img</code></td><td>kernel + DTB FIT for the selected image</td></tr>
         <tr><td><code>0x7C40</code></td><td><code>userdata.img</code></td><td>then overlay on top</td></tr>
         <tr><td><code>0x207C40</code></td><td><code>oem_noko.img</code></td><td>IQ binaries, rkaiq, oem libs</td></tr>
         <tr><td><code>0x607C40</code></td><td><code>rootfs_bootstable.img</code></td><td>root filesystem</td></tr>
@@ -541,13 +548,15 @@ host/upgrade_tool.exe wl 0x0    env.img
 host/upgrade_tool.exe wl 0x40   idblock.img
 host/upgrade_tool.exe wl 0x440  uboot.img
 host/upgrade_tool.exe wl 0x2440 camevision_boot_ego.img
+# OX05B1S: camevision_boot_ox05b1s.img
+# AR0235: camevision_boot_ar0235_nosync.img
 host/upgrade_tool.exe wl 0x7C40 userdata.img
 host/upgrade_tool.exe wl 0x207C40 oem_noko.img
 host/upgrade_tool.exe wl 0x607C40 rootfs_bootstable.img
 host/upgrade_tool.exe rd
 python tools/cv_ego_overlay_deploy.py</pre>
       <h3>Rebuild only the boot FIT</h3>
-      <p><code>python tools/cv_ego_flash.py --rebuild</code> runs the DTB patch and <code>tools/cv_pack_release02.py</code>, then the same write. Boot image: <code>camevision_boot_ego.img</code> (FIT, 11 MiB / <code>0x5800</code> sectors).</p>
+      <p><code>python tools/cv_ego_flash.py --rebuild</code> runs the DTB patch and <code>tools/cv_pack_release02.py</code>, then the same write. Boot image: <code>camevision_boot_ego.img</code>, <code>camevision_boot_ox05b1s.img</code>, or <code>camevision_boot_ar0235_nosync.img</code>.</p>
       <h3>Userspace only</h3>
       <p>Leave the partitions. Files under <code>tools/</code>, then <code>python tools/cv_ego_overlay_deploy.py</code>.</p>
     </div>
@@ -586,7 +595,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>FSYNC / EFSYNC</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td>
           <td>imported by the live page</td>
-          <td>GPIO4_A1/A0 + GPIO6_C2/C3, both eyes on one tick. RV1126B direct control, maximum the SoC can handle. Sensor regs 0x3222 / 0x3282. Both sensors have 0x3222[0] set and share one 30 fps trigger.</td>
+          <td>GPIO4_A1/A0 + GPIO6_C2/C3, both eyes on one tick. RV1126B direct control. SC233HGS uses the FPS selected on the page. OX05B1S uses 10 or 20 fps. AR0235 uses 30 fps.</td>
         </tr>
         <tr>
           <td>IMU HUD</td>
@@ -622,13 +631,13 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>IQ</td>
           <td><code>overlay/iqfiles/…default.json</code></td>
           <td><code>/userdata/iqfiles/</code> → <code>/oem/usr/share/iqfiles/</code></td>
-          <td>SC233HGS 3A / ISP tuning consumed by <code>rkaiq_3A_server</code>.</td>
+          <td>3A / ISP tuning for the flashed sensor, consumed by <code>rkaiq_3A_server</code>.</td>
         </tr>
         <tr>
           <td>Device tree</td>
-          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a></td>
+          <td><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>, <code>-ox05b1s.dts</code>, <code>-ar0235.dts</code></td>
           <td>FIT / boot image</td>
-          <td>Cameras, IMU, Wi-Fi, SD, LEDs, USB gadget. Hardware page is the pin table for this file.</td>
+          <td>Cameras, IMU, Wi-Fi, SD, LEDs, USB gadget. One file per released image.</td>
         </tr>
       </table>
     </div>

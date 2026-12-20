@@ -24,7 +24,7 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | Depth | On-board stereo map (Jet / Gray / Heat / White) · Fast / Balanced / Fine |
 | Host page | Live view, exposure / gain / ISO, IMU rate, HDR, record, calibrate, health |
 
-Stereo mapping on the SC233HGS image: right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`); left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`). On the OX05B1S image the right picture is CAM0 (`/dev/video1`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video12`, `cam_right`, IMU1, `spidev1.0`). On the AR0235 image the right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`).
+On the SC233HGS, OX05B1S, and AR0235 images the right picture is CAM0 (`/dev/video24`, `cam_left`, IMU0, `spidev0.0`) and the left picture is CAM1 (`/dev/video32`, `cam_right`, IMU1, `spidev1.0`).
 
 ## Layout
 

@@ -97,7 +97,7 @@ python tools/cv_ego_diag.py</pre>
         <tr><td><code>0x0</code></td><td><code>env.img</code></td><td>U-Boot 环境</td></tr>
         <tr><td><code>0x40</code></td><td><code>idblock.img</code></td><td>idblock</td></tr>
         <tr><td><code>0x440</code></td><td><code>uboot.img</code></td><td>U-Boot</td></tr>
-        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code></td><td>内核 + DTB FIT，<code>6.1.141-rt52</code>，SC233HGS</td></tr>
+        <tr><td><code>0x2440</code></td><td><code>camevision_boot_ego.img</code>、<code>camevision_boot_ox05b1s.img</code> 或 <code>camevision_boot_ar0235_nosync.img</code></td><td>内核 + DTB FIT，<code>6.1.141-rt52</code>，对应该镜像</td></tr>
         <tr><td><code>0x7C40</code></td><td><code>userdata.img</code></td><td>骨架，再写 overlay</td></tr>
         <tr><td><code>0x207C40</code></td><td><code>oem_noko.img</code></td><td>rkaiq、IQ 二进制、oem 库</td></tr>
         <tr><td><code>0x607C40</code></td><td><code>rootfs_bootstable.img</code></td><td>根文件系统</td></tr>
@@ -107,6 +107,8 @@ host/upgrade_tool.exe wl 0x0       env.img
 host/upgrade_tool.exe wl 0x40      idblock.img
 host/upgrade_tool.exe wl 0x440     uboot.img
 host/upgrade_tool.exe wl 0x2440    camevision_boot_ego.img
+# OX05B1S: camevision_boot_ox05b1s.img
+# AR0235: camevision_boot_ar0235_nosync.img
 host/upgrade_tool.exe wl 0x7C40    userdata.img
 host/upgrade_tool.exe wl 0x207C40  oem_noko.img
 host/upgrade_tool.exe wl 0x607C40  rootfs_bootstable.img

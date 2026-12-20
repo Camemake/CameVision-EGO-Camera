@@ -54,7 +54,7 @@
     <div class="wrap">
       <div class="kicker">CameVision Ego V1.I1</div>
       <h1>Hardware</h1>
-      <p class="lead">RV1126B pinmux, CameVision Ego V1.I1. Source: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>.</p>
+      <p class="lead">RV1126B pinmux, CameVision Ego V1.I1. Device trees: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>, <code>-ox05b1s.dts</code>, and <code>-ar0235.dts</code>.</p>
       <p class="note">The demonstration tool (flash, live page, calibration) is in English.</p>
     </div>
   </div>
@@ -85,13 +85,13 @@
       <h2>Cameras</h2>
       <table>
         <tr><th>Net</th><th>Pad / GPIO</th><th>Function</th></tr>
-        <tr><td>CAM0 MIPI</td><td>CSI RX0, 4-lane + CLK</td><td>U7 → <code>/dev/video24</code></td></tr>
+        <tr><td>CAM0 MIPI</td><td>CSI RX0, 4-lane + CLK</td><td>U7 → <code>/dev/video24</code> on SC233HGS, OX05B1S, and AR0235</td></tr>
         <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5</td><td>CAM0 control, 400 kHz. SC233HGS 0x30. OX05B1S and AR0235 0x36.</td></tr>
         <tr><td>CAM0 XVCLK</td><td>CLK_CAM0_OUT 27 MHz</td><td>Sensor clock</td></tr>
         <tr><td>CAM0_PWDN</td><td>GPIO4_A3 pad 1V21</td><td>XSHUTDN, active high</td></tr>
         <tr><td>MIPI_RX0_SYNC</td><td>AG32 GPIO4_A1</td><td>FSYNC → U7.D3</td></tr>
         <tr><td>MIPI_RX0_TRIGGER</td><td>U31 GPIO6_C2</td><td>EFSYNC → U7.B5</td></tr>
-        <tr><td>CAM1 MIPI</td><td>CSI RX1, 4-lane + CLK</td><td>U10 → <code>/dev/video32</code></td></tr>
+        <tr><td>CAM1 MIPI</td><td>CSI RX1, 4-lane + CLK</td><td>U10 → <code>/dev/video32</code> on SC233HGS, OX05B1S, and AR0235</td></tr>
         <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA</td><td>CAM1 bit-bang (pads swapped vs SoC I2C4_M2). Same address as CAM0.</td></tr>
         <tr><td>CAM1 XVCLK</td><td>CLK_CAM1_OUT 27 MHz</td><td>Sensor clock</td></tr>
         <tr><td>CAM1_PWDN</td><td>GPIO4_A2 pad 1Y23</td><td>XSHUTDN</td></tr>
