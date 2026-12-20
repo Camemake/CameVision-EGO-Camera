@@ -67,7 +67,9 @@
         <tr><td>SoC</td><td>RV1126B</td><td>RV1126B</td></tr>
         <tr><td>DDR4 U3</td><td>K4A4G165WG (512 MB)</td><td>K4A8G165WG 16-bit 1 GB</td></tr>
         <tr><td>eMMC U2A</td><td>BWCTAK611G16G</td><td>BWCTAK611G16G 16 GB</td></tr>
-        <tr><td>Cameras U7 / U10</td><td>SC233HGS, SC132GS, AR0234, AR0235, Kaimou GS2.3, AMS220</td><td>×2, 4-lane MIPI, I2C 0x30 each. CAM0 is I2C3. CAM1 is bit-banged I2C.</td></tr>
+        <tr><td>Cameras U7 / U10</td><td>SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, AMS220</td><td>×2, 4-lane MIPI. SC233HGS is I2C 0x30. OX05B1S and AR0235 are I2C 0x36. CAM0 is I2C3. CAM1 is bit-banged I2C.</td></tr>
+        <tr><td>Ethernet</td><td>RV1126B FEPHY</td><td>100 Mbit. Magnetics and 8-pin connector J6.</td></tr>
+        <tr><td>Security U25</td><td>ATECC608C</td><td>Optional. I2C5.</td></tr>
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>PMIC</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
         <tr><td>RTC</td><td>RV-3028-C7</td><td>I2C2 0x52</td></tr>
@@ -84,13 +86,13 @@
       <table>
         <tr><th>Net</th><th>Pad / GPIO</th><th>Function</th></tr>
         <tr><td>CAM0 MIPI</td><td>CSI RX0, 4-lane + CLK</td><td>U7 → <code>/dev/video24</code></td></tr>
-        <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5 @0x30</td><td>CAM0 control, 400 kHz</td></tr>
+        <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5</td><td>CAM0 control, 400 kHz. SC233HGS 0x30. OX05B1S and AR0235 0x36.</td></tr>
         <tr><td>CAM0 XVCLK</td><td>CLK_CAM0_OUT 27 MHz</td><td>Sensor clock</td></tr>
         <tr><td>CAM0_PWDN</td><td>GPIO4_A3 pad 1V21</td><td>XSHUTDN, active high</td></tr>
         <tr><td>MIPI_RX0_SYNC</td><td>AG32 GPIO4_A1</td><td>FSYNC → U7.D3</td></tr>
         <tr><td>MIPI_RX0_TRIGGER</td><td>U31 GPIO6_C2</td><td>EFSYNC → U7.B5</td></tr>
         <tr><td>CAM1 MIPI</td><td>CSI RX1, 4-lane + CLK</td><td>U10 → <code>/dev/video32</code></td></tr>
-        <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA @0x30</td><td>CAM1 bit-bang (pads swapped vs SoC I2C4_M2)</td></tr>
+        <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA</td><td>CAM1 bit-bang (pads swapped vs SoC I2C4_M2). Same address as CAM0.</td></tr>
         <tr><td>CAM1 XVCLK</td><td>CLK_CAM1_OUT 27 MHz</td><td>Sensor clock</td></tr>
         <tr><td>CAM1_PWDN</td><td>GPIO4_A2 pad 1Y23</td><td>XSHUTDN</td></tr>
         <tr><td>MIPI_RX1_SYNC</td><td>AG31 GPIO4_A0</td><td>FSYNC → U10.D3</td></tr>
@@ -99,7 +101,7 @@
         <tr><td>PWR_EN_1.5V</td><td>GPIO0_B1 pad 1AA4</td><td>U16 1.5 V</td></tr>
         <tr><td>PWR_EN_1.2V</td><td>GPIO0_B2 pad 1AC2</td><td>U18 DVDD 1.2 V</td></tr>
       </table>
-      <p>Continuous trigger. Shared tick on FSYNC and EFSYNC. I2C4 disabled. GMAC off. SC233HGS chip id <code>0xcb61</code>.</p>
+      <p>Continuous trigger. Shared tick on FSYNC and EFSYNC. I2C4 disabled. Camera EFSYNC stays on GPIO6_C2 / C3. SC233HGS chip id <code>0xcb61</code>.</p>
     </div>
   </section>
 
@@ -116,7 +118,8 @@
         <tr><td>PMIC INT / PWRCTRL</td><td>GPIO0_C0 · GPIO0_C1</td><td>PMIC</td></tr>
         <tr><td>I2C2</td><td>I2C2M0 0x52</td><td>RV-3028</td></tr>
         <tr><td>RTC INT / EVI</td><td>GPIO0_C5 · GPIO0_C4</td><td>RTC</td></tr>
-        <tr><td>I2C1 / I2C5</td><td>-</td><td>Disabled on this PCB</td></tr>
+        <tr><td>I2C5</td><td>I2C5</td><td>Optional ATECC608C U25</td></tr>
+        <tr><td>I2C1</td><td>-</td><td>Disabled on this PCB</td></tr>
       </table>
     </div>
   </section>
@@ -175,6 +178,7 @@
         <tr><td>UART2 TX/RX/CTS</td><td>UART2M0</td><td>BT</td></tr>
         <tr><td>UART2 RTS</td><td>GPIO3_A6</td><td>BT RTS as GPIO</td></tr>
         <tr><td>USB-C J3</td><td>USB2 + USB3 DRD</td><td>ADB gadget, <code>dr_mode</code> peripheral</td></tr>
+        <tr><td>Ethernet J6</td><td>FEPHY TX/RX</td><td>100 Mbit, magnetics, 8-pin connector</td></tr>
         <tr><td>BAT_CHG</td><td>GPIO0_A7 pad 1AC4</td><td>BQ24072 charge status, active low</td></tr>
         <tr><td>STATUS_LED_R</td><td>GPIO0_A6 pad 1AA6</td><td>RGB common-anode, active low</td></tr>
         <tr><td>STATUS_LED_G</td><td>GPIO0_A5 pad AL10</td><td>RGB common-anode, active low</td></tr>
@@ -188,14 +192,13 @@
 
   <section>
     <div class="wrap">
-      <h2>Schematic sheets not used on this PCB</h2>
+      <h2>Unused blocks</h2>
       <table>
         <tr><th>Block</th><th>State in the device tree</th></tr>
-        <tr><td>GMAC</td><td>Off: frees GPIO6_C2 / C3 for camera EFSYNC</td></tr>
-        <tr><td>I2C1 · I2C5</td><td>Disabled</td></tr>
+        <tr><td>GMAC RGMII</td><td>Unused. Camera EFSYNC stays on GPIO6_C2 / C3. Ethernet uses the internal FEPHY.</td></tr>
+        <tr><td>I2C1</td><td>Disabled</td></tr>
         <tr><td>DSI / display</td><td>Unused</td></tr>
-        <tr><td>EPHY / Ethernet</td><td>Sheet present, not fitted</td></tr>
-        <tr><td>Audio / I2S</td><td>Sheet present, not fitted</td></tr>
+        <tr><td>Audio / I2S</td><td>Not fitted</td></tr>
       </table>
     </div>
   </section>

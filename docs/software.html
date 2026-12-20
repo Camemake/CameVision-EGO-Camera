@@ -76,7 +76,7 @@
     <div class="wrap">
       <h2>Development kit</h2>
       <p>CameVision EGO is a development kit for egocentric capture. Use the same board for visual-inertial work, depth, or a recording on its own. Each eye is a global-shutter picture with its own IMU and a timestamp. Depth is one map from the two pictures. A recording is the two movies, the timestamp files, and the two IMU files.</p>
-      <p>Supported sensors: <a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>, SC132GS, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a>, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>, <a href="https://www.kaimou-semiconductor.com/en/specification">Kaimou GS2.3</a>, and AMS220. More cameras and optics are on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>. There is no ROS driver in this release. Use the files the recorder writes.</p>
+      <p>Released stereo images: <a href="https://www.smartsenstech.com/en/gs_products">SC233HGS</a>, <a href="https://www.ovt.com/products/ox05b/">OX05B1S</a>, and <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0235">AR0235</a>. The kit also supports SC132GS, <a href="https://www.onsemi.com/products/sensors/image-sensors/ar0234">AR0234</a>, <a href="https://www.kaimou-semiconductor.com/en/specification">Kaimou GS2.3</a>, and AMS220. More cameras and optics are on <a href="https://www.camemake.eu">camemake.eu</a> and <a href="https://www.camemaker.com">camemaker.com</a>. There is no ROS driver in this release. Use the files the recorder writes.</p>
     </div>
   </section>
   <section>
@@ -275,14 +275,15 @@ sync</pre>
       <p>Boot FIT carries the compiled DTB. Source: <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/device-tree/rv1126b-camevision-ego-sc233hgs.dts"><code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code></a>. Rebuild and write the boot partition after a DTS change.</p>
       <table>
         <tr><th>Node</th><th>State</th></tr>
-        <tr><td><code>i2c3/sc233hgs@30</code> · <code>i2c-gpio-cam1/sc233hgs@30</code></td><td>Both cameras, 27 MHz XVCLK, 4-lane</td></tr>
+        <tr><td><code>i2c3/sc233hgs@30</code> · <code>ox05b1s@36</code> · <code>ar0235@36</code></td><td>Both cameras, 27 MHz XVCLK, 4-lane. One sensor pair per boot image.</td></tr>
         <tr><td><code>i2c4</code></td><td>Disabled: CAM1 SCL/SDA are swapped, bit-bang instead</td></tr>
         <tr><td><code>csi2_dphy0/1</code> · <code>mipi0/1_csi2</code> · <code>rkcif*</code> · <code>rkisp*</code> · <code>rkvpss*</code></td><td>Okay: dual pipe</td></tr>
         <tr><td><code>spi0/imu@0</code> · <code>spi1/imu@0</code></td><td><code>st,lsm6dsv</code>, SPI mode 3, 1 MHz, <code>st,odr-triggered</code></td></tr>
         <tr><td><code>sdmmc1</code> + <code>sdio-pwrseq</code> · <code>wireless-wlan</code> · UART2 BT</td><td>VS6621</td></tr>
         <tr><td><code>emmc</code> 8-bit HS200 · <code>sdmmc0</code> 4-bit</td><td>Okay</td></tr>
         <tr><td><code>usb@21500000</code></td><td><code>dr_mode = peripheral</code> (ADB)</td></tr>
-        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>gmac</code> · <code>dsi</code> · <code>i2c1</code> · <code>i2c5</code></td><td>Disabled</td></tr>
+        <tr><td><code>usb_host_ehci</code> · <code>ohci</code> · <code>gmac</code> · <code>dsi</code> · <code>i2c1</code></td><td>Disabled</td></tr>
+        <tr><td>FEPHY Ethernet · optional ATECC608C on I2C5</td><td>On the board</td></tr>
         <tr><td><code>uart0</code></td><td>Console 1.5 Mbaud</td></tr>
       </table>
     </div>

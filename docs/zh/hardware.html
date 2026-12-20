@@ -64,7 +64,9 @@
         <tr><td>SoC</td><td>RV1126B</td><td>RV1126B</td></tr>
         <tr><td>DDR4 U3</td><td>K4A4G165WG（512 MB）</td><td>K4A8G165WG 16 位 1 GB</td></tr>
         <tr><td>eMMC U2A</td><td>BWCTAK611G16G</td><td>BWCTAK611G16G 16 GB</td></tr>
-        <tr><td>相机 U7 / U10</td><td>SC233HGS、SC132GS、AR0234、AR0235、开眸 GS2.3、AMS220</td><td>×2，各 4 通道 MIPI，I2C 0x30。CAM0 走 I2C3。CAM1 为软件模拟 I2C。</td></tr>
+        <tr><td>相机 U7 / U10</td><td>SC233HGS、OX05B1S、AR0235、SC132GS、AR0234、开眸 GS2.3、AMS220</td><td>×2，各 4 通道 MIPI。SC233HGS 为 I2C 0x30。OX05B1S 和 AR0235 为 I2C 0x36。CAM0 走 I2C3。CAM1 为软件模拟 I2C。</td></tr>
+        <tr><td>以太网</td><td>RV1126B FEPHY</td><td>100 Mbit。带网络变压器和 8 针连接器 J6。</td></tr>
+        <tr><td>安全芯片 U25</td><td>ATECC608C</td><td>可选。I2C5。</td></tr>
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>电源管理</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
         <tr><td>RTC</td><td>RV-3028-C7</td><td>I2C2 0x52</td></tr>
@@ -80,13 +82,13 @@
       <table>
         <tr><th>网络</th><th>焊盘 / GPIO</th><th>功能</th></tr>
         <tr><td>CAM0 MIPI</td><td>CSI RX0，4 通道 + CLK</td><td>U7 → <code>/dev/video24</code></td></tr>
-        <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5 @0x30</td><td>CAM0 控制，400 kHz</td></tr>
+        <tr><td>I2C3_SCL/SDA_CAM</td><td>I2C3M1 GPIO4_A4 / A5</td><td>CAM0 控制，400 kHz。SC233HGS 为 0x30。OX05B1S 和 AR0235 为 0x36。</td></tr>
         <tr><td>CAM0 XVCLK</td><td>CLK_CAM0_OUT 27 MHz</td><td>传感器时钟</td></tr>
         <tr><td>CAM0_PWDN</td><td>GPIO4_A3 焊盘 1V21</td><td>XSHUTDN，高有效</td></tr>
         <tr><td>MIPI_RX0_SYNC</td><td>AG32 GPIO4_A1</td><td>FSYNC → U7.D3</td></tr>
         <tr><td>MIPI_RX0_TRIGGER</td><td>U31 GPIO6_C2</td><td>EFSYNC → U7.B5</td></tr>
         <tr><td>CAM1 MIPI</td><td>CSI RX1，4 通道 + CLK</td><td>U10 → <code>/dev/video32</code></td></tr>
-        <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA @0x30</td><td>CAM1 软件模拟（焊盘相对 SoC I2C4_M2 对调）</td></tr>
+        <tr><td>I2C4_SCL/SDA_CAM</td><td>GPIO4_A6 SCL · GPIO4_A7 SDA</td><td>CAM1 软件模拟（焊盘相对 SoC I2C4_M2 对调）。地址与 CAM0 相同。</td></tr>
         <tr><td>CAM1 XVCLK</td><td>CLK_CAM1_OUT 27 MHz</td><td>传感器时钟</td></tr>
         <tr><td>CAM1_PWDN</td><td>GPIO4_A2 焊盘 1Y23</td><td>XSHUTDN</td></tr>
         <tr><td>MIPI_RX1_SYNC</td><td>AG31 GPIO4_A0</td><td>FSYNC → U10.D3</td></tr>
@@ -95,7 +97,7 @@
         <tr><td>PWR_EN_1.5V</td><td>GPIO0_B1 焊盘 1AA4</td><td>U16 1.5 V</td></tr>
         <tr><td>PWR_EN_1.2V</td><td>GPIO0_B2 焊盘 1AC2</td><td>U18 DVDD 1.2 V</td></tr>
       </table>
-      <p>连续触发。FSYNC 与 EFSYNC 共用同一节拍。I2C4 关闭。GMAC 关闭。SC233HGS 芯片 ID <code>0xcb61</code>。</p>
+      <p>连续触发。FSYNC 与 EFSYNC 共用同一节拍。I2C4 关闭。相机 EFSYNC 仍用 GPIO6_C2 / C3。SC233HGS 芯片 ID <code>0xcb61</code>。</p>
     </div>
   </section>
   <section>
@@ -111,7 +113,8 @@
         <tr><td>PMIC INT / PWRCTRL</td><td>GPIO0_C0 · GPIO0_C1</td><td>电源管理</td></tr>
         <tr><td>I2C2</td><td>I2C2M0 0x52</td><td>RV-3028</td></tr>
         <tr><td>RTC INT / EVI</td><td>GPIO0_C5 · GPIO0_C4</td><td>RTC</td></tr>
-        <tr><td>I2C1 / I2C5</td><td>—</td><td>本 PCB 未启用</td></tr>
+        <tr><td>I2C5</td><td>I2C5</td><td>可选 ATECC608C U25</td></tr>
+        <tr><td>I2C1</td><td>—</td><td>本 PCB 未启用</td></tr>
       </table>
     </div>
   </section>
@@ -167,6 +170,7 @@
         <tr><td>UART2 TX/RX/CTS</td><td>UART2M0</td><td>蓝牙</td></tr>
         <tr><td>UART2 RTS</td><td>GPIO3_A6</td><td>蓝牙 RTS 作 GPIO</td></tr>
         <tr><td>USB-C J3</td><td>USB2 + USB3 DRD</td><td>ADB 配件，<code>dr_mode</code> 外设</td></tr>
+        <tr><td>以太网 J6</td><td>FEPHY TX/RX</td><td>100 Mbit，网络变压器，8 针连接器</td></tr>
         <tr><td>BAT_CHG</td><td>GPIO0_A7 焊盘 1AC4</td><td>BQ24072 充电状态，低有效</td></tr>
         <tr><td>STATUS_LED_R</td><td>GPIO0_A6 焊盘 1AA6</td><td>RGB 共阳极，低电平点亮</td></tr>
         <tr><td>STATUS_LED_G</td><td>GPIO0_A5 焊盘 AL10</td><td>RGB 共阳极，低电平点亮</td></tr>
@@ -179,14 +183,13 @@
   </section>
   <section>
     <div class="wrap">
-      <h2>本 PCB 未使用的原理图页</h2>
+      <h2>未使用的模块</h2>
       <table>
         <tr><th>模块</th><th>设备树状态</th></tr>
-        <tr><td>GMAC</td><td>关闭：释放 GPIO6_C2 / C3 给相机 EFSYNC</td></tr>
-        <tr><td>I2C1 · I2C5</td><td>未启用</td></tr>
+        <tr><td>GMAC RGMII</td><td>未使用。相机 EFSYNC 仍用 GPIO6_C2 / C3。以太网走内部 FEPHY。</td></tr>
+        <tr><td>I2C1</td><td>未启用</td></tr>
         <tr><td>DSI / 显示</td><td>未使用</td></tr>
-        <tr><td>EPHY / 以太网</td><td>图纸有，未贴装</td></tr>
-        <tr><td>音频 / I2S</td><td>图纸有，未贴装</td></tr>
+        <tr><td>音频 / I2S</td><td>未贴装</td></tr>
       </table>
     </div>
   </section>
