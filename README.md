@@ -19,7 +19,7 @@ Shop: [camemake.eu](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual
 | IMU | ST LSM6DSV ×2 · SPI · 16-bit · up to 480 Hz · one IMU stays with each eye |
 | Time | CLOCK_MONOTONIC_ns on frames and IMU · RV-3028 RTC |
 | Storage | eMMC · microSD (recordings go to PC or card, not eMMC user data) |
-| Link | USB 2 HS ADB gadget (`2207:0006`) · 100 Mbit Ethernet · Wi-Fi · BLE |
+| Link | USB 2 HS ADB gadget (`2207:0006`) · 1000 Mbit Ethernet · Wi-Fi · BLE |
 | Security | Optional ATECC608C |
 | Depth | On-board stereo map (Jet / Gray / Heat / White) · Fast / Balanced / Fine |
 | Host page | Live view, exposure / gain / ISO, IMU rate, HDR, record, calibrate, health |

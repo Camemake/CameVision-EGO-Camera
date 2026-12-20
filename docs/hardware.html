@@ -68,7 +68,7 @@
         <tr><td>DDR4 U3</td><td>K4A4G165WG (512 MB)</td><td>K4A8G165WG 16-bit 1 GB</td></tr>
         <tr><td>eMMC U2A</td><td>BWCTAK611G16G</td><td>BWCTAK611G16G 16 GB</td></tr>
         <tr><td>Cameras U7 / U10</td><td>SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, AMS220</td><td>×2, 4-lane MIPI. SC233HGS is I2C 0x30. OX05B1S and AR0235 are I2C 0x36. CAM0 is I2C3. CAM1 is bit-banged I2C.</td></tr>
-        <tr><td>Ethernet</td><td>RV1126B FEPHY</td><td>100 Mbit. Magnetics and 8-pin connector J6.</td></tr>
+        <tr><td>Ethernet</td><td>RV1126B GMAC</td><td>1000 Mbit. Magnetics and 8-pin connector J6.</td></tr>
         <tr><td>Security U25</td><td>ATECC608C</td><td>Optional. I2C5.</td></tr>
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>PMIC</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
@@ -178,7 +178,7 @@
         <tr><td>UART2 TX/RX/CTS</td><td>UART2M0</td><td>BT</td></tr>
         <tr><td>UART2 RTS</td><td>GPIO3_A6</td><td>BT RTS as GPIO</td></tr>
         <tr><td>USB-C J3</td><td>USB2 + USB3 DRD</td><td>ADB gadget, <code>dr_mode</code> peripheral</td></tr>
-        <tr><td>Ethernet J6</td><td>FEPHY TX/RX</td><td>100 Mbit, magnetics, 8-pin connector</td></tr>
+        <tr><td>Ethernet J6</td><td>GMAC</td><td>1000 Mbit, magnetics, 8-pin connector</td></tr>
         <tr><td>BAT_CHG</td><td>GPIO0_A7 pad 1AC4</td><td>BQ24072 charge status, active low</td></tr>
         <tr><td>STATUS_LED_R</td><td>GPIO0_A6 pad 1AA6</td><td>RGB common-anode, active low</td></tr>
         <tr><td>STATUS_LED_G</td><td>GPIO0_A5 pad AL10</td><td>RGB common-anode, active low</td></tr>
@@ -195,7 +195,7 @@
       <h2>Unused blocks</h2>
       <table>
         <tr><th>Block</th><th>State in the device tree</th></tr>
-        <tr><td>GMAC RGMII</td><td>Unused. Camera EFSYNC stays on GPIO6_C2 / C3. Ethernet uses the internal FEPHY.</td></tr>
+        <tr><td>Camera EFSYNC</td><td>GPIO6_C2 / C3. Ethernet is 1000 Mbit on J6.</td></tr>
         <tr><td>I2C1</td><td>Disabled</td></tr>
         <tr><td>DSI / display</td><td>Unused</td></tr>
         <tr><td>Audio / I2S</td><td>Not fitted</td></tr>

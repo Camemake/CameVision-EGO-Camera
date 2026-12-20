@@ -65,7 +65,7 @@
         <tr><td>DDR4 U3</td><td>K4A4G165WG（512 MB）</td><td>K4A8G165WG 16 位 1 GB</td></tr>
         <tr><td>eMMC U2A</td><td>BWCTAK611G16G</td><td>BWCTAK611G16G 16 GB</td></tr>
         <tr><td>相机 U7 / U10</td><td>SC233HGS、OX05B1S、AR0235、SC132GS、AR0234、开眸 GS2.3、AMS220</td><td>×2，各 4 通道 MIPI。SC233HGS 为 I2C 0x30。OX05B1S 和 AR0235 为 I2C 0x36。CAM0 走 I2C3。CAM1 为软件模拟 I2C。</td></tr>
-        <tr><td>以太网</td><td>RV1126B FEPHY</td><td>100 Mbit。带网络变压器和 8 针连接器 J6。</td></tr>
+        <tr><td>以太网</td><td>RV1126B GMAC</td><td>1000 Mbit。带网络变压器和 8 针连接器 J6。</td></tr>
         <tr><td>安全芯片 U25</td><td>ATECC608C</td><td>可选。I2C5。</td></tr>
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>电源管理</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
@@ -170,7 +170,7 @@
         <tr><td>UART2 TX/RX/CTS</td><td>UART2M0</td><td>蓝牙</td></tr>
         <tr><td>UART2 RTS</td><td>GPIO3_A6</td><td>蓝牙 RTS 作 GPIO</td></tr>
         <tr><td>USB-C J3</td><td>USB2 + USB3 DRD</td><td>ADB 配件，<code>dr_mode</code> 外设</td></tr>
-        <tr><td>以太网 J6</td><td>FEPHY TX/RX</td><td>100 Mbit，网络变压器，8 针连接器</td></tr>
+        <tr><td>以太网 J6</td><td>GMAC</td><td>1000 Mbit，网络变压器，8 针连接器</td></tr>
         <tr><td>BAT_CHG</td><td>GPIO0_A7 焊盘 1AC4</td><td>BQ24072 充电状态，低有效</td></tr>
         <tr><td>STATUS_LED_R</td><td>GPIO0_A6 焊盘 1AA6</td><td>RGB 共阳极，低电平点亮</td></tr>
         <tr><td>STATUS_LED_G</td><td>GPIO0_A5 焊盘 AL10</td><td>RGB 共阳极，低电平点亮</td></tr>
@@ -186,7 +186,7 @@
       <h2>未使用的模块</h2>
       <table>
         <tr><th>模块</th><th>设备树状态</th></tr>
-        <tr><td>GMAC RGMII</td><td>未使用。相机 EFSYNC 仍用 GPIO6_C2 / C3。以太网走内部 FEPHY。</td></tr>
+        <tr><td>相机 EFSYNC</td><td>GPIO6_C2 / C3。以太网为 J6 上的 1000 Mbit。</td></tr>
         <tr><td>I2C1</td><td>未启用</td></tr>
         <tr><td>DSI / 显示</td><td>未使用</td></tr>
         <tr><td>音频 / I2S</td><td>未贴装</td></tr>
