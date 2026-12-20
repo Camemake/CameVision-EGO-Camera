@@ -70,7 +70,7 @@
       <h2>This board</h2>
       <div class="grid">
         <div class="card"><strong>SKU</strong>CV-EGO01-OS · hardware V1.I1</div>
-        <div class="card"><strong>Cameras</strong>Released stereo images: SC233HGS, OX05B1S, AR0235. Also SC132GS, AR0234, Kaimou GS2.3, AMS220. Dual global shutter, 4-lane MIPI per eye. <a href="datasheet.html">Datasheet</a></div>
+        <div class="card"><strong>Cameras</strong>Released images: Two SC233HGS, Two OX05B1S, Two AR0235, and One SC233HGS. Also SC132GS, AR0234, Kaimou GS2.3, AMS220. Dual global shutter, 4-lane MIPI per eye. <a href="datasheet.html">Datasheet</a></div>
         <div class="card"><strong>Sync</strong>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. 75.0 mm baseline.</div>
         <div class="card"><strong>IMU</strong>LSM6DSVQTR ×2, 16-bit, 480 Hz. ST typical 60 µg/√Hz · 2.8 mdps/√Hz. One SPI bus beside each camera. <a href="hardware.html">Precision</a></div>
         <div class="card"><strong>Compute</strong>RV1126B · NPU · 1 GB DDR4 · 16 GB eMMC</div>
@@ -86,7 +86,7 @@
         <tr><th>Item</th><th>Value</th></tr>
         <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
         <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
-        <tr><td>Frame rate</td><td>SC233HGS: 15 / 24 / 30 / 60 fps at 1920×1200. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480. AR0235: 30 fps at 1920×1200.</td></tr>
+        <tr><td>Frame rate</td><td>SC233HGS stereo and single: 15 / 24 / 30 / 60 fps at 1920×1200. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480. AR0235: 30 fps at 1920×1200.</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · 480 Hz</td></tr>
         <tr><td>Timestamp</td><td>CLOCK_MONOTONIC_ns on frames and IMU. CLOCK_REALTIME + ISO on IMU JSON. RV-3028 sets the system clock. Record: <code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>

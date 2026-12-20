@@ -1,0 +1,14 @@
+#!/bin/sh
+# Boot: start Ego stereo web service. Does not change the USB gadget.
+# $1 is "start" from rcS.
+[ "$1" = "start" ] || [ -z "$1" ] || exit 0
+if [ -f /userdata/ego_led_status.py ] && ! ps | grep -q '[e]go_led_status'; then
+	setsid /usr/bin/python3 /userdata/ego_led_status.py \
+		</dev/null >/tmp/ego-led.log 2>&1 &
+fi
+chmod 755 /userdata/camevision-stereo.sh 2>/dev/null
+if [ ! -x /userdata/camevision-stereo.sh ]; then
+	exit 0
+fi
+setsid /bin/sh -c 'sleep 8; exec /userdata/camevision-stereo.sh' </dev/null >/userdata/ego-stereo-boot.log 2>&1 &
+exit 0

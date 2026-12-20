@@ -152,7 +152,7 @@ sync</pre>
         <tr><th>Item</th><th>Value</th></tr>
         <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
         <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
-        <tr><td>Frame rate</td><td>SC233HGS: 15, 24, 30, or 60 fps. OX05B1S: 10 fps at 2592×1944, and 20 fps at 1296×972 or 640×480. AR0235: 30 fps at 1920×1200. The next recording uses the FPS and Size selected on the live page. <a href="#fps">Settings</a>.</td></tr>
+        <tr><td>Frame rate</td><td>SC233HGS stereo and single: 15, 24, 30, or 60 fps. OX05B1S: 10 fps at 2592×1944, and 20 fps at 1296×972 or 640×480. AR0235: 30 fps at 1920×1200. The next recording uses the FPS and Size selected on the live page. <a href="#fps">Settings</a>.</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
         <tr><td>Timestamp</td><td>CLOCK_MONOTONIC_ns on frames and IMU. CLOCK_REALTIME + ISO on IMU JSON. RV-3028 sets the system clock. Record: <code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
@@ -413,7 +413,7 @@ done</pre>
         <tr><td>Turn</td><td>0, 90, 180, 270</td><td>Rotates both pictures. The recording uses the same turn.</td></tr>
         <tr><td>Swap</td><td>Button</td><td>Exchanges the left and right pictures. The motion sensor stays with its camera.</td></tr>
       </table>
-      <p>The right picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0. The left picture is CAM1, <code>/dev/video32</code>, file <code>cam_right</code>, IMU1.</p>
+      <p>On a stereo image the right picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0. The left picture is CAM1, <code>/dev/video32</code>, file <code>cam_right</code>, IMU1. On the One SC233HGS image the picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0, <code>spidev0.0</code>.</p>
 
       <h3>Depth</h3>
       <p>Press <strong>Depth</strong> at the top. The View card then shows the depth controls.</p>

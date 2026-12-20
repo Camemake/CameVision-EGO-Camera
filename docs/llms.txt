@@ -30,7 +30,7 @@ Camemake’s own demo software, board device-tree sources, and these pages are u
 - [入门 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/start.html): CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。
 
 ## Sensors
-This development kit supports SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, and AMS220. Released stereo images are SC233HGS, OX05B1S, and AR0235. The board has 1000 Mbit Ethernet and an optional ATECC608C. More cameras and optics are on [camemake.eu](https://www.camemake.eu) and [camemaker.com](https://www.camemaker.com). Lens measurement tables on the optics page are kept, including parts measured as MIRA220 / AM220, OG02C10, and OX05B1S. AMS220 is the ams part those tables measure as MIRA220 / AM220. There is no ROS driver in this release.
+This development kit supports SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, and AMS220. Released images are Two SC233HGS, Two OX05B1S, Two AR0235, and One SC233HGS. The board has 1000 Mbit Ethernet and an optional ATECC608C. More cameras and optics are on [camemake.eu](https://www.camemake.eu) and [camemaker.com](https://www.camemaker.com). Lens measurement tables on the optics page are kept, including parts measured as MIRA220 / AM220, OG02C10, and OX05B1S. AMS220 is the ams part those tables measure as MIRA220 / AM220. There is no ROS driver in this release.
 
 - [SmartSens SC233HGS](https://www.smartsenstech.com/en/gs_products): released stereo image
 - SC132GS: SmartSens, supported
@@ -41,5 +41,5 @@ This development kit supports SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou
 - AMS220: ams, supported
 
 ## Optional
-- [CameVision Ego Single Sensor](https://camemake.github.io/CameVision-EGO-Camera-Single-Sensor/): the one-camera, one-IMU board. It is not this stereo product.
+- CameVision Ego Single Sensor (CV-EGO01-SS-SC): one SC233HGS and one IMU. The same flash tool writes this board. Shop: https://www.camemake.eu/shop/camevision-ego-single-sensor-4547
 - [License](https://camemake.github.io/CameVision-EGO-Camera/LICENSE): MIT License

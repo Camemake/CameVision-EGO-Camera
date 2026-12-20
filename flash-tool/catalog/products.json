@@ -39,6 +39,26 @@
           "sensors": ["AR0235", "AR0235"]
         }
       ]
+    },
+    {
+      "id": "ego-single",
+      "name_en": "CameVision Ego Single Sensor",
+      "name_zh": "CameVision Ego 单传感器",
+      "cameras": 1,
+      "summary_en": "One-camera egocentric camera",
+      "summary_zh": "单目第一人称相机",
+      "configurations": [
+        {
+          "id": "sc233hgs-single",
+          "name_en": "One SC233HGS",
+          "name_zh": "单 SC233HGS",
+          "package": "camevision-ego-single",
+          "folder": "sc233hgs-single",
+          "flash": "cv_ego_wifi_full_flash.py",
+          "product_code": "CV-EGO01-SS-SC",
+          "sensors": ["SC233HGS"]
+        }
+      ]
     }
   ]
 }

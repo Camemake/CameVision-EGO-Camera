@@ -147,7 +147,7 @@ sync</pre>
         <tr><th>项</th><th>值</th></tr>
         <tr><td>基线</td><td>75.0 mm。右窗是 CAM0，左窗是 CAM1。深度按此基线计算。</td></tr>
         <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。</td></tr>
-        <tr><td>帧率</td><td>SC233HGS：15、24、30 或 60 fps。OX05B1S：2592×1944 为 10 fps，1296×972 或 640×480 为 20 fps。AR0235：1920×1200，30 fps。下一次录像使用现场页上选择的帧率和分辨率。<a href="#fps">设置</a>。</td></tr>
+        <tr><td>帧率</td><td>双目和单目 SC233HGS：15、24、30 或 60 fps。OX05B1S：2592×1944 为 10 fps，1296×972 或 640×480 为 20 fps。AR0235：1920×1200，30 fps。下一次录像使用现场页上选择的帧率和分辨率。<a href="#fps">设置</a>。</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A 同时控制两路 ISP。两眼同一曝光与白平衡。从模式 HDR 关闭。</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
         <tr><td>时间戳</td><td>帧与 IMU 使用 CLOCK_MONOTONIC_ns。IMU JSON 含 CLOCK_REALTIME 与 ISO。RV-3028 设置系统时钟。录像：<code>cam_left.timestamps.jsonl</code> · <code>cam_right.timestamps.jsonl</code></td></tr>
@@ -161,7 +161,7 @@ sync</pre>
       <h2>录像</h2>
       <p>标题下面那一行写出页面上选择的分辨率和帧率，然后是文件夹。Record 把这一段写到电脑的 <code>My Recordings</code>。SD Record 写到 microSD 的 <code>/mnt/sdcard/recordings</code>。</p>
       <p>卡上的录像按下停止后，按钮停在 <strong>Writing...</strong>。卡先不要拔。两个成片都写完，按钮才会回到 SD Record。</p>
-      <p>每一段包含 <code>cam_left.mp4</code>、<code>cam_right.mp4</code>、时间戳、两路 IMU 和 <code>manifest.json</code>。画面方向与现场页一致。右窗是 CAM0、<code>/dev/video24</code>、<code>cam_left.mp4</code>、IMU0。左窗是 CAM1、<code>/dev/video32</code>、<code>cam_right.mp4</code>、IMU1。</p>
+      <p>每一段包含 <code>cam_left.mp4</code>、<code>cam_right.mp4</code>、时间戳、两路 IMU 和 <code>manifest.json</code>。画面方向与现场页一致。双目镜像的右窗是 CAM0、<code>/dev/video24</code>、<code>cam_left.mp4</code>、IMU0。左窗是 CAM1、<code>/dev/video32</code>、<code>cam_right.mp4</code>、IMU1。单 SC233HGS 镜像只有 CAM0、<code>/dev/video24</code>、<code>cam_left.mp4</code>、IMU0、<code>spidev0.0</code>。</p>
     </div>
   </section>
   <section>
