@@ -1,0 +1,17 @@
+---
+description: CameVision EGO camera development. Control, compile, backend, frontend, phone, flash.
+alwaysApply: true
+---
+
+# CameVision EGO
+
+Follow `AGENTS.md`. Read `agent/START.md` before camera work.
+
+This repository is the public source for CameVision EGO and CameVision Ego Single Sensor. Use it to control the camera and to write a board program, a compiled library, a backend, a frontend, or a phone app.
+
+- USB is ADB `2207:0006`. Forward ports 8081 and 8083. Live page: `http://127.0.0.1:8081/`.
+- Stereo right picture is CAM0, `/dev/video24`, `cam_left`, IMU0. Left picture is CAM1, `/dev/video32`, `cam_right`, IMU1.
+- Control routes are in `agent/API.md`. Compile steps are in `agent/BUILD.md`.
+- Custom files go in `/userdata`. Leave `ego_led_status.py` running.
+- Keep USB on ADB unless the task selects UVC or the phone.
+- This release has no ROS driver.

@@ -8,6 +8,10 @@ Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.githu
 Offline package (images, Windows host tools, Python, compiler): [V1.3.5 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5).  
 Shop: [CameVision EGO](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414) and [CameVision Ego Single Sensor](https://www.camemake.eu/shop/camevision-ego-single-sensor-4547).
 
+## Develop with a coding tool
+
+Open this repository in the coding tool. The tool loads [`AGENTS.md`](AGENTS.md). The guides in [`agent/`](agent/) cover camera control, compile, a board program, a backend, a frontend, a phone app, recording, and flash. The file each tool reads is listed in [`agent/TOOLS.md`](agent/TOOLS.md).
+
 ## System
 
 | | |
