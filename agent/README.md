@@ -1,6 +1,6 @@
 # CameVision EGO agent guides
 
-These files are the development instructions for CameVision EGO and CameVision Ego Single Sensor. An AI coding tool, or a person, can use them to control the camera and to write custom software.
+This directory holds every development instruction for CameVision EGO and CameVision Ego Single Sensor. The guides are the Markdown files here. The folder for each coding tool is inside this same directory.
 
 Start with [START.md](START.md). Then open the guide for the job.
 

@@ -1,4 +1,4 @@
 read:
-  - AGENTS.md
+  - agent/AGENTS.md
   - agent/START.md
   - agent/API.md

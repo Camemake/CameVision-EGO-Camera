@@ -10,7 +10,7 @@ Shop: [CameVision EGO](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-d
 
 ## Develop with a coding tool
 
-Open this repository in the coding tool. The tool loads [`AGENTS.md`](AGENTS.md). The guides in [`agent/`](agent/) cover camera control, compile, a board program, a backend, a frontend, a phone app, recording, and flash. The file each tool reads is listed in [`agent/TOOLS.md`](agent/TOOLS.md).
+Open this repository in the coding tool. Every instruction folder is inside [`agent/`](agent/). Start with [`agent/START.md`](agent/START.md). The guides cover camera control, compile, a board program, a backend, a frontend, a phone app, recording, and flash. The file each tool reads is listed in [`agent/TOOLS.md`](agent/TOOLS.md).
 
 ## System
 
