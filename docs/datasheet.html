@@ -44,6 +44,7 @@
         <a href="mechanical.html">Mechanical</a>
         <a href="optics.html">Optics</a>
         <a href="software.html">Software</a>
+        <a href="calibration.html">Calibration</a>
         <a class="active" href="datasheet.html">Datasheet</a>
       </nav>
       <div class="lang"><a class="on" href="datasheet.html">EN</a><a href="zh/datasheet.html">中文</a></div>
@@ -202,7 +203,7 @@
         <tr><td>eMMC</td><td>BWCTAK611G16G, 16 GB</td></tr>
         <tr><td>Kernel</td><td>6.1.141-rt52</td></tr>
         <tr><td>Cameras</td><td>×2, 4-lane MIPI each, 27 MHz XVCLK. Released stereo images: SC233HGS, OX05B1S, AR0235. Also SC132GS, AR0234, Kaimou GS2.3, AMS220</td></tr>
-        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. Continuous trigger.</td></tr>
+        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. Continuous trigger. Multi-camera time sync over Bluetooth LE. One dual board is the master clock. Dual and single boards stay within 1 ms.</td></tr>
         <tr><td>Frame rate</td><td>SC233HGS: 15 / 24 / 30 / 60 fps at 1920×1200. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480. AR0235: 30 fps at 1920×1200.</td></tr>
         <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
@@ -317,7 +318,7 @@
       <table>
         <tr><th>Item</th><th>Value</th></tr>
         <tr><td>Live page</td><td><code>python tools/cv_ego_page.py</code></td></tr>
-        <tr><td>Calibration</td><td><code>/cal</code> on the stereo page</td></tr>
+        <tr><td>Calibration</td><td><code>/cal</code> on the stereo page. Procedure: <a href="calibration.html">Calibration</a></td></tr>
         <tr><td>IMU HUD</td><td>forwarded with the stereo page</td></tr>
         <tr><td>3A</td><td><code>rkaiq_3A_server</code></td></tr>
         <tr><td>IQ</td><td>SC233HGS, OX05B1S, and AR0235 each use the IQ file for that image</td></tr>

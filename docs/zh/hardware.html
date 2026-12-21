@@ -42,6 +42,7 @@
         <a href="mechanical.html">结构</a>
         <a href="optics.html">光学</a>
         <a href="software.html">软件</a>
+        <a href="calibration.html">标定</a>
         <a href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../hardware.html">EN</a><a class="on" href="hardware.html">中文</a></div>
@@ -70,7 +71,7 @@
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>电源管理</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
         <tr><td>RTC</td><td>RV-3028-C7</td><td>I2C2 0x52</td></tr>
-        <tr><td>Wi-Fi / 蓝牙</td><td>VS6621S80 U14</td><td>SDMMC1 + UART2</td></tr>
+        <tr><td>Wi-Fi / 蓝牙</td><td>VS6621S80 U14</td><td>SDMMC1 + UART2。蓝牙低功耗传送多机时间同步。</td></tr>
         <tr><td>充电</td><td>BQ24072RGTR U13</td><td>250 mA 快充</td></tr>
         <tr><td>microSD</td><td>U6 475710001</td><td>SDMMC0，1.8 V VDD</td></tr>
       </table>
@@ -98,6 +99,7 @@
         <tr><td>PWR_EN_1.2V</td><td>GPIO0_B2 焊盘 1AC2</td><td>U18 DVDD 1.2 V</td></tr>
       </table>
       <p>连续触发。FSYNC 与 EFSYNC 共用同一节拍。I2C4 关闭。相机 EFSYNC 仍用 GPIO6_C2 / C3。SC233HGS 芯片 ID <code>0xcb61</code>。</p>
+      <p>每块板可以设为主时钟或从机。一块双目板作为主时钟。蓝牙低功耗把主时钟时间送到每一块双目板和单传感器板。开机时主机给出当前主时钟时间。从机每 30 秒发送一次短 ping。各相机保持在 1 ms 以内。录像使用主时钟时间。</p>
     </div>
   </section>
   <section>

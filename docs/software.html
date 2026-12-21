@@ -43,6 +43,7 @@
         <a href="mechanical.html">Mechanical</a>
         <a href="optics.html">Optics</a>
         <a class="active" href="software.html">Software</a>
+        <a href="calibration.html">Calibration</a>
         <a href="datasheet.html">Datasheet</a>
       </nav>
       <div class="lang"><a class="on" href="software.html">EN</a><a href="zh/software.html">中文</a></div>
@@ -64,7 +65,7 @@
       <h2>Where it runs</h2>
       <table>
         <tr><th>Place</th><th>What sits there</th></tr>
-        <tr><td>This PC</td><td>USB driver, flash, overlay push, ADB forwards, diagnostics, session writer</td></tr>
+        <tr><td>This PC</td><td>USB driver, flash, overlay push, ADB forwards, diagnostics, session writer, cobot host on <code>127.0.0.1:8082</code>, ChArUco fisheye solve</td></tr>
         <tr><td>Board <code>/userdata</code></td><td>Stereo page, FSYNC/EFSYNC, IMU HUD, calibration UI, Wi-Fi STA, IQ JSON, native matcher, boot scripts</td></tr>
         <tr><td>Board kernel</td><td>Device tree, CSI, I2C/SPI, SDIO Wi-Fi, ADB gadget. One tree per image: <code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>, <code>-ox05b1s.dts</code>, <code>-ar0235.dts</code></td></tr>
       </table>
@@ -84,6 +85,7 @@
         <tr><td>Two AR0235</td><td>1920×1200 at 30 fps. Also 1280×800 and 960×600.</td><td><code>camevision_boot_ar0235_nosync.img</code></td><td>0x36</td></tr>
       </table>
       <p>On all three images the right picture is CAM0, <code>/dev/video24</code>, file <code>cam_left</code>, IMU0. The left picture is CAM1, <code>/dev/video32</code>, file <code>cam_right</code>, IMU1. The board has 1000 Mbit Ethernet and an optional ATECC608C.</p>
+      <p>Each board can be the master clock or a slave. One dual-camera board is the master. Bluetooth LE carries the master time to every dual and single board. At boot the master gives the current master time. A slave sends a short ping every 30 seconds. The cameras stay within 1 ms. Recordings use the master time.</p>
     </div>
   </section>
   <section>
@@ -152,7 +154,7 @@ sync</pre>
       <table>
         <tr><th>Item</th><th>Value</th></tr>
         <tr><td>Baseline</td><td>75.0 mm. The right pane is CAM0. The left pane is CAM1. Depth uses this baseline.</td></tr>
-        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle.</td></tr>
+        <tr><td>Sync</td><td>RV1126B GPIO FSYNC + EFSYNC, direct SoC control. Maximum the RV1126B can handle. Multi-camera time sync over Bluetooth LE. One dual board is the master clock. Dual and single boards stay within 1 ms.</td></tr>
         <tr><td>Frame rate</td><td>SC233HGS stereo and single: 15, 24, 30, or 60 fps. OX05B1S: 10 fps at 2592×1944, and 20 fps at 1296×972 or 640×480. AR0235: 30 fps at 1920×1200. The next recording uses the FPS and Size selected on the live page. <a href="#fps">Settings</a>.</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A on both ISPs. Same exposure and AWB on both eyes. Slave HDR off.</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
@@ -427,7 +429,7 @@ done</pre>
         <tr><td>Resolution</td><td>SC233HGS and AR0235: 1920×1200, 1280×800, 960×600. OX05B1S: 1296×972, 864×648, 648×486.</td><td>Pixel size of the depth picture. The depth JPEG is this size.</td></tr>
         <tr><td>Warning</td><td>Checkbox</td><td>Shows or hides the note to calibrate the cameras before trusting the depth.</td></tr>
       </table>
-      <p>Calibrate is the link on that note and in the top bar. A finished calibration writes <code>/userdata/camevision/npu_depth.json</code>. The depth view uses that file.</p>
+      <p>Calibrate is the link on that note and in the top bar. A finished manual calibration writes <code>/userdata/camevision/npu_depth.json</code>. The depth view uses that file. The cobot ChArUco solve writes <code>/userdata/camevision/charuco_calib.json</code>. The procedure is on the <a href="calibration.html">Calibration</a> page.</p>
 
       <h3>Link</h3>
       <table>
@@ -608,7 +610,19 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>Calibration UI</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td>
           <td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td>
-          <td>Browser UI. Writes <code>/userdata/ego_calib.json</code> through the live page (<code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>).</td>
+          <td>Browser UI. Manual calibration writes <code>/userdata/ego_calib.json</code> and <code>/userdata/camevision/npu_depth.json</code>. Cobot calibration runs on the PC host at port 8082 and writes <code>/userdata/camevision/charuco_calib.json</code>. See <a href="calibration.html">Calibration</a>.</td>
+        </tr>
+        <tr>
+          <td>Cobot client</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_hitbot.py"><code>tools/ego_hitbot.py</code></a></td>
+          <td>PC, XML-RPC <code>192.168.58.2:20003</code></td>
+          <td>Hitbot / Fairino client. Read joints, move, release, hold, and stop. See <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/COBOT.md">camera/COBOT.md</a>.</td>
+        </tr>
+        <tr>
+          <td>Cobot calibration host</td>
+          <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_cal.py"><code>tools/ego_cobot_cal.py</code></a></td>
+          <td>PC, <code>127.0.0.1:8082</code></td>
+          <td>ChArUco detection, pose list, fisheye solve, and the SoM write. <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_example.py"><code>tools/ego_cobot_example.py</code></a> reads the arm and does not move it.</td>
         </tr>
         <tr>
           <td>Focus / MTF</td>
@@ -658,7 +672,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td><code>/stat</code></td><td>JSON status</td></tr>
         <tr><td><code>/imu</code></td><td>JSON from :8083</td></tr>
         <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC status</td></tr>
-        <tr><td><code>/cal</code></td><td>Calibration UI</td></tr>
+        <tr><td><code>/cal</code></td><td>Calibration UI. Cobot host routes are on <code>127.0.0.1:8082</code></td></tr>
         <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>Calibration session</td></tr>
         <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
         <tr><td><code>/align</code></td><td>Stereo align</td></tr>

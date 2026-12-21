@@ -42,6 +42,7 @@
         <a href="mechanical.html">结构</a>
         <a href="optics.html">光学</a>
         <a href="software.html">软件</a>
+        <a href="calibration.html">标定</a>
         <a class="active" href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../datasheet.html">EN</a><a class="on" href="datasheet.html">中文</a></div>
@@ -201,7 +202,7 @@
         <tr><td>eMMC</td><td>BWCTAK611G16G，16 GB</td></tr>
         <tr><td>内核</td><td>6.1.141-rt52</td></tr>
         <tr><td>相机</td><td>×2，各 4 通道 MIPI，27 MHz XVCLK。已发布双目镜像：SC233HGS、OX05B1S、AR0235。另支持 SC132GS、AR0234、开眸 GS2.3、AMS220</td></tr>
-        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。连续触发。</td></tr>
+        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。连续触发。多机时间同步走蓝牙低功耗。一块双目板作为主时钟。双目板和单传感器板保持在 1 ms 以内。</td></tr>
         <tr><td>帧率</td><td>SC233HGS：1920×1200，15 / 24 / 30 / 60 fps。OX05B1S：2592×1944 为 10 fps；1296×972 和 640×480 为 20 fps。AR0235：1920×1200，30 fps。</td></tr>
         <tr><td>基线</td><td>75.0 mm。右窗是 CAM0，左窗是 CAM1。深度按此基线计算。</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A 同时控制两路 ISP。两眼同一曝光与白平衡。从模式 HDR 关闭。</td></tr>
@@ -317,7 +318,7 @@
       <table>
         <tr><th>项目</th><th>内容</th></tr>
         <tr><td>现场页</td><td><code>python tools/cv_ego_page.py</code></td></tr>
-        <tr><td>标定</td><td>立体页上的 <code>/cal</code></td></tr>
+        <tr><td>标定</td><td>立体页上的 <code>/cal</code>。步骤见 <a href="calibration.html">标定</a></td></tr>
         <tr><td>IMU 抬头显示</td><td>与立体页一同转发</td></tr>
         <tr><td>3A</td><td><code>rkaiq_3A_server</code></td></tr>
         <tr><td>IQ</td><td>SC233HGS、OX05B1S 和 AR0235 各用该镜像的 IQ 文件</td></tr>

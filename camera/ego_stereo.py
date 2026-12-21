@@ -9,9 +9,7 @@ import math
 import mmap
 import os
 import queue
-import re
 import select
-import signal
 import socket
 import struct
 import subprocess
@@ -62,7 +60,7 @@ TJ = "/oem/usr/lib/libturbojpeg.so"
 CALIB_PATH = "/userdata/ego_calib.json"
 CAL_HTML = "/userdata/ego_calib.html"
 LOGO_PATH = "/userdata/camemake-logo.png"
-BASELINE_MM = 75.0
+BASELINE_MM = 73.0
 DISTANCE_MM = 1000.0
 
 # Fine grid is 640x400 (3 sensor pixels per match cell). At f=1260 px that
@@ -601,7 +599,7 @@ function blk(l,i,d,s,fps){
  return l+"  "+(i.bus||"")+"\\n"+(i.t_iso||d.t_iso||"")+
   "\\nIMU "+n(i.read_hz||d.read_hz,0)+" Hz   color "+n(fps==null?(s&&s.color_fps):fps,1)+" fps"+
   "\\n|a| "+n(i.a_g,3)+" g   w "+n(i.gx,1)+" "+n(i.gy,1)+" "+n(i.gz,1)+
-  "\\nbaseline 75.000 mm  "+((s&&s.w&&s.h)?(s.w+"×"+s.h):(res.value||"1920x1200"));
+  "\\nbaseline 73.000 mm  "+((s&&s.w&&s.h)?(s.w+"×"+s.h):(res.value||"1920x1200"));
 }
 async function recWhere(){
  try{
@@ -733,7 +731,6 @@ async function t(){
  try{ d=await (await fetch("/imu")).json(); }catch(e){}
  if(!d){ try{ d=await (await fetch("http://127.0.0.1:8083/")).json(); }catch(e){} }
  try{ s=await (await fetch("/stat")).json(); }catch(e){}
- if(s && !!s.rec_on!==!!window._recOn){ window._recOn=!!s.rec_on; applyLook({rotate:rot.value, swap:window._swapEyes}); }
  if(Date.now()-wifiAt>2000){
   wifiAt=Date.now();
   fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(c){
@@ -1072,7 +1069,7 @@ function applyLook(c){
  if(rot===360) rot=0;
  if([0,90,180,270].indexOf(rot)<0) rot=180;
  window._swapEyes=!!c.swap;
- var turn=window._recOn?"none":("rotate("+rot+"deg)");
+ var turn="rotate("+rot+"deg)";
  var pics=document.querySelectorAll("img.v");
  for(var i=0;i<pics.length;i++) pics[i].style.transform=pics[i].id==="imgD"?"":turn;
  if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
@@ -1296,12 +1293,7 @@ def _rot180_nv12(src, dst, w: int, h: int) -> None:
         fn.restype = None
         _rot180 = fn
     n = w * h * 3 // 2
-    if len(src) < n or len(dst) < n:
-        raise ValueError("NV12 rotate buffer is smaller than %dx%d" % (w, h))
-    try:
-        s = (ctypes.c_ubyte * n).from_buffer(src)
-    except TypeError:
-        s = (ctypes.c_ubyte * n).from_buffer_copy(src)
+    s = (ctypes.c_ubyte * n).from_buffer(src)
     d = (ctypes.c_ubyte * n).from_buffer(dst)
     _rot180(s, int(w), int(h), d, int(w))
 
@@ -1565,15 +1557,13 @@ def _npu_cal_load() -> None:
     try:
         with open(NPU_CAL_PATH, encoding="utf-8") as fh:
             data = json.load(fh)
-        if isinstance(data, dict) and (not shared.get("sensor") or data.get("sensor") == shared["sensor"]):
+        if isinstance(data, dict):
             shared["npu_cal"] = data
     except (OSError, ValueError):
         pass
 
 
 def _npu_cal_save(data: dict) -> None:
-    if shared.get("sensor"):
-        data = {**data, "sensor": shared["sensor"]}
     os.makedirs("/userdata/camevision", exist_ok=True)
     tmp = NPU_CAL_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -2109,22 +2099,13 @@ def find_board_np(img, cols: int, rows: int):
 
 def cal_loop() -> None:
     """Checkerboard lock runs on the board from the live 1920 NV12 Y plane."""
-    seen = None
     while True:
         if not cal["running"]:
             if not cal.get("result"):
                 cal["hint"] = "Live preview is on. Press Start, then move the device around the board."
             time.sleep(0.08)
             continue
-        if shared.get("sensor") == "AR0235":
-            a, b = shared.get("cal_" + LEFT_KEY), shared.get("cal_" + RIGHT_KEY)
-            if not a or not b or abs(a[0] - b[0]) > 18_000_000 or (a[0], b[0]) == seen:
-                time.sleep(0.02)
-                continue
-            seen = a[0], b[0]
-            left, right = a[1], b[1]
-        else:
-            left, right = eyes()
+        left, right = eyes()
         if not left or not right:
             cal["hint"] = "Waiting for both cameras…"
             time.sleep(0.03)
@@ -2638,6 +2619,60 @@ def _isp_blocks_on() -> bool:
     return awb("/proc/rkisp-vir0") and awb("/proc/rkisp-vir2")
 
 
+def _3a_log() -> str:
+    try:
+        return open("/tmp/rkaiq.log", encoding="utf-8", errors="replace").read()
+    except OSError:
+        return ""
+
+
+def _3a_both_prepared() -> bool:
+    text = _3a_log()
+    return (
+        "cid[0] rk_aiq_uapi2_sysctl_prepare success" in text
+        and "cid[1] rk_aiq_uapi2_sysctl_prepare success" in text
+    )
+
+
+def _3a_both_started() -> bool:
+    text = _3a_log()
+    return (
+        "cid[0] rk_aiq_uapi2_sysctl_start success" in text
+        and "cid[1] rk_aiq_uapi2_sysctl_start success" in text
+    )
+
+
+def _wait_3a_prepared(timeout: float = 12.0) -> bool:
+    """Both cameras must finish 3A prepare before either one streams.
+    A camera that streams first stays on the blue IQ default, and starting
+    3A after the stream is already up never attaches."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        if _3a_both_prepared():
+            return True
+        time.sleep(0.1)
+    print("isp: 3A did not prepare both eyes", flush=True)
+    return False
+
+
+def _recover_3a_order() -> None:
+    """A live restart of 3A cannot attach to a stream that is already up."""
+    n = 0
+    try:
+        n = int(open("/tmp/ego-3a-recover", encoding="utf-8").read().strip() or "0")
+    except Exception:
+        n = 0
+    if n >= 2:
+        print("isp: 3A start still missing", flush=True)
+        return
+    try:
+        open("/tmp/ego-3a-recover", "w", encoding="utf-8").write(str(n + 1))
+    except OSError:
+        pass
+    print("isp: restarting cameras so both eyes start 3A", flush=True)
+    os._exit(3)
+
+
 def _start_3a(env: dict) -> None:
     log = open("/tmp/rkaiq.log", "wb")
     subprocess.Popen(
@@ -2660,33 +2695,22 @@ def ensure_companions() -> None:
     env["PATH"] = "/oem/usr/bin:/usr/sbin:/sbin:/usr/bin:/bin:" + env.get("PATH", "")
     env["LD_LIBRARY_PATH"] = "/oem/usr/lib:/oem/lib:" + env.get("LD_LIBRARY_PATH", "")
     env.pop("LD_PRELOAD", None)
-    if not _ps_has("rkaiq_3A_server"):
-        try:
-            _start_3a(env)
-            print("isp: started rkaiq_3A_server", flush=True)
-        except Exception as exc:
-            print("isp start", exc, flush=True)
-    elif (
-        shared.get("cam0")
-        and shared.get("cam1")
-        and not _isp_blocks_on()
-        and time.monotonic() - float(shared.get("_isp_started_t") or 0) > 5.0
-        and int(shared.get("_isp_kick") or 0) < 2
-    ):
-        try:
-            subprocess.call(
-                ["killall", "rkaiq_3A_server"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            time.sleep(0.5)
-            _start_3a(env)
-            shared["_isp_kick"] = int(shared.get("_isp_kick") or 0) + 1
-            print("isp: reattached rkaiq_3A_server", flush=True)
-        except Exception as exc:
-            print("isp reattach", exc, flush=True)
-    elif _isp_blocks_on():
+    both_streaming = bool(shared.get("cam0") and shared.get("cam1"))
+    if not both_streaming:
+        pass
+    elif _3a_both_started():
         shared["_isp_kick"] = 0
+        try:
+            os.remove("/tmp/ego-3a-recover")
+        except OSError:
+            pass
+    elif (
+        time.monotonic() - float(shared.get("_isp_stream_t") or shared.get("_isp_started_t") or 0) > 6.0
+        and int(shared.get("_isp_kick") or 0) < 1
+    ):
+        shared["_isp_kick"] = 1
+        # Starting 3A on a stream that is already up leaves both eyes blue.
+        _recover_3a_order()
     if not _ps_has("ego_imu_hud"):
         try:
             try:
@@ -2874,10 +2898,14 @@ def _arm_rate() -> None:
             _iq_update(fps=int(used))
         except Exception as exc:
             print("iq fps", exc, flush=True)
+        # Prepare both eyes before either stream. A camera that opens first,
+        # or a 3A start after STREAMON, stays on the blue IQ default.
         try:
             _start_3a(env)
+            if _wait_3a_prepared():
+                print("isp: 3A prepared both eyes", flush=True)
         except Exception as exc:
-            print("3a restart", exc, flush=True)
+            print("isp start", exc, flush=True)
         if CAM_SYNC is not None:
             try:
                 CAM_SYNC.set_fps(float(used))
@@ -3097,6 +3125,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
         print("grab %s dma %s buffers %d" % (key, dma_ok, count), flush=True)
         shared["wb_apply"] = _wb_apply
         shared["wb_note"] = _wb_note
+        if not shared.get("_isp_stream_t"):
+            shared["_isp_stream_t"] = time.monotonic()
         eye = "ov0" if key == "cam0" else "ov1"
         work = queue.Queue(maxsize=1)
         done = queue.Queue()
@@ -4626,69 +4656,12 @@ def _npu_tiles_nv12(planes) -> bytearray:
     return buf
 
 
-def _npu_fast_paint() -> None:
-    """Encode the fast depth map off the infer thread so 15 and 20 can be asked honestly."""
-    seen = None
-    while True:
-        norm = shared.get("_npu_paint")
-        if norm is None or norm is seen:
-            time.sleep(0.002)
-            continue
-        seen = norm
-        try:
-            import cv2
-            import numpy as np
-
-            dw, dh = _depth_size()
-            color = str(shared.get("depth_color") or "jet")
-            lut = shared.get("_heat_lut")
-            if lut is None or lut[0] != color:
-                table = _DEPTH_LUTS.get(color) or LUT
-                bend = [min(255, int(round(255.0 * (i / 255.0) ** 0.7))) for i in range(256)]
-                lut_y = np.array([[table[bend[i]][0]] for i in range(256)], dtype=np.uint8)
-                lut_u = np.array([[table[bend[i]][1]] for i in range(256)], dtype=np.uint8)
-                lut_v = np.array([[table[bend[i]][2]] for i in range(256)], dtype=np.uint8)
-                shared["_heat_lut"] = (color, lut_y, lut_u, lut_v)
-            else:
-                _, lut_y, lut_u, lut_v = lut
-            y = cv2.resize(cv2.LUT(norm, lut_y), (dw, dh), interpolation=cv2.INTER_NEAREST)
-            half = cv2.resize(norm, (dw // 2, dh // 2), interpolation=cv2.INTER_NEAREST)
-            u = cv2.LUT(half, lut_u)
-            v = cv2.LUT(half, lut_v)
-            dframe = dw * dh * 3 // 2
-            raw = bytearray(dframe)
-            nv = np.frombuffer(raw, dtype=np.uint8)
-            nv[: dw * dh] = y.reshape(-1)
-            chroma = nv[dw * dh :].reshape(-1, 2)
-            chroma[:, 0] = u.reshape(-1)
-            chroma[:, 1] = v.reshape(-1)
-            frame, ew, eh = _turned_depth(raw, int(dw), int(dh))
-            enc = (shared.get("enc_depth") or {}).get((int(ew), int(eh)))
-            if enc is None:
-                enc = _rtsp_encoder(int(ew), int(eh))
-                shared.setdefault("enc_depth", {})[(int(ew), int(eh))] = enc
-            if isinstance(enc, (TurboEnc, MppEnc)):
-                jpg = enc.encode(frame)
-                if jpg:
-                    _show_jpg("xyz", jpg)
-            shared["depth_frame"] = (dw, dh)
-            shared["_paint_n"] = int(shared.get("_paint_n") or 0) + 1
-            now = time.monotonic()
-            t0p = float(shared.get("_paint_t0") or 0.0)
-            if t0p <= 0.0:
-                shared["_paint_t0"] = now
-            elif now - t0p >= 1.0:
-                shared["depth_fps"] = shared["_paint_n"] / (now - t0p)
-                shared["heat_fps"] = shared["depth_fps"]
-                shared["_paint_n"] = 0
-                shared["_paint_t0"] = now
-        except Exception as exc:
-            shared["_depth_err"] = "paint_" + type(exc).__name__
-
-
 def npu_depth_loop() -> None:
     """One-camera depth on the NPU, then a full-frame upsample on the NPU."""
-    threading.Thread(target=_npu_fast_paint, daemon=True).start()
+    try:
+        os.sched_setaffinity(0, {3})
+    except Exception:
+        pass
     try:
         open("/sys/class/devfreq/22000000.npu/min_freq", "w").write("950000000\n")
     except Exception:
@@ -4821,11 +4794,7 @@ def npu_depth_loop() -> None:
             if nowp < next_t:
                 time.sleep(next_t - nowp)
             shared["_depth_next"] = time.monotonic() + period
-            flat = small.reshape(-1)
-            step = max(1, int(flat.size) // 256)
-            sample_px = flat[::step]
-            lo = float(sample_px.min())
-            hi = float(sample_px.max())
+            lo, hi = (float(v) for v in np.percentile(small, (2, 98)))
             if float(small.mean()) >= 235.0 and (hi - lo) <= 24.0:
                 prev = None
                 shared["depth_blank"] = True
@@ -4889,9 +4858,7 @@ def npu_depth_loop() -> None:
             shared["disp_wh"] = (nx * grid_w, ny * grid_h)
             infer_ms = (time.monotonic() - t_inf) * 1000
             t_paint = time.monotonic()
-            if show and acc == "fast":
-                shared["_npu_paint"] = norm.copy()
-            elif show:
+            if show:
                 dw, dh = _depth_size()
                 raw = None
                 if acc != "fast":
@@ -4955,15 +4922,14 @@ def npu_depth_loop() -> None:
                 fps = n / (now - t0)
                 n = 0
                 t0 = now
-                if not (show and acc == "fast"):
-                    shared["depth_fps"] = fps
-                    shared["heat_fps"] = fps
+                shared["depth_fps"] = fps
+                shared["heat_fps"] = fps
                 if shared.get("view") != "depth":
                     continue
                 dw, dh = shared.get("depth_frame") or _depth_size()
                 if _ox_board():
                     _ox_set_stat()
-                elif AR_CAMERA is None:
+                else:
                     set_stat(
                         color_fps=float(shared.get("color_fps") or 0.0),
                         depth_fps=fps,
@@ -6178,26 +6144,18 @@ def _ox_i2c(bus: int, reg: int, val: int | None = None) -> int:
 
 
 def _ox_put(bus: int, reg: int, val: int) -> None:
-    """Write once and confirm once. A streaming sensor often reads back the
-    value from the previous frame, and repeating the write tears that frame."""
     val &= 0xFF
     last = "none"
-    for _ in range(2):
+    for _ in range(6):
         try:
             _ox_i2c(bus, reg, val)
-        except OSError as exc:
-            last = str(exc)
-            time.sleep(0.002)
-            continue
-        time.sleep(0.002)
-        try:
             got = _ox_i2c(bus, reg)
+            if got == val:
+                return
+            last = "%02x" % got
         except OSError as exc:
             last = str(exc)
-            continue
-        if got == val:
-            return
-        last = "%02x" % got
+        time.sleep(0.001)
     print("ox i2c%d 0x%04x want %02x got %s" % (bus, reg, val, last), flush=True)
 
 
@@ -6240,25 +6198,6 @@ def _ox_snap_lines(lines: int) -> int:
     return min(_ox_lines_max(), snapped)
 
 
-def _ox_hold_sync() -> None:
-    """The loaded module leaves the frame at the 68 fps table (VTS 0x0850)
-    and 0x3823 with the stall bit set. The 20 Hz pulse then cuts the frame
-    in half, so the picture flickers and the meter reads about half.
-    A long VTS makes the pulse the frame clock. 0x3823 bit5 follows the
-    pulse and bit4 must stay clear."""
-    for bus in _OX_BUSES:
-        try:
-            sync = _ox_i2c(bus, 0x3823)
-            vts = (_ox_i2c(bus, 0x380E) << 8) | _ox_i2c(bus, 0x380F)
-        except OSError:
-            continue
-        if sync != 0x20:
-            _ox_put(bus, 0x3823, 0x20)
-        if vts != 0x4000:
-            _ox_put(bus, 0x380E, 0x40)
-            _ox_put(bus, 0x380F, 0x00)
-
-
 def _ox_apply_locked() -> None:
     lines = _ox_snap_lines(_ox_ae["lines"])
     _ox_ae["lines"] = lines
@@ -6273,28 +6212,13 @@ def _ox_apply_locked() -> None:
         _ox_put(bus, 0x3509, ag_l)
         _ox_put(bus, 0x350A, dg_h)
         _ox_put(bus, 0x350B, dg_l)
-    _ox_hold_sync()
-
-
-def _ox_word(bus: int, hi: int, lo: int) -> int | None:
-    """Read a 16-bit sensor register twice. A split read comes back as
-    0x0095 or 0x0500 and the page slider jumps even though the frame did not."""
-    a = (_ox_i2c(bus, hi) << 8) | _ox_i2c(bus, lo)
-    b = (_ox_i2c(bus, hi) << 8) | _ox_i2c(bus, lo)
-    if a != b:
-        return None
-    return a
 
 
 def _ox_eye(bus: int) -> dict:
     try:
-        lines = _ox_word(bus, 0x3501, 0x3502)
-        ag = _ox_word(bus, 0x3508, 0x3509)
-        dg = _ox_word(bus, 0x350A, 0x350B)
-        if lines is None or ag is None or dg is None:
-            raise OSError("split read")
-        again = _ox_gain_real((ag >> 8) & 0xFF, ag & 0xFF)
-        dgain = _ox_gain_real((dg >> 8) & 0xFF, dg & 0xFF)
+        lines = (_ox_i2c(bus, 0x3501) << 8) | _ox_i2c(bus, 0x3502)
+        again = _ox_gain_real(_ox_i2c(bus, 0x3508), _ox_i2c(bus, 0x3509))
+        dgain = _ox_gain_real(_ox_i2c(bus, 0x350A), _ox_i2c(bus, 0x350B))
     except OSError:
         lines = int(_ox_ae["lines"])
         again = float(_ox_ae["again"])
@@ -6317,6 +6241,14 @@ def _ox_ae_publish() -> None:
     with _ox_ae_lock:
         left = _ox_eye(6)
         right = _ox_eye(3)
+        if (
+            left["lines"] != right["lines"]
+            or abs(left["again"] - right["again"]) > 0.2
+            or abs(left["dgain"] - right["dgain"]) > 0.2
+        ):
+            _ox_apply_locked()
+            left = _ox_eye(6)
+            right = _ox_eye(3)
         light = _ox_ae["light"]
         manual = _ox_ae["manual"]
         hdr = 1 if _ox_ae["hdr"] else 0
@@ -6390,50 +6322,30 @@ def _ox_ymean(name: str) -> float | None:
 
 
 def _ox_ae_loop() -> None:
-    outside = 0
     while True:
         time.sleep(0.4)
-        _ox_hold_sync()
         y0, y1 = _ox_ymean("cam0"), _ox_ymean("cam1")
         samples = [y for y in (y0, y1) if y is not None]
         if not samples:
             _ox_ae_publish()
             continue
-        # A torn frame reads about half of the other eye. One of those
-        # was pulling the average under the floor and the loop then
-        # doubled the exposure, which is the flicker.
-        if len(samples) == 2 and min(samples) < max(samples) * 0.75:
-            y = max(samples)
-        else:
-            y = sum(samples) / len(samples)
+        y = sum(samples) / len(samples)
         with _ox_ae_lock:
-            if _ox_ae["manual"]:
-                outside = 0
-            else:
+            if not _ox_ae["manual"]:
                 step = _ox_flicker_step()
                 before = (_ox_ae["lines"], round(_ox_ae["again"], 3), round(_ox_ae["dgain"], 3))
-                if 80 <= y <= 150:
-                    outside = 0
-                else:
-                    outside += 1
-                # Four reads is about 1.6 s. A single dark frame must not move.
-                if outside >= 4:
-                    outside = 0
-                    if y > 150:
-                        if _ox_ae["dgain"] > 1.05:
-                            _ox_ae["dgain"] = max(1.0, _ox_ae["dgain"] - 0.25)
-                        elif _ox_ae["again"] > 1.05:
-                            _ox_ae["again"] = max(1.0, _ox_ae["again"] - 0.25)
-                        elif _ox_ae["lines"] > step:
-                            _ox_ae["lines"] = max(step, _ox_ae["lines"] - step)
-                    elif y < 80:
-                        # Gain moves by a quarter. A flicker step doubles the light.
-                        if _ox_ae["again"] < _OX_AGAIN_MAX:
-                            _ox_ae["again"] = min(_OX_AGAIN_MAX, _ox_ae["again"] + 0.25)
-                        elif _ox_ae["dgain"] < _OX_DGAIN_MAX:
-                            _ox_ae["dgain"] = min(_OX_DGAIN_MAX, _ox_ae["dgain"] + 0.25)
-                        elif _ox_ae["lines"] + step <= _ox_lines_max():
-                            _ox_ae["lines"] = _ox_ae["lines"] + step
+                if y < 80 and _ox_ae["lines"] + step <= _ox_lines_max():
+                    _ox_ae["lines"] = _ox_ae["lines"] + step
+                elif y < 80 and _ox_ae["again"] < _OX_AGAIN_MAX:
+                    _ox_ae["again"] = min(_OX_AGAIN_MAX, _ox_ae["again"] + 0.5)
+                elif y < 80 and _ox_ae["dgain"] < _OX_DGAIN_MAX:
+                    _ox_ae["dgain"] = min(_OX_DGAIN_MAX, _ox_ae["dgain"] + 0.5)
+                elif y > 170 and _ox_ae["dgain"] > 1.2:
+                    _ox_ae["dgain"] = max(1.0, _ox_ae["dgain"] - 0.5)
+                elif y > 170 and _ox_ae["again"] > 1.2:
+                    _ox_ae["again"] = max(1.0, _ox_ae["again"] - 0.5)
+                elif y > 170 and _ox_ae["lines"] > step:
+                    _ox_ae["lines"] = max(step, _ox_ae["lines"] - step)
                 after = (_ox_ae["lines"], round(_ox_ae["again"], 3), round(_ox_ae["dgain"], 3))
                 if after != before:
                     _ox_apply_locked()
@@ -6498,7 +6410,6 @@ def _ae_from_body(body: bytes) -> bool:
 
 
 CFG_PATH = "/userdata/camevision/viewer.json"
-AR_CAMERA = None
 CFG = {
     "fps": 30,
     "res": "1920x1200",
@@ -6631,8 +6542,6 @@ def _cfg_load() -> None:
     shared["cap_fps"] = fps
     shared["res"] = CFG["res"]
     _cfg_save()
-    if AR_CAMERA is not None:
-        return
     _hdr_sync(restart=False)
     light = "60" if _ae_light == "60" else "50"
     if CFG.get("light") in ("50", "60"):
@@ -6699,12 +6608,7 @@ def _rtsp_sync() -> None:
 
 
 def _cfg_public() -> dict:
-    if AR_CAMERA is not None:
-        sensor = {"sensor": "AR0235", "hdr_mode": "bracket-still", "record_supported": REC is not None}
-    else:
-        sensor = {}
     return {
-        **sensor,
         "fps": CFG.get("fps"),
         "res": CFG.get("res"),
         "rotate": CFG.get("rotate"),
@@ -6723,7 +6627,7 @@ def _cfg_public() -> dict:
         "wifi_ssid": CFG.get("wifi_ssid") or "",
         "ble_on": bool(CFG.get("ble_on")),
         "ble_name": CFG.get("ble_name") or "CameVision",
-        "light": AR_CAMERA.light if AR_CAMERA is not None else (CFG.get("light") or "50"),
+        "light": CFG.get("light") or "50",
     }
 
 
@@ -6793,28 +6697,6 @@ def _apply_fps(fps: int) -> None:
 
 
 def _cfg_apply(form: dict) -> None:
-    if AR_CAMERA is not None:
-        allowed = {"rotate", "swap", "lang", "res", "fps", "imu_hz", "wifi_ssid", "wifi_psk", "ble_name", "ble_on",
-                   "view", "depth_fps", "depth_color", "depth_acc", "depth_res", "depth_warn", "depth_rtsp"}
-        if shared.get("rec_on") or shared.get("rec_saving"):
-            allowed -= {"rotate", "swap", "res", "fps", "imu_hz"}
-        form = {key: value for key, value in form.items() if key in allowed}
-        if form.get("res") not in ("1920x1200", "1280x800", "960x600"):
-            form.pop("res", None)
-        if form.get("depth_res") not in ("1920x1200", "1280x800", "960x600"):
-            form.pop("depth_res", None)
-        if "fps" in form:
-            fps = int(form.get("fps") or 30)
-            if fps in (15, 24, 30, 60):
-                AR_CAMERA.set_fps(fps)
-                CFG["fps"] = fps
-                shared["cap_fps"] = fps
-                sync = shared.get("cam_sync")
-                if sync is not None:
-                    sync.set_fps(fps)
-                    if hasattr(sync, "rearm"):
-                        sync.rearm()
-            form.pop("fps", None)
     wifi = False
     imu = False
     ble = False
@@ -6826,14 +6708,8 @@ def _cfg_apply(form: dict) -> None:
         if _ox_board() and fps in (10, 20, 30):
             CFG["fps"] = fps
             shared["cap_fps"] = fps
-            fps, res, scale = _ox_rate_size(fps=fps)
-            CFG["fps"] = fps
-            shared["cap_fps"] = fps
-            CFG["res"] = res
-            shared["res"] = res
             try:
                 open("/tmp/ox-fps", "w").write("%d\n" % fps)
-                open("/tmp/ox-scale", "w").write("%d\n" % scale)
             except OSError:
                 pass
         elif fps in (15, 24, 30, 60) and int(fps) != int(shared.get("cap_fps") or 0):
@@ -6849,20 +6725,9 @@ def _cfg_apply(form: dict) -> None:
                 except Exception:
                     pass
             _iq_update(fps=fps)
-    if "res" in form and form["res"] in ("1920x1200", "1280x800", "960x600", "2592x1944", "1296x972", "640x480"):
+    if "res" in form and form["res"] in ("1920x1200", "1280x800", "960x600"):
         CFG["res"] = form["res"]
         shared["res"] = form["res"]
-        if _ox_board() and form["res"] in ("2592x1944", "1296x972", "640x480"):
-            fps, res, scale = _ox_rate_size(res=form["res"])
-            CFG["fps"] = fps
-            CFG["res"] = res
-            shared["cap_fps"] = fps
-            shared["res"] = res
-            try:
-                open("/tmp/ox-fps", "w").write("%d\n" % fps)
-                open("/tmp/ox-scale", "w").write("%d\n" % scale)
-            except OSError:
-                pass
     if "rotate" in form:
         try:
             rot = int(form["rotate"])
@@ -6892,8 +6757,6 @@ def _cfg_apply(form: dict) -> None:
             depth_fps = int(form.get("depth_fps") or 20)
         except ValueError:
             depth_fps = 20
-        if _ox_board():
-            depth_fps = 10
         if depth_fps in (10, 15, 20):
             CFG["depth_fps"] = depth_fps
             shared["depth_cap"] = depth_fps
@@ -7080,45 +6943,8 @@ def handle(conn: socket.socket) -> None:
         except OSError:
             pass
         method, path, query, body = _read_http(conn)
-        if AR_CAMERA is not None:
-            if path in (b"/ar0235/settings", b"/ar0235/hdr"):
-                result = {"ok": True}
-                if method == b"POST":
-                    try:
-                        if path == b"/ar0235/settings":
-                            AR_CAMERA.update(_cfg_form(body))
-                        else:
-                            if shared.get("rec_on") or shared.get("rec_saving") or cal.get("running"):
-                                raise RuntimeError("Stop recording or calibration before capturing an HDR still")
-                            AR_CAMERA.request_hdr(int(CFG["rotate"]))
-                    except (OSError, RuntimeError, TypeError, ValueError) as exc:
-                        result.update(ok=False, err=str(exc))
-                _send(conn, b"application/json", json.dumps({**AR_CAMERA.public(), **result}).encode())
-                return
-            if path in (b"/ar0235/hdr/0.jpg", b"/ar0235/hdr/1.jpg"):
-                images = AR_CAMERA.hdr_images
-                if images:
-                    _send(conn, b"image/jpeg", images[int(path[-5:-4])])
-                else:
-                    conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
-                return
-            if path == b"/ae":
-                result = {"ok": True}
-                if method == b"POST":
-                    try:
-                        AR_CAMERA.update(_cfg_form(body))
-                    except (OSError, RuntimeError, TypeError, ValueError, OverflowError) as exc:
-                        result.update(ok=False, err=str(exc))
-                _send(conn, b"application/json", json.dumps({**AR_CAMERA.ae_status(), **result}).encode())
-                return
-            if path in (b"/record/start", b"/record/local/start", b"/record/sd/start", b"/record/toggle", b"/cal/start") and (
-                AR_CAMERA.hdr_state == "running" or (path == b"/cal/start" and shared.get("rec_on"))
-                or (path.startswith(b"/record/") and cal.get("running"))
-            ):
-                _send(conn, b"application/json", b'{"ok":0,"on":0,"err":"Stop the active HDR, calibration, or recording job first"}')
-                return
         if path == b"/record/feed":
-            rec = _OXREC if _ox_board() else shared.get("recorder")
+            rec = shared.get("recorder")
             if rec is not None and rec.take_feed(conn):
                 conn = None
                 return
@@ -7133,9 +6959,6 @@ def handle(conn: socket.socket) -> None:
             _send(conn, b"application/json", json.dumps(_cfg_public()).encode())
             return
         if path in (b"/record/phone/start", b"/record/phone/start-sd", b"/record/phone/stop"):
-            if AR_CAMERA is not None or _ox_board():
-                _send(conn, b"application/json", b'{"on":0,"err":"phone recording is not enabled on this sensor"}')
-                return
             rec = shared.get("recorder")
             if rec is None:
                 _send(conn, b"application/json", b'{"on":0,"err":"no recorder"}')
@@ -7149,27 +6972,13 @@ def handle(conn: socket.socket) -> None:
             _send(conn, b"application/json", json.dumps(result).encode())
             return
         if path in (b"/record", b"/record/stat"):
-            rec = _OXREC if _ox_board() else shared.get("recorder")
+            rec = shared.get("recorder")
             body = rec.status() if rec is not None else {"on": 0, "err": "no recorder"}
             _send(conn, b"application/json", json.dumps(body).encode())
             return
         if path in (b"/record/toggle", b"/record/start", b"/record/stop",
                     b"/record/local/start", b"/record/local/stop",
                     b"/record/sd/start"):
-            if _ox_board():
-                if path == b"/record/sd/start":
-                    if os.path.ismount("/mnt/sdcard"):
-                        result = {"on": 0, "err": "microSD record is not on this sensor", "storage": "sd", "session_id": ""}
-                    else:
-                        result = {"on": 0, "err": "microSD is not mounted", "storage": "sd", "session_id": ""}
-                elif path in (b"/record/start", b"/record/local/start") or (
-                    path == b"/record/toggle" and not _OXREC.active
-                ):
-                    result = _OXREC.start()
-                else:
-                    result = _OXREC.stop()
-                _send(conn, b"application/json", json.dumps(result).encode())
-                return
             rec = shared.get("recorder")
             if rec is None:
                 _send(conn, b"application/json", b'{"on":0,"err":"no recorder"}')
@@ -7483,11 +7292,11 @@ def _ox_page() -> None:
     PAGE = PAGE.replace("1920x1200", "2592x1944")
     PAGE = PAGE.replace(
         '<select id="res"><option selected>2592x1944</option><option>1280x800</option><option>960x600</option></select>',
-        '<select id="res"><option selected>2592x1944</option><option>1296x972</option><option>640x480</option></select>',
+        '<select id="res"><option selected>2592x1944</option></select>',
     )
     PAGE = PAGE.replace(
         '<select id="fps"><option>15</option><option>24</option><option selected>30</option><option>60</option></select>',
-        '<select id="fps"><option selected>10</option><option>20</option></select>',
+        '<select id="fps"><option selected>10</option><option>20</option><option>30</option></select>',
     )
     PAGE = PAGE.replace(
         "function fpsLimits(){\n var fast=parseInt(fps.value,10)>=60;\n ex.max=fast?\"16\":\"33\";",
@@ -7495,27 +7304,19 @@ def _ox_page() -> None:
     )
     PAGE = PAGE.replace(
         'qfps:"Frames per second for the live view and the next recording. 60 is the highest."',
-        'qfps:"Live rate for both eyes. 10 is 2592x1944. 20 is 1296x972. 30 was measured short of 30 and is not offered."',
+        'qfps:"Live rate for both eyes. 10, 20, or 30."',
     )
     PAGE = PAGE.replace(
         'qfps:"实时画面和下一次录像的每秒帧数。最高是 60。"',
-        'qfps:"两路实时画面的帧率。10 是 2592x1944，20 是 1296x972。30 测下来到不了 30，所以不提供。"',
-    )
-    PAGE = PAGE.replace(
-        'qdfps:"How many depth pictures per second. The choices are 10, 15, and 20."',
-        'qdfps:"Depth pictures per second. This sensor holds 10."',
-    )
-    PAGE = PAGE.replace(
-        'qdfps:"深度画面每秒更新次数。可选 10、15、20。"',
-        'qdfps:"深度画面每秒更新次数。这个传感器稳定在 10。"',
+        'qfps:"两路实时画面的帧率。可选 10、20、30。"',
     )
     PAGE = PAGE.replace(
         'qsize:"Pixel size of the live picture and the recording. 2592×1944 is the full frame from the sensor."',
-        'qsize:"2592×1944 runs at 10 fps. 1296×972 and 640×480 run at 20."',
+        'qsize:"2592×1944 is the full OX05B1S frame. The infrared site is left out."',
     )
     PAGE = PAGE.replace(
         'qsize:"实时画面和录像的像素尺寸。2592×1944 是传感器的整幅画面。"',
-        'qsize:"2592×1944 对应 10 帧。1296×972 和 640×480 对应 20 帧。"',
+        'qsize:"2592×1944 是 OX05B1S 的整幅画面。红外点不进入画面。"',
     )
     PAGE = PAGE.replace('||"30"', '||"10"')
     PAGE = PAGE.replace(
@@ -7536,7 +7337,7 @@ def _ox_page() -> None:
     )
     PAGE = PAGE.replace(
         '<select id="dfps"><option>10</option><option>15</option><option selected>20</option></select>',
-        '<select id="dfps"><option selected>10</option></select>',
+        '<select id="dfps"><option selected>10</option><option>15</option><option>20</option></select>',
     )
     PAGE = PAGE.replace(
         "paintClock(d&&d.t_iso);",
@@ -7568,22 +7369,6 @@ def _ox_watch() -> None:
             time.sleep(0.3)
             if not _ox_engine_running():
                 _ox_engine()
-
-
-def _ox_load_driver() -> None:
-    """The sensor driver is a module. After a reboot the nodes exist and open fails until it is loaded."""
-    if os.path.islink("/sys/bus/i2c/devices/3-0036/driver"):
-        return
-    ko = "/userdata/ox05b1s.ko"
-    if not os.path.isfile(ko):
-        print("OX sensor module missing", flush=True)
-        return
-    rc = subprocess.call(
-        ["insmod", ko],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.STDOUT,
-    )
-    print("OX sensor module %s" % ("loaded" if rc == 0 else "insmod %s" % rc), flush=True)
 
 
 def _ox_engine() -> None:
@@ -7728,11 +7513,6 @@ def _ox_set_stat() -> None:
         "w": ow,
         "h": oh,
         "trig": 1,
-        "rec_on": 1 if shared.get("rec_on") else 0,
-        "rec_storage": str(shared.get("rec_storage") or ""),
-        "rec_saving": 1 if shared.get("rec_saving") else 0,
-        "rec_saving_kind": str(shared.get("rec_saving_kind") or ""),
-        "sd_on": 1 if os.path.ismount("/mnt/sdcard") else 0,
     }
     if shared.get("view") == "depth":
         dw, dh = shared.get("depth_frame") or _depth_size()
@@ -7867,587 +7647,24 @@ def _ox_feed() -> None:
         time.sleep(0.05)
 
 
-def _ox_rate_size(fps: int = 0, res: str = "") -> tuple:
-    """Rates the ISP held on two one-second reads. 30 did not, so it is not offered."""
-    if res == "640x480":
-        return 20, "640x480", 4
-    if res == "2592x1944" or int(fps) == 10:
-        return 10, "2592x1944", 1
-    return 20, "1296x972", 2
-
-
-def _ox_chip_serial() -> str:
-    for path in ("/proc/device-tree/serial-number", "/sys/firmware/devicetree/base/serial-number"):
-        try:
-            text = open(path, "rb").read().strip(b"\x00").decode("ascii", "replace").strip()
-        except OSError:
-            continue
-        if text:
-            return text
-    return "ego"
-
-
-class _OxRec:
-    """PC recording from the JPEGs the OX ISP already writes. Does not open the ISP nodes."""
-
-    def __init__(self) -> None:
-        self.active = False
-        self.err = ""
-        self.session_id = ""
-        self.n_left = 0
-        self.n_right = 0
-        self.storage = "host"
-        self._feed = None
-        self._wait = False
-        self._lock = threading.Lock()
-        self._send_lock = threading.Lock()
-        self._th = None
-
-    def status(self) -> dict:
-        return {
-            "on": 1 if self.active else 0,
-            "err": self.err,
-            "session_id": self.session_id,
-            "n_left": self.n_left,
-            "n_right": self.n_right,
-            "storage": self.storage,
-            "bytes": 0,
-            "saving": 1 if shared.get("rec_saving") else 0,
-        }
-
-    def take_feed(self, conn) -> bool:
-        with self._lock:
-            if not self._wait or self._feed is not None:
-                return False
-            self._feed = conn
-            self._wait = False
-        return True
-
-    def start(self) -> dict:
-        if self.active:
-            return self.status()
-        self.err = ""
-        self.n_left = 0
-        self.n_right = 0
-        self.session_id = _ox_chip_serial() + "_" + str(int(time.time()))
-        self.storage = "host"
-        with self._lock:
-            self._feed = None
-            self._wait = True
-        self.active = True
-        shared["rec_on"] = True
-        shared["rec_storage"] = "host"
-        shared["rec_saving"] = False
-        self._th = threading.Thread(target=self._run, daemon=True)
-        self._th.start()
-        deadline = time.monotonic() + 8.0
-        while time.monotonic() < deadline:
-            with self._lock:
-                got = self._feed is not None
-            if got or self.err:
-                break
-            time.sleep(0.05)
-        if self._feed is None and not self.err:
-            self.err = "computer recorder did not connect"
-            self.active = False
-            shared["rec_on"] = False
-            shared["rec_storage"] = ""
-            with self._lock:
-                self._wait = False
-        return self.status()
-
-    def stop(self) -> dict:
-        self.active = False
-        shared["rec_on"] = False
-        shared["rec_storage"] = ""
-        th = self._th
-        if th is not None and th is not threading.current_thread():
-            th.join(timeout=4.0)
-        if self.n_left and self.n_right:
-            shared["rec_saving"] = True
-
-            def _clear() -> None:
-                time.sleep(3.0)
-                shared["rec_saving"] = False
-
-            threading.Thread(target=_clear, daemon=True).start()
-        return self.status()
-
-    def _send(self, sock, kind: int, payload: bytes) -> None:
-        packet = b"EGOR" + struct.pack(">BBHI", 1, kind, 0, len(payload)) + payload
-        with self._send_lock:
-            sock.sendall(packet)
-
-    def _imu_run(self, sock) -> None:
-        seq = 0
-        while self.active:
-            try:
-                seq = self._imu(sock, seq)
-            except Exception:
-                return
-            time.sleep(0.02)
-
-    def _imu(self, sock, seq: int) -> int:
-        req = ("GET /pull?imu=both&seq=%d HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n" % seq).encode()
-        try:
-            s = socket.create_connection(("127.0.0.1", 8083), 0.3)
-            s.sendall(req)
-            data = b""
-            while True:
-                chunk = s.recv(65536)
-                if not chunk:
-                    break
-                data += chunk
-                if len(data) > 2_000_000:
-                    break
-            s.close()
-        except OSError:
-            return seq
-        body = data.split(b"\r\n\r\n", 1)[-1]
-        try:
-            parsed = json.loads(body)
-        except (ValueError, UnicodeError):
-            return seq
-        seq = int(parsed.get("seq") or seq)
-        left = parsed.get("imu0") or []
-        right = parsed.get("imu1") or []
-        lines_l = []
-        lines_r = []
-        for i in range(min(len(left), len(right))):
-            a, b = left[i], right[i]
-            if int(a.get("timestamp_or_counter") or 0) != int(b.get("timestamp_or_counter") or 0):
-                continue
-            lines_l.append(json.dumps(a, separators=(",", ":")))
-            lines_r.append(json.dumps(b, separators=(",", ":")))
-        if lines_l:
-            self._send(sock, 7, ("\n".join(lines_l) + "\n").encode())
-            self._send(sock, 8, ("\n".join(lines_r) + "\n").encode())
-        return seq
-
-    def _jpeg(self, path: str):
-        try:
-            st = os.stat(path)
-            jpg = open(path, "rb").read()
-        except OSError:
-            return None
-        end = jpg.rfind(b"\xff\xd9")
-        if len(jpg) < 100 or not jpg.startswith(b"\xff\xd8") or end < 10:
-            return None
-        return jpg[: end + 2], (st.st_mtime_ns, st.st_size)
-
-    def _run(self) -> None:
-        deadline = time.monotonic() + 8.0
-        sock = None
-        while self.active and time.monotonic() < deadline:
-            with self._lock:
-                sock = self._feed
-            if sock is not None:
-                break
-            time.sleep(0.02)
-        if sock is None:
-            return
-        try:
-            wh = open("/tmp/ox-wh", encoding="utf-8").read().strip().split("x")
-            width, height = int(wh[0]), int(wh[1])
-        except (OSError, ValueError, IndexError):
-            width, height = 1296, 972
-        try:
-            fps = int(CFG.get("fps") or 20)
-        except (TypeError, ValueError):
-            fps = 20
-        try:
-            turn = int(CFG.get("rotate") or 0)
-        except (TypeError, ValueError):
-            turn = 0
-        manifest = {
-            "session_id": self.session_id,
-            "product": "CameVision Ego",
-            "video": {
-                "codec": "mjpeg",
-                "width": width,
-                "height": height,
-                "fps_target": fps,
-            "rotate_deg": turn,
-            "turn_baked": 0,
-            },
-            "storage": "host",
-        }
-        try:
-            self._send(sock, 11, self.session_id.encode())
-            self._send(sock, 1, json.dumps(manifest).encode())
-            self._send(sock, 2, b"{}")
-            seen = {"left": None, "right": None}
-            imu = threading.Thread(target=self._imu_run, args=(sock,), daemon=True)
-            imu.start()
-            while self.active:
-                sent = False
-                for path, kind, ts_kind, side, attr in (
-                    ("/tmp/eye0.jpg", 3, 5, "left", "n_left"),
-                    ("/tmp/eye1.jpg", 4, 6, "right", "n_right"),
-                ):
-                    got = self._jpeg(path)
-                    if got is None or got[1] == seen[side]:
-                        continue
-                    jpg, mark = got
-                    t_ns = time.clock_gettime_ns(time.CLOCK_MONOTONIC)
-                    n = getattr(self, attr)
-                    line = json.dumps({
-                        "frame_index": n,
-                        "frame_id": n,
-                        "timestamp_or_counter": t_ns,
-                        "pts": 0,
-                        "trigger_index": n,
-                        "exposure_us": int(float(_ox_ae.get("lines") or 0) * 7.0),
-                        "again": float(_ox_ae.get("again") or 1.0),
-                        "dgain": float(_ox_ae.get("dgain") or 1.0),
-                        "awb_r_gain": 1.0,
-                        "awb_b_gain": 1.0,
-                        "flags": 0,
-                    }) + "\n"
-                    self._send(sock, kind, jpg)
-                    self._send(sock, ts_kind, line.encode())
-                    setattr(self, attr, n + 1)
-                    seen[side] = mark
-                    sent = True
-                if not sent:
-                    time.sleep(0.002)
-            self._send(sock, 9, json.dumps({
-                "ok": 1,
-                "frames": {"left": self.n_left, "right": self.n_right},
-            }).encode())
-        except Exception as exc:
-            self.err = type(exc).__name__
-        finally:
-            self.active = False
-            shared["rec_on"] = False
-            shared["rec_storage"] = ""
-            try:
-                sock.close()
-            except Exception:
-                pass
-
-
-_OXREC = _OxRec()
-
-
-def _ox_cfg_boot() -> None:
-    """Remembered page state. The SC233 loader rejects 10 and 20 fps, so this path does not use it."""
-    try:
-        with open(CFG_PATH, encoding="utf-8") as handle:
-            data = json.load(handle)
-        if isinstance(data, dict):
-            CFG.update(data)
-    except (OSError, ValueError):
-        pass
-    res = str(CFG.get("res") or "")
-    fps = int(CFG.get("fps") or 20)
-    if res in ("2592x1944", "1296x972", "640x480"):
-        fps, res, scale = _ox_rate_size(res=res)
-    else:
-        fps, res, scale = _ox_rate_size(fps=fps)
-    CFG["fps"] = fps
-    CFG["res"] = res
-    shared["cap_fps"] = fps
-    shared["res"] = res
-    rot = CFG.get("rotate")
-    try:
-        rot = int(rot)
-    except (TypeError, ValueError):
-        rot = 180
-    if rot == 360:
-        rot = 0
-    if rot not in (0, 90, 180, 270):
-        rot = 180
-    CFG["rotate"] = rot
-    shared["rotate"] = rot
-    CFG["swap"] = bool(CFG.get("swap"))
-    CFG["view"] = "depth" if CFG.get("view") == "depth" else "cameras"
-    shared["view"] = CFG["view"]
-    CFG["lang"] = "zh" if CFG.get("lang") == "zh" else "en"
-    CFG["hdr"] = bool(CFG.get("hdr"))
-    imu = int(CFG.get("imu_hz") or 480)
-    if imu not in (120, 240, 480):
-        imu = 480
-    CFG["imu_hz"] = imu
-    depth_fps = 10
-    CFG["depth_fps"] = depth_fps
-    shared["depth_cap"] = depth_fps
-    if str(CFG.get("depth_color") or "") not in ("jet", "gray", "heat", "white"):
-        CFG["depth_color"] = "jet"
-    if str(CFG.get("depth_acc") or "") not in ("fast", "mid", "fine"):
-        CFG["depth_acc"] = "fast"
-    if str(CFG.get("depth_res") or "") not in ("1296x972", "864x648", "648x486"):
-        CFG["depth_res"] = "1296x972"
-    shared["depth_color"] = CFG["depth_color"]
-    shared["depth_acc"] = CFG["depth_acc"]
-    shared["depth_res"] = CFG["depth_res"]
-    CFG["depth_warn"] = bool(CFG.get("depth_warn", True))
-    try:
-        open("/tmp/ox-fps", "w").write("%d\n" % fps)
-        open("/tmp/ox-scale", "w").write("%d\n" % scale)
-    except OSError:
-        pass
-    _cfg_save()
-
-
-def _ar_page() -> None:
-    global PAGE
-    PAGE = PAGE.replace("SC233HGS", "AR0235")
-    PAGE = PAGE.replace(
-        'function fpsLimits(){\n var fast=parseInt(fps.value,10)>=60;\n ex.max=fast?"16":"33";',
-        'function fpsLimits(){\n var f=parseInt(fps.value,10)||30;\n ex.max=f>=60?"16.66":(f<=15?"66.66":"33.33");',
-    )
-    PAGE = (PAGE
-        .replace('min="0.1" max="33" step="0.1" value="10"', 'min="0.007" max="33.33" step="0.007" value="5.48"')
-        .replace('min="0" max="5.754" step="0.01" value="0"', 'min="2" max="31" step="1" value="2"')
-        .replace('ag.value=lg2(e.again)', 'ag.value=e.gain_code')
-        .replace('ag.max=String(lg2(AG_MAX))', 'ag.max=String(j.gain_code_max||31)')
-        .replace('aeBoth(a,b,"again",fx)', 'aeBoth(a,b,"gain_code",String)')
-        .replace('var v=Math.min(AG_MAX,Math.pow(2,+ag.value));\n agv.textContent=fx(v);\n aePost("again="+v.toFixed(3));',
-                 'agv.textContent=ag.value;\n aePost("gain_code="+ag.value);')
-        .replace('dwarn:"Calibrate the cameras before trusting this depth."',
-                 'dwarn:"Estimated depth from the camera image. Calibrate before using distances."')
-        .replace('dwarn:"使用深度前请先标定相机。"', 'dwarn:"深度是从相机图像估算的。使用距离前请先标定。"'))
-    PAGE = PAGE.replace('qimu:"Motion samples', 'blc:"BLC", qblc:"", qimu:"Motion samples', 1)
-    PAGE = PAGE.replace('qimu:"每秒运动采样次数。', 'blc:"BLC", qblc:"", qimu:"每秒运动采样次数。', 1)
-    for key, en, zh in (
-        ("qag", "Adjusts both sensors’ analog gain codes. These are register steps, not calibrated gain multiples.",
-         "调整两个传感器的模拟增益码。数值为寄存器步进，并非经标定的增益倍数。"),
-        ("qdg", "Applies 1–4× digital gain in the ISP before the output tone curve.",
-         "在输出色调曲线之前应用 1–4 倍 ISP 数字增益。"),
-        ("qiso", "AR0235 ISO is not calibrated; the viewer does not estimate it from raw gain codes.",
-         "AR0235 未测定 ISO；界面不会根据增益码估算 ISO。"),
-        ("qlight", "In auto exposure, uses exposure steps compatible with the selected 50 or 60 Hz lighting.",
-         "自动曝光时，按选择的 50 或 60 Hz 灯光调整长曝光步进。"),
-        ("qhdr", "HDR captures one still from four exposures and pauses the live picture. Off returns to the live picture.",
-         "HDR 用四档曝光拍摄一张静态照片，并暂停实时画面。关闭后回到实时画面。"),
-        ("qblc", "Manual backlight compensation. On lifts the darker parts of the picture. Off leaves the normal tone.",
-         "手动逆光补偿。打开后提亮画面中较暗的部分。关闭后保持原来的影调。"),
-    ):
-        PAGE = re.sub(rf'{key}:"[^"]*"', f'{key}:"{en}"', PAGE, count=1)
-        first = PAGE.index(f'{key}:"{en}"') + len(key) + len(en) + 3
-        PAGE = PAGE[:first] + re.sub(rf'{key}:"[^"]*"', f'{key}:"{zh}"', PAGE[first:], count=1)
-    PAGE = PAGE.replace(
-        '<label>HDR<button type="button" class="q" data-q="qhdr">?</button> <select id="hdr"><option value="0">Off</option><option value="1">HDR</option></select></label>',
-        '<label>HDR<button type="button" class="q" data-q="qhdr">?</button> <select id="hdr"><option value="0">Off</option><option value="1">HDR</option></select></label>'
-        '<label><span data-k="blc">BLC</span><button type="button" class="q" data-q="qblc">?</button> <select id="blc"><option value="0">Off</option><option value="1">On</option></select></label>',
-        1,
-    )
-    extra = """
-<style>
-.ar-hdr-result { margin:8px; }
-.ar-hdr-result img { width:48%; height:auto; vertical-align:top; margin-right:1%; }
-.ar-hdr-result[hidden] { display:none; }
-</style>
-<div hidden class="ar-hdr-result" id="ar-hdr-result"><img id="ar-hdr-left" alt="Left HDR"><img id="ar-hdr-right" alt="Right HDR"></div>
-<script>
-(() => {
- const $=id=>document.getElementById(id);
- const bl=$("blc"), hdr=$("hdr");
- const req=(url,body)=>fetch(url,body===undefined?{cache:"no-store"}:{
-    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body
- }).then(r=>r.json());
- let waiting=false, hdrWasReady=false;
- function show(data){
-    if(document.activeElement!==bl) bl.value=data.backlight?"1":"0";
-    bl.options[0].textContent=L("off");
-    bl.options[1].textContent=LANG==="zh"?"开":"On";
-    const busy=data.hdr==="running";
-    bl.disabled=hdr.disabled=busy||waiting;
-    for(const id of ["ex","ag","dg","aeauto","lightsel"]) $(id).disabled=busy;
-    if(data.hdr==="ready"&&!hdrWasReady){
-       const swap=!!window._swapEyes, t="?t="+Date.now();
-       $("ar-hdr-left").src="/ar0235/hdr/"+(swap?0:1)+".jpg"+t;
-       $("ar-hdr-right").src="/ar0235/hdr/"+(swap?1:0)+".jpg"+t;
-       $("ar-hdr-result").hidden=false;
-       hdr.value="1";
-    }
-    if(data.hdr!=="ready"&&data.hdr!=="running") $("ar-hdr-result").hidden=true;
-    hdrWasReady=data.hdr==="ready";
- }
- function refresh(){ if(!waiting) req("/ar0235/settings").then(show).catch(()=>{}); }
- function post(url,body){
-    waiting=true;bl.disabled=hdr.disabled=true;
-    req(url,body).then(data=>{
-       waiting=false;show(data);
-    },()=>{waiting=false;refresh();});
- }
- bl.onchange=()=>post("/ar0235/settings",new URLSearchParams({backlight:bl.value}));
- hdr.onchange=()=>{
-    if(hdr.value==="1") post("/ar0235/hdr","");
-    else $("ar-hdr-result").hidden=true;
- };
- refresh();setInterval(refresh,1000);
-})();
-</script>
-"""
-    PAGE = PAGE.replace("</body></html>", extra + "</body></html>", 1)
-
-
-def _ar_main(camera_type) -> int:
-    global AR_CAMERA, CAL_PAGE, LOGO, CFG_PATH, CALIB_PATH, PORT
-    import numpy as np
-
-    _ar_page()
-    CAL_PAGE, LOGO = load_cal_page(), load_logo()
-    PORT = int(os.environ.get("CAMEVISION_AR0235_PORT", "8081"))
-    CFG_PATH = "/userdata/camevision/ar0235-viewer.json"
-    CALIB_PATH = "/userdata/camevision/ar0235-calib.json"
-    shared.update(sensor="AR0235", trig_on=True, cap_fps=30)
-    shared.pop("npu_cal", None)
-    if REC is not None:
-        shared.update(record_preview_jpeg=True, record_viewer_cfg=CFG_PATH)
-    load_calib()
-    def make_ar_jpeg(w, h):
-        try:
-            return MppEnc(w, h, 55)
-        except Exception:
-            return TurboEnc(w, h, 55)
-
-    encoders = []
-    for eye in (0, 1):
-        encoders.append({(w, h): make_ar_jpeg(w, h) for w, h in ((1920, 1200), (1280, 800), (960, 600))})
-    jpg_count = [0, 0]
-    jpg_start = [time.monotonic(), time.monotonic()]
-
-    def frame(eye, timestamp, raw, dma_fd, size):
-        key = f"cam{eye}"
-        _grab_note(key, timestamp / 1e9)
-        if eye == 0 and not shared.get("rec_on") and (
-            shared.get("view") == "depth" or shared.get("depth_rtsp") or cal.get("running")
-            or float(shared.get("depth_probe") or 0) > time.monotonic()
-        ):
-            luma = np.frombuffer(raw, dtype=np.uint8, count=CAM_W * CAM_H).reshape(CAM_H, CAM_W)
-            shared["cam0_coarse"] = np.ascontiguousarray(luma[::12, ::12])
-        if cal.get("running"):
-            shared["cal_" + key] = (timestamp, raw[:CAM_W * CAM_H])
-        w, h = _live_wh()
-        src = raw
-        if (w, h) != (CAM_W, CAM_H):
-            fit = _scale_live(key, dma_fd, size, w, h)
-            src = fit if fit is not None else _preview_fit(raw, w, h)
-        turn = int(shared.get("rotate") or 0) if shared.get("rec_on") else 0
-        if turn:
-            src, w, h = _orient_nv12(src, w, h, turn)
-        if (w, h) not in encoders[eye]:
-            encoders[eye][(w, h)] = make_ar_jpeg(w, h)
-        encoder = encoders[eye][(w, h)]
-        jpg = b""
-        if not turn and (w, h) == (CAM_W, CAM_H):
-            jpg = encoder.encode_fd(dma_fd, size) if isinstance(encoder, MppEnc) and dma_fd >= 0 else b""
-        if not jpg:
-            jpg = encoder.encode(src if turn or (w, h) != (CAM_W, CAM_H) else raw)
-        jpg = _jpeg_eoi(jpg)
-        if jpg:
-            _show_jpg(f"ov{eye}", jpg)
-            jpg_count[eye] += 1
-            if REC is not None and shared.get("rec_on"):
-                values = AR_CAMERA.ae_status()["right" if eye == 0 else "left"]
-                REC.offer_jpeg(key, jpg, timestamp, {
-                    "exposure_us": round(values["ms"] * 1000),
-                    "gain_code": values["gain_code"], "dgain": values["dgain"],
-                })
-        now = time.monotonic()
-        if now - jpg_start[eye] >= 1:
-            shared[f"pv_ov{eye}"] = jpg_count[eye] / (now - jpg_start[eye])
-            jpg_start[eye], jpg_count[eye] = now, 0
-
-    def stats():
-        while True:
-            time.sleep(1)
-            c0, c1 = (float(shared.get(f"cam{eye}_fps") or 0) for eye in (0, 1))
-            pv0, pv1 = (float(shared.get(f"pv_ov{eye}") or 0) for eye in (0, 1))
-            if AR_CAMERA.hdr_state == "running":
-                c0 = c1 = pv0 = pv1 = 0.0
-            w, h = _live_wh()
-            dw, dh = _depth_size()
-            show_depth = shared.get("view") == "depth" and not shared.get("rec_on") and AR_CAMERA.hdr_state != "running"
-            with lock:
-                latest["stat"] = json.dumps(dict(
-                    color_fps=(c0+c1)/2, c0=c0, c1=c1, w=w, h=h, pv0=pv0, pv1=pv1,
-                    dw=dw, dh=dh, sensor="AR0235", trig=1 if shared.get("trig_on") else 0,
-                    depth_fps=float(shared.get("depth_fps") or 0) if show_depth else 0,
-                    heat_fps=float(shared.get("heat_fps") or 0) if show_depth else 0,
-                    kind=shared.get("bm_kind") or "", bm_err=shared.get("_depth_err") or "",
-                    rec_on=int(bool(shared.get("rec_on"))),
-                    rec_storage=getattr(REC, "_storage", "") if REC else "",
-                    rec_saving=int(bool(shared.get("rec_saving"))),
-                    rec_saving_kind=shared.get("rec_saving_kind") or "",
-                    rec_saved_kind=shared.get("rec_saved_kind") or "",
-                    rec_path=shared.get("rec_saved_path") or "",
-                    sd_on=int(os.path.ismount("/mnt/sdcard")),
-                ), separators=(",", ":")).encode()
-
-    def quit_ar(signum, _):
-        raise SystemExit(128 + signum)
-
-    AR_CAMERA = camera_type(frame)
-    shared["record_picture"] = lambda: {
-        **AR_CAMERA.ae_status()["right"],
-        "light": AR_CAMERA.light, "exposure_ms": AR_CAMERA.ae_status()["right"]["ms"],
-    }
-    _cfg_load()
-    fps = int(CFG.get("fps") or 30)
-    if fps not in (15, 24, 30, 60):
-        fps = 30
-    CFG.update(fps=fps, hdr=False)
-    if CFG["depth_res"] not in ("1920x1200", "1280x800", "960x600"):
-        CFG["depth_res"] = shared["depth_res"] = "1920x1200"
-    shared["cap_fps"] = fps
-    AR_CAMERA.set_fps(fps)
-    _cfg_save()
-    signal.signal(signal.SIGINT, quit_ar)
-    signal.signal(signal.SIGTERM, quit_ar)
-    AR_CAMERA.start()
-    time.sleep(0.4)
-    try:
-        from ar0235_trigger import Trigger
-        trigger = Trigger()
-        trigger.set_fps(float(shared.get("cap_fps") or 30))
-        trigger.arm()
-        shared["cam_sync"] = trigger
-        print("AR0235 trigger armed fps=%.2f" % trigger.fps, flush=True)
-    except Exception as exc:
-        shared["trig_on"] = False
-        shared.pop("cam_sync", None)
-        print("AR0235 trigger", type(exc).__name__, exc, flush=True)
-    threading.Thread(target=npu_depth_loop, daemon=True).start()
-    threading.Thread(target=cal_loop, daemon=True).start()
-    threading.Thread(target=stats, daemon=True).start()
-    _rtsp_sync()
-    print("AR0235 stereo: hardware ISP readback", flush=True)
-    try:
-        serve()
-    finally:
-        sync = shared.get("cam_sync")
-        if sync is not None and hasattr(sync, "close"):
-            sync.close()
-        AR_CAMERA.close()
-    return 0
-
-
 def main() -> int:
     global CAL_PAGE, LOGO, BW, BH, ND, TH, SCALE, LUT_Y, LUT_U, LUT_V
-    try:
-        with open("/proc/device-tree/model", "rb") as model:
-            expects_ar0235 = b"ar0235" in model.read().lower()
-    except OSError:
-        expects_ar0235 = False
-    try:
-        from ar0235_viewer import Cameras, detected
-    except ImportError as exc:
-        if expects_ar0235:
-            raise SystemExit(f"AR0235 viewer files are missing: {exc}") from exc
-    else:
-        if detected():
-            return _ar_main(Cameras)
-        if expects_ar0235:
-            raise SystemExit("AR0235 image requires two bound AR0235 sensors")
     if _ox_board():
         _ox_page()
         CAL_PAGE = load_cal_page()
         LOGO = load_logo()
-        _ox_cfg_boot()
+        try:
+            saved_fps = int(open("/tmp/ox-fps").read())
+        except (OSError, ValueError):
+            saved_fps = 10
+        if saved_fps not in (10, 20, 30):
+            saved_fps = 10
+        CFG["fps"] = saved_fps
+        shared["cap_fps"] = saved_fps
+        try:
+            open("/tmp/ox-fps", "w").write("%d\n" % saved_fps)
+        except OSError:
+            pass
         _ox_ae["hdr"] = bool(CFG.get("hdr"))
         try:
             open("/tmp/ox-hdr", "w").write("1\n" if _ox_ae["hdr"] else "0\n")
@@ -8469,7 +7686,6 @@ def main() -> int:
         threading.Thread(target=_ox_coarse_loop, daemon=True).start()
         threading.Thread(target=npu_depth_loop, daemon=True).start()
         threading.Thread(target=_ox_watch, daemon=True).start()
-        _ox_load_driver()
         _ox_engine()
         threading.Thread(target=_ox_feed, daemon=True).start()
         print("OX05B1S ISP demo", flush=True)

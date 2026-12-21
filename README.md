@@ -1,4 +1,4 @@
-# CameVision EGO 1.3.5
+# CameVision EGO 1.3.6
 
 CameVision EGO (CV-EGO01-OS) is a Camemake ODM stereo camera for egocentric and robotic capture. One board carries two global-shutter modules, one IMU next to each module, a Rockchip RV1126B with dual ISP and NPU, Wi-Fi, Bluetooth, microSD and USB.
 
@@ -6,7 +6,7 @@ CameVision Ego Single Sensor (CV-EGO01-SS-SC) is the one-camera board in the sam
 
 Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) ([`docs/`](docs/)).  
 Coding-tool guides: [`agent/START.md`](agent/START.md).  
-Offline package (images, Windows host tools, Python, compiler): [V1.3.5 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5).  
+Offline package (images, Windows host tools, Python, compiler): [V1.3.6 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6).  
 Shop: [CameVision EGO](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414) and [CameVision Ego Single Sensor](https://www.camemake.eu/shop/camevision-ego-single-sensor-4547).
 
 ## Develop with a coding tool
@@ -21,7 +21,7 @@ Open this repository in the coding tool. Every instruction folder is inside [`ag
 | Sensors (released) | CV-EGO01-OS-SC · SmartSens SC233HGS ×2 · 1920×1200<br>CV-EGO01-OS-OX · OmniVision OX05B1S ×2 · 2592×1944<br>CV-EGO01-OS-AR · onsemi AR0235 ×2 · 1920×1200<br>CV-EGO01-SS-SC · SmartSens SC233HGS ×1 · 1920×1200 |
 | Other kit options | SC132GS · AR0234 · Kaimou GS2.3 · AMS220 (MIRA220) — same PCB and 2G4P module |
 | Interface | 4-lane MIPI CSI-2 per eye |
-| Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge |
+| Sync | RV1126B GPIO FSYNC + EFSYNC, continuous trigger, both eyes on one edge. Multi-camera time sync over Bluetooth LE. One dual board is the master clock. Dual and single boards stay within 1 ms. |
 | Frame rates | SC233HGS stereo and single: 15 / 24 / 30 / 60 fps live and PC record at 1920×1200; also 1280×800 and 960×600. OX05B1S: 10 fps at 2592×1944; 20 fps at 1296×972 and 640×480. AR0235: 30 fps at 1920×1200 |
 | IMU | Stereo: ST LSM6DSV ×2 · SPI · 16-bit · up to 480 Hz · one IMU stays with each eye. Single Sensor: one LSM6DSV on SPI0 |
 | Time | CLOCK_MONOTONIC_ns on frames and IMU · RV-3028 RTC |
@@ -37,12 +37,19 @@ On the SC233HGS, OX05B1S, and AR0235 stereo images the right picture is CAM0 (`/
 
 | Folder | Contents |
 | --- | --- |
-| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, AR0235 viewer programs, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB) and PC programs (`cv_ego_*.py`) |
+| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, AR0235 viewer programs, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB), cobot programs (`ego_hitbot.py`, `ego_cobot_cal.py`, `COBOT.md`) and PC programs (`cv_ego_*.py`) |
 | `sdk/` | Arm GNU Toolchain build scripts and C sources for `libego_stereo`, `libego_scale`, `libego_trig`, `libego_wb`, plus the flash tool source |
 | `flash-tool/` | `CameVisionFlash` source, release notes, image catalog |
 | `drivers/` | Linux sensor drivers (GPL-2.0) |
 | `device-tree/` | Board trees for SC233HGS, AR0235, OX05B1S, and the single SC233HGS board |
-| `docs/` | Product, start, flash, hardware, mechanical, optics, software and datasheet (EN / 中文) |
+| `docs/` | Product, start, flash, hardware, mechanical, optics, software, calibration and datasheet (EN / 中文) |
+
+## Release 1.3.6
+
+- Two SC233HGS is the new image. The firmware name is `1.3.6`.
+- The calibration page has a Cobot path. The cobot holds the camera, faces a 15×11 ChArUco sheet at 50 cm, and writes `/userdata/camevision/charuco_calib.json`.
+- Cobot control is in [`camera/COBOT.md`](camera/COBOT.md). Manual calibration still writes `/userdata/camevision/npu_depth.json`.
+- Two OX05B1S, Two AR0235, and One SC233HGS stay the images from package 1.3.5.
 
 ## Release 1.3.5
 
@@ -83,7 +90,7 @@ Python programs need no build step.
 
 ## Package vs this git tree
 
-The [V1.3.5 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5) is what you flash and rebuild with. It already includes:
+The [V1.3.6 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6) is what you flash and rebuild with. It already includes:
 
 - Maskrom disk images (`camevision_boot_*.img`, `oem_noko.img`, `rootfs_bootstable.img`, `userdata.img`, SPL loader)
 - Wi-Fi firmware and modules (SWT6621), other `.ko` overlays, IQ files

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>标定 · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision EGO 标定：手动 NPU 标定板、协作臂 ChArUco 鱼眼求解、文件和 Hitbot 控制。">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="../assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="../assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake 立体视觉 · NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">产品</a>
+        <a href="start.html">入门</a>
+        <a href="flash.html">烧录</a>
+        <a href="hardware.html">硬件</a>
+        <a href="mechanical.html">结构</a>
+        <a href="optics.html">光学</a>
+        <a href="software.html">软件</a>
+        <a class="active" href="calibration.html">标定</a>
+        <a href="datasheet.html">规格书</a>
+      </nav>
+      <div class="lang"><a href="../calibration.html">EN</a><a class="on" href="calibration.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">双 SC233HGS · 版本 1.3.6</div>
+      <h1>标定</h1>
+      <p class="lead">CameVision EGO 在同一页上有两条标定路径。手动标定测量 NPU 深度图用的视差。协作臂标定从 ChArUco 板测量鱼眼内参和立体位姿。两条路径写入不同的文件。</p>
+      <p class="note">本版本的协作臂标定用于双 SC233HGS 镜像。标定页的控件是英文。该页上的方法说明可以切换到中文。</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>两个文件</h2>
+      <table>
+        <tr><th>路径</th><th>标定板</th><th>测量内容</th><th>文件</th></tr>
+        <tr><td>手动</td><td>11×8 内角点，手持，距离 1.00 m</td><td>1 m 处的视差，以及 NPU 深度图使用的焦距</td><td><code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code></td></tr>
+        <tr><td>协作臂</td><td>15×11 ChArUco，方格 50 mm，距离 50 cm</td><td>每只眼睛的鱼眼相机矩阵和四个畸变系数，然后是立体旋转、平移和基线</td><td><code>/userdata/charuco_calib.json</code> 和 <code>/userdata/camevision/charuco_calib.json</code></td></tr>
+      </table>
+      <p>深度页使用 <code>npu_depth.json</code>。完成的协作臂求解不写这个文件。深度提示“先标定相机”仍指向手动 NPU 文件。协作臂文件是立体鱼眼标定。</p>
+      <p><code>/userdata</code> 在 eMMC 上，断电后仍在。没有完成的协作臂求解不会替换已保存的 <code>charuco_calib.json</code>。主机读回 SoM 上的两份副本并核对字节，然后才报告已写入 SoM。不要编造这两个标定文件。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>标定页上的相机名称</h2>
+      <p>现场页和标定页对两只眼睛的左右叫法不同。读文件时用相机编号，不用“左”“右”这两个字。</p>
+      <table>
+        <tr><th>相机</th><th>设备</th><th>现场流</th><th>现场页</th><th>标定页</th><th>协作臂求解字段</th><th>IMU</th><th>录像文件</th></tr>
+        <tr><td>CAM0</td><td><code>/dev/video24</code></td><td><code>/ov0</code>，<code>/snap0</code></td><td>右画面</td><td>LEFT · CAM0</td><td><code>K_left</code>，<code>D_left</code></td><td>IMU0，<code>spidev0.0</code></td><td><code>cam_left.mp4</code></td></tr>
+        <tr><td>CAM1</td><td><code>/dev/video32</code></td><td><code>/ov1</code>，<code>/snap1</code></td><td>左画面</td><td>RIGHT · CAM1</td><td><code>K_right</code>，<code>D_right</code></td><td>IMU1，<code>spidev1.0</code></td><td><code>cam_right.mp4</code></td></tr>
+      </table>
+      <p>协作臂主机把 <code>/snap0</code> 读进名为 left 的求解字段，把 <code>/snap1</code> 读进名为 right 的求解字段。这两个名字与标定页一致，与现场页的左右画面不一致。现场页的交换会对调画面，IMU 仍跟着自己的画面。协作臂检测仍读取 <code>/snap0</code> 和 <code>/snap1</code>。</p>
+      <p>手动 NPU 求解使用相同的相机编号：JSON 字段 <code>left</code> 是 <code>cam0</code>，字段 <code>right</code> 是 <code>cam1</code>。</p>
+      <p>开始出流后，两只已安装的传感器读数为 <code>horizontal_flip=1</code> 和 <code>vertical_flip=1</code>。<code>/proc/rkisp-vir0</code> 和 <code>/proc/rkisp-vir2</code> 显示 <code>AWBGAIN ON</code>。两只眼睛的 3A prepare 都完成之后，才开始任一只眼睛的出流。如果一只眼睛先出流，这只眼睛会停在偏蓝的 IQ 白平衡，两幅画面不再一致。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>打开页面</h2>
+      <p>USB 保持电脑连接，ADB <code>2207:0006</code>。转发实时页和 IMU 端口：</p>
+      <pre>adb forward tcp:8081 tcp:8081
+adb forward tcp:8083 tcp:8083</pre>
+      <p>打开 <code>http://127.0.0.1:8081/</code>，再打开 Calibrate。标定页是 <code>http://127.0.0.1:8081/cal</code>。页面从 Manual 开始。Cobot 打开协作臂面板。同一个按钮随后显示 Manual。</p>
+      <p>相机监视程序在找到 <code>tools/ego_cobot_cal.py</code> 时启动协作臂主机。该主机监听 <code>127.0.0.1:8082</code>。标定页大约每 0.7 s 读取一次 <code>/cobot/stat</code>。主机未运行时，页面会写明，并等待监视程序。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>手动标定</h2>
+      <p>手动标定板是 11×8 内角点。竖直手持，正对相机，距离 1.00 m。整块格子要占满标定页两幅画面的大部分。等到角点锁定，再把板移到标出的格子。覆盖中心和四个角，然后按 Stop &amp; save。</p>
+      <p>Stop 至少需要 3 幅被接受的画面。求解取水平视差的中位数和垂直偏差的中位数。1 m 处的视差必须大于 1 px。像素焦距等于视差 × 1000 mm / 73.0 mm。NPU 文件保存该焦距、视差、垂直偏差、73.0 mm 基线、1000 mm 距离，以及观察到的深度范围。</p>
+      <p>相机上的手动路径是 <code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code> 和 <code>/cal/reset</code>。Reset 删除 <code>/userdata/ego_calib.json</code>。深度视图读取的是完成的手动标定所写入的 <code>npu_depth.json</code>。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>ChArUco 板</h2>
+      <table>
+        <tr><th>项目</th><th>数值</th></tr>
+        <tr><td>图像</td><td>双 SC233HGS，1920×1200</td></tr>
+        <tr><td>方格</td><td>15 × 11</td></tr>
+        <tr><td>方格边长</td><td>50 mm</td></tr>
+        <tr><td>标记边长</td><td>37.5 mm</td></tr>
+        <tr><td>字典</td><td><code>DICT_4X4_100</code></td></tr>
+        <tr><td>板面</td><td>750 × 550 mm</td></tr>
+        <tr><td>板中心距离</td><td>镜头前端到板面 50 cm</td></tr>
+        <tr><td>文件中保存的眼距</td><td>73.0 mm</td></tr>
+        <tr><td>起始焦距</td><td>597 px。像素 3.00 µm，镜头焦距 1.79 mm。求解会测出实际数值</td></tr>
+        <tr><td>这支镜头的最近对焦</td><td>20 cm。协作臂标定使用 50 cm</td></tr>
+      </table>
+      <p>在 50 cm 处，750×550 mm 的板盖住这支广角镜头的中部，到不了画面的四个角。手臂移动相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格仍是 50 mm。</p>
+      <p>板面不是 750×550 mm，或方格不是 50 mm，测得的基线会被缩放。标记不是 37.5 mm，就对不上标定板。标记用来识别方格。标定用的点是棋盘内角点。一只眼睛至少要有 8 个已编号棋盘角点，这一画面才使用。</p>
+      <p>印制尺寸是标定的尺度。板面要平整，一个方向不能被拉长。固定板面，运行期间不能移动。光线要均匀。方格上的窗光反射会减少角点检出。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>协作臂计算在哪里运行</h2>
+      <p>相机提供画面、标定页和 IMU JSON。电脑主机抓取 <code>/snap0</code> 和 <code>/snap1</code>，用 OpenCV 检测 ChArUco 板，连接 Hitbot，并做鱼眼求解。板上不跑这次求解。电脑需要 Python、OpenCV 和 NumPy。</p>
+      <p>每张抓图必须是完整 JPEG：以 FFD8 开始，以 FFD9 结束。读到不完整的图时主机会重试。检测前两张图都转成灰度。</p>
+      <p>主机按环境变量 <code>ADB</code> 或 <code>CAMEVISION_ADB</code>、然后 <code>PATH</code>、然后脚本旁或上级 <code>host</code> 目录里的 <code>adb.exe</code> 查找 ADB。它使用 <code>adb devices</code> 里唯一的一台相机。如果连接了不止一台，把芯片序列号设到 <code>CAMEVISION_SERIAL</code>。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>协作臂工位</h2>
+      <table>
+        <tr><th>项目</th><th>数值</th></tr>
+        <tr><td>控制器</td><td>Hitbot。协议是 Fairino XML-RPC</td></tr>
+        <tr><td>控制器地址</td><td><code>192.168.58.2</code></td></tr>
+        <tr><td>端口</td><td>20003</td></tr>
+        <tr><td>本工位电脑地址</td><td>机器人以太网口上的 <code>192.168.58.6</code>。只要不是控制器，<code>192.168.58.0/24</code> 上的其他地址也可以</td></tr>
+        <tr><td>工具</td><td>工具 0，即法兰。用户坐标系 0。位姿单位是毫米和度，ZYX 欧拉角</td></tr>
+        <tr><td>客户端</td><td>只开一个 XML-RPC 客户端。标定主机连接期间，它就是这个客户端</td></tr>
+      </table>
+      <p>端口 20003 不通时，Ping 仍可能有回应。第二个客户端或端口扫描会让 20003 拒绝连接或超时。标定主机连接前先停掉示例读取程序；其他程序连接前先停掉标定主机。</p>
+      <p>把相机装在法兰上，两只眼睛朝前，电缆能跟随手腕。关节 6 转动相机横滚。横滚是 IMU0 和 IMU1 的 <code>atan2(ax, ay)</code> 的平均值。画面水平指该横滚在 0° 的 3° 以内。横滚接近 ±90° 表示画面是竖的。</p>
+      <p>手腕必须朝上。本版本保留的那次求解中，休息点和板中心的关节 6 是 −0.122°。本工位更早的一个位姿里，关节 6 接近 +179°，手腕朝下。控制器随后以故障 4-6 停止，即轴 6 碰撞；当时其他关节仍在软限位以内。故障 4-6 是碰撞停止。</p>
+      <p>关节 6 读数接近 +180° 和接近 −180° 几乎是同一个手腕角度。从一个读数走到另一个读数是手腕整圈转动，会缠绕电缆。客户端保持短路径，并拒绝与当前角度相差超过 170° 的关节 6 命令。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>示教和运行</h2>
+      <ol>
+        <li>输入机器人 IP，按 Connect。页面读取关节、法兰、故障、控制器和固件。Connect 读取 <code>GetSoftwareVersion</code> 和 <code>GetSDKVersion</code>。</li>
+        <li>按 Release cobot。手臂进入拖动示教。手拖到装卸相机的位置。按 Save current pose as rest。</li>
+        <li>手拖到标定页的两只眼睛都在 50 cm 看到板面、板面靠近两幅画面中部、手臂展开。按 Save current pose as board center。这次保存会做行程检查。按 Hold cobot。</li>
+        <li>Suggest ideal pose 需要 CAM0 画面里能看到板。它估计板的位姿，把相机移向光轴上的 50 cm，保持当前朝向，并把结果存为板中心。一次建议移动限制在 120 mm。只在板面已经可见时使用。</li>
+        <li>按 Start calibration。Start 需要已保存的休息点和板中心。如果手臂仍处于松开状态，Start 会先锁住它。</li>
+        <li>手臂用关节 6 把相机调平，把调平后的关节 6 写入已保存的板中心，以速度 35 移到该板中心，并检查两只眼睛都看到至少 8 个棋盘角点。</li>
+        <li>然后以速度 28 走位姿表。相机始终朝向板面。路径是在板前方平移，再改变距离，再做俯仰和偏航。不是绕板环绕。</li>
+        <li>Stop 停在当前位姿。完成的运行回到休息点。碰撞停在故障发生的位置。其他失败会尝试回到板中心，然后停住。</li>
+      </ol>
+      <p>手臂够不到足够的抽样平移时，板中心会被拒绝。局促位姿检查会标出关节 1 达到或超过 ±140°、关节 2 达到或低于 −140° 或达到或高于 60°、关节 3 达到或超过 ±130°。关节 1 接近 ±175°、肩部折叠、或肘部接近止挡时，±70 mm 平移的行程不够。</p>
+      <p>行程检查在不运动的情况下，对 10 个位姿求逆解：中心、四个 ±70 mm 平移、SW 和 NE 两个角、两个 12° 倾斜、以及靠近 25 mm。只有关节 2 和关节 3 与示教板中心相差不超过 55° 的解才计入。这 10 个位姿中计入的少于 5 个时，Start 停止。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>调平</h2>
+      <p>Level now 可以不做。Start calibration 和 Move to board center 已经先调平。调平读取 IMU 横滚，按该横滚向一个方向转动关节 6，若横滚落入 3° 以内就保留。若这次转动使横滚变差超过 1°，手臂回到起始关节，再试另一个方向。两个方向都不能把横滚带到 3° 以内时，运行停止并报告测得的横滚。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>位姿表</h2>
+      <p>锁定的方法是：朝向板面，在 X 和 Y 上平移，改变 Z，倾斜 Rx 和 Ry，不绕板旋转。每个命令位姿都限制在板中心周围 X、Y 各 90 mm，Z 为 40 mm，倾斜 20°。滚转保持示教朝向。表中有 41 个不重复位姿。</p>
+      <table>
+        <tr><th>顺序</th><th>位姿</th><th>数量</th></tr>
+        <tr><td>1</td><td>板中心，正对</td><td>1</td></tr>
+        <tr><td>2</td><td>±70 mm 平移：左、右、下、上和四个角。中间平移 ±35 mm</td><td>12</td></tr>
+        <tr><td>3</td><td>距离：靠近 25 mm，远离 25 mm，靠近 40 mm，远离 35 mm</td><td>4</td></tr>
+        <tr><td>4</td><td>中心倾斜：俯仰和偏航 ±12°、±18°，四个 12° 组合，以及四个 18° 与 10° 的组合</td><td>16</td></tr>
+        <tr><td>5</td><td>四个角再次平移，随后各加 10° 倾斜。单纯的角点平移已在表中，因此只增加四个角点倾斜</td><td>4</td></tr>
+        <tr><td>6</td><td>四个 ±70 mm 边缘平移，各带 8° 倾斜</td><td>4</td></tr>
+      </table>
+      <p>某个位姿没有能保持示教肘部的逆解时，主机按同一方向尝试 0.75、0.50、0.33 和 0.20 的偏移，然后跳过。任一只眼睛少于 8 个角点的位姿也会跳过。已保留至少 18 个画面，并且位姿序号达到 12 或之后时，采集提前结束。序号 12 是最后一个中间平移。求解仍至少需要 16 个成对画面。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>保留哪些画面</h2>
+      <p>每只眼睛分成 5×5 格。检出的角点标记它所在的格子。只有两只眼睛都至少有 8 个角点，并且覆盖了新格子，或法兰相对上一幅保留画面移动了至少 15 mm 或 3°，这一幅才保留。检查之前，主机会等到 CAM0 角点重心的移动小于画面宽和高的 0.008，否则重新取一对画面。</p>
+      <p>页面在两只眼睛上画出已覆盖的格子。覆盖情况会被记录。提前结束看的是画面数量，不要求每一格都变绿。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>求解</h2>
+      <p>模型是 OpenCV 鱼眼。每只眼睛单独用 <code>cv2.fisheye.calibrate</code> 求解，标志为 <code>CALIB_RECOMPUTE_EXTRINSIC</code> 和 <code>CALIB_FIX_SKEW</code>。起始相机矩阵使用 597 px 和图像中心。起始畸变为零。整组画面失败时，求解器改用每隔一幅的画面再试。每只眼睛至少需要 16 幅可用画面。</p>
+      <p>立体求解只保留两只眼睛都看到的角点编号。OpenCV 鱼眼立体标定要求每一幅保留画面的角点数量相同，因此求解器对保留画面的编号求交。若交集少于 8 个角点，就丢掉角点最少的画面，直到至少 16 幅画面共享至少 8 个角点。内参保持不变（<code>CALIB_FIX_INTRINSIC</code>）。结果是一个旋转和一个平移。基线是这段平移的长度。</p>
+      <p>页面随后显示左误差、右误差、立体误差、基线、SoM 写入是否已核对，以及成对画面数。三个误差都是像素重投影误差。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>结果文件</h2>
+      <table>
+        <tr><th>字段</th><th>内容</th></tr>
+        <tr><td><code>model</code></td><td><code>fisheye</code></td></tr>
+        <tr><td><code>board</code></td><td>方格数、方格边长、标记边长、字典、板面尺寸、距离</td></tr>
+        <tr><td><code>image</code></td><td>抓图的宽和高</td></tr>
+        <tr><td><code>samples</code></td><td>求解保留的成对画面</td></tr>
+        <tr><td><code>K_left</code>，<code>D_left</code></td><td>CAM0 的相机矩阵和四个鱼眼畸变系数</td></tr>
+        <tr><td><code>K_right</code>，<code>D_right</code></td><td>CAM1 的相机矩阵和四个鱼眼畸变系数</td></tr>
+        <tr><td><code>R</code></td><td>立体旋转</td></tr>
+        <tr><td><code>T_mm</code></td><td>以毫米计的立体平移</td></tr>
+        <tr><td><code>baseline_mm</code></td><td><code>T_mm</code> 的长度</td></tr>
+        <tr><td><code>eye_distance_mm</code></td><td>73.0</td></tr>
+        <tr><td><code>chart_distance_mm</code></td><td>500</td></tr>
+        <tr><td><code>rms_left</code>，<code>rms_right</code>，<code>rms_stereo</code></td><td>以像素计的重投影误差</td></tr>
+        <tr><td><code>reprojection_px</code></td><td>同样的三个误差</td></tr>
+      </table>
+      <table>
+        <tr><th>位置</th><th>文件</th></tr>
+        <tr><td>相机 eMMC</td><td><code>/userdata/charuco_calib.json</code></td></tr>
+        <tr><td>相机 eMMC，保留副本</td><td><code>/userdata/camevision/charuco_calib.json</code></td></tr>
+        <tr><td>相机 eMMC，上一份</td><td><code>/userdata/camevision/charuco_calib.bak.json</code></td></tr>
+        <tr><td>相机 eMMC，示教位姿</td><td><code>/userdata/camevision/cobot_cal_state.json</code></td></tr>
+        <tr><td>相机 eMMC，方法</td><td><code>/userdata/camevision/cobot_method_lock.json</code></td></tr>
+        <tr><td>电脑，标定主机旁</td><td><code>charuco_calib.json</code>、<code>cobot_cal_state.json</code>、<code>cobot_method_lock.json</code></td></tr>
+      </table>
+      <p>只有新文件替换一份不同的已保存文件时，才写入上一份 SoM 副本。方法锁保存标定板、速度、最少画面数、该工位示教的休息点和板中心，以及结果的 SHA-256。这些示教关节属于跑过这次标定的工位，不是另一套工位的出厂位姿。</p>
+      <p>新镜像不带标定文件。写入之后标定这块板，或从这块板恢复这些文件。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>一台 SC233HGS 板上的结果</h2>
+      <p>这些数字是版本 1.3.6 所用板上、手腕改正朝向之后保存的求解。它们是那一次求解的实测结果。另一台板、另一套板面布置会写入各自的数字。</p>
+      <table>
+        <tr><th>项目</th><th>实测</th></tr>
+        <tr><td>成对画面</td><td>18</td></tr>
+        <tr><td>图像</td><td>1920×1200</td></tr>
+        <tr><td>CAM0 重投影</td><td>0.34376253041873245 px</td></tr>
+        <tr><td>CAM1 重投影</td><td>0.24255071958463673 px</td></tr>
+        <tr><td>立体重投影</td><td>0.3109924352724409 px</td></tr>
+        <tr><td>基线</td><td>73.28189494015592 mm</td></tr>
+        <tr><td><code>T_mm</code></td><td>73.26517849271251，−0.4385464202739085，1.502472458413377</td></tr>
+        <tr><td>CAM0 <code>fx</code>、<code>fy</code>、<code>cx</code>、<code>cy</code></td><td>600.3358228306113，599.4834548720642，973.9520696330002，592.6429487800245</td></tr>
+        <tr><td>CAM0 畸变</td><td>0.22263663109040516，0.013367460090896224，−0.05804772545113458，0.02221736227820807</td></tr>
+        <tr><td>CAM1 <code>fx</code>、<code>fy</code>、<code>cx</code>、<code>cy</code></td><td>602.8916878627194，601.5879380480189，971.7953282795944，599.605038053574</td></tr>
+        <tr><td>CAM1 畸变</td><td>0.2135130281847224，0.05711420004626063，−0.1420222972347838，0.07538015520438895</td></tr>
+        <tr><td>SHA-256</td><td><code>9b603b8433529d042614bd6eb217e5505d0465ac40c2a186f05daeddb90a5112</code></td></tr>
+        <tr><td>文件大小</td><td>1669 字节</td></tr>
+        <tr><td>休息点关节，度</td><td>8.112，−66.687，50.675，15.386，92.683，−0.122</td></tr>
+        <tr><td>板中心关节，度</td><td>−61.040，−110.224，83.281，26.183，115.185，−0.122</td></tr>
+      </table>
+      <p>规格书上的板级立体基线是 75.0 mm。求解把 73.0 mm 存为眼距。文件里的基线是求解平移的长度。上面的休息点和板中心关节是那一个工位的位姿。新工位从自己的休息点和自己的板面重新示教。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>软限位和停止</h2>
+      <p>客户端从控制器读取当前软限位。出厂值是：</p>
+      <table>
+        <tr><th>关节</th><th>软限位</th><th>客户端使用的机械止挡</th></tr>
+        <tr><td>1</td><td>−175° 到 175°</td><td>−179° 到 179°</td></tr>
+        <tr><td>2</td><td>−265° 到 85°</td><td>−269° 到 89°</td></tr>
+        <tr><td>3</td><td>−150° 到 150°</td><td>−152° 到 152°</td></tr>
+        <tr><td>4</td><td>−265° 到 85°</td><td>−269° 到 89°</td></tr>
+        <tr><td>5</td><td>−175° 到 175°</td><td>−179° 到 179°</td></tr>
+        <tr><td>6</td><td>−360° 到 360°</td><td>−360° 到 360°</td></tr>
+      </table>
+      <p>程序关节目标在 MoveJ 之前被拉到软限位内侧 0.5°。手拖的位姿可以停在软限位之外。MoveJ 回到该位姿时，关节需要在软限位以内。</p>
+      <table>
+        <tr><th>故障</th><th>含义</th></tr>
+        <tr><td><code>1-17</code></td><td>PTP 关节命令超限</td></tr>
+        <tr><td><code>3-1</code> 到 <code>3-6</code></td><td>该轴超出软限位</td></tr>
+        <tr><td><code>4-1</code> 到 <code>4-6</code></td><td>该轴碰撞</td></tr>
+        <tr><td><code>4-7</code></td><td>末端碰撞</td></tr>
+        <tr><td>MoveJ <code>14</code></td><td>接口执行失败。读取控制器故障</td></tr>
+        <tr><td>MoveJ <code>101</code></td><td>机器人未使能。客户端使能机器人后再试一次该动作</td></tr>
+        <tr><td>MoveJ <code>185</code></td><td>故障信号。运动停止</td></tr>
+      </table>
+      <p>碰撞会停止该次运动。碰撞之后不会再次发送同一动作。Release cobot，如果电缆缠绕则先松开手腕，排除原因，Hold，然后再开始。Stop 使用单独的 XML-RPC 连接，阻塞中的 MoveJ 不能挡住 Stop。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>速度</h2>
+      <table>
+        <tr><th>动作</th><th>速度</th><th>加速度</th></tr>
+        <tr><td>标定位姿，Move to board center，Return to rest</td><td>28</td><td>100</td></tr>
+        <tr><td>Start 接近板中心，调平</td><td>35</td><td>100</td></tr>
+      </table>
+      <p>MoveJ 的交融为 −1，调用会等到手臂到达。非碰撞的 MoveJ 失败时，客户端复位故障，并以 0.6 倍速度再试一次，速度不低于 12。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>主机路径</h2>
+      <p>标定主机监听 <code>127.0.0.1:8082</code>。POST 正文是 JSON。</p>
+      <table>
+        <tr><th>路径</th><th>动作</th></tr>
+        <tr><td><code>GET /cobot/stat</code></td><td>状态、关节、故障、检测、已保存结果、SoM 核对</td></tr>
+        <tr><td><code>POST /cobot/connect</code></td><td>连接。正文可以带 <code>host</code></td></tr>
+        <tr><td><code>POST /cobot/disconnect</code></td><td>断开连接。手臂停在原处</td></tr>
+        <tr><td><code>POST /cobot/release</code></td><td>拖动示教</td></tr>
+        <tr><td><code>POST /cobot/hold</code></td><td>退出拖动示教并使能运动</td></tr>
+        <tr><td><code>POST /cobot/save-rest</code></td><td>把当前位姿存为休息点</td></tr>
+        <tr><td><code>POST /cobot/save-center</code></td><td>把当前位姿存为板中心</td></tr>
+        <tr><td><code>POST /cobot/suggest-center</code></td><td>计算 50 cm 正对位姿。发送 <code>{"move": true}</code> 则移动并保存</td></tr>
+        <tr><td><code>POST /cobot/goto-rest</code></td><td>移到休息点</td></tr>
+        <tr><td><code>POST /cobot/goto-center</code></td><td>先调平相机，再移到板中心</td></tr>
+        <tr><td><code>POST /cobot/level</code></td><td>用关节 6 调平相机</td></tr>
+        <tr><td><code>POST /cobot/board</code></td><td>更改检测使用的标定板字段。距离保持 500 mm</td></tr>
+        <tr><td><code>POST /cobot/start</code></td><td>运行位姿表并求解</td></tr>
+        <tr><td><code>POST /cobot/stop</code></td><td>停止并保持当前位姿</td></tr>
+      </table>
+      <p>直接控制协作臂、以及客户端使用的全部 XML-RPC 调用，见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/COBOT.md">camera/COBOT.md</a>。<code>ego_hitbot.py</code> 是客户端。<code>ego_cobot_example.py</code> 读取手臂，不移动手臂。</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <div>© Camemake · CameVision EGO · CV-EGO01-OS · <a href="../LICENSE">MIT 许可证</a></div>
+      <div><a href="https://github.com/Camemake/CameVision-EGO-Camera">github.com/Camemake/CameVision-EGO-Camera</a></div>
+    </div>
+  </footer>
+</body>
+</html>

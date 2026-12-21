@@ -1,6 +1,6 @@
 # Start here
 
-CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is the public source for release 1.3.5. Use it to control the camera, compile the camera libraries, and write a backend, a frontend, a phone app, or a program that runs on the board.
+CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is the public source for release 1.3.6. Use it to control the camera, compile the camera libraries, and write a backend, a frontend, a phone app, or a program that runs on the board.
 
 中文：这是 CameVision EGO 的公开源码。先按本页连上相机，再按任务打开同目录里的说明。可以控制相机，编译程序，并编写后端、前端或手机应用。
 
@@ -12,6 +12,8 @@ CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is th
 - A phone app. The published app is [CameVision-App](https://github.com/Camemake/CameVision-App).
 - A program that runs on the camera, in `/userdata`.
 - A rebuilt camera library: `libego_stereo.so`, `libego_scale.so`, `libego_trig.so`, `libego_wb.so`.
+
+Cobot control for Two SC233HGS is in [`camera/COBOT.md`](../camera/COBOT.md). The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
 
 The live control surface is HTTP on the camera. After USB is connected, the same routes are on the PC at `http://127.0.0.1:8081/`. The route list is [API.md](API.md).
 
@@ -30,7 +32,7 @@ This git tree holds the editable source and the documentation.
 | `docs/` | Product pages |
 | `agent/` | These guides |
 
-The [V1.3.5 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5) is what you flash. It already contains the disk images, the Arm compiler under `sdk/gcc`, host Python, ADB, and the vendor libraries. In that package the programs sit in `tools/`. On the camera they sit in `/userdata/`.
+The [V1.3.6 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6) is what you flash. It already contains the disk images, the Arm compiler under `sdk/gcc`, host Python, ADB, and the vendor libraries. In that package the programs sit in `tools/`. On the camera they sit in `/userdata/`.
 
 Host scripts look for `tools/ego_stereo.py`. Run those scripts from the offline package, or set `CAMEVISION_EGO_ROOT` to a tree that has that layout.
 

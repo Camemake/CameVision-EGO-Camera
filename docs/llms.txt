@@ -14,11 +14,12 @@ Camemake’s own demo software, board device-tree sources, and these pages are u
 ## Documentation
 - [Datasheet · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/datasheet.html): CameVision EGO datasheet. Supported sensors: SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, AMS220. Measured lens tables are kept.
 - [Flash from Maskrom · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/flash.html): Maskrom flash for CameVision EGO: USB, package, ADB.
-- [Hardware · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/hardware.html): CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power.
+- [Hardware · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/hardware.html): CameVision Ego V1.I1 pinmux: cameras, IMU, Wi-Fi, storage, power. Multi-camera time sync over Bluetooth LE, within 1 ms.
 - [CameVision EGO · CV-EGO01-OS · Camemake](https://camemake.github.io/CameVision-EGO-Camera/): CameVision EGO development kit. Supported sensors: SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, AMS220. RV1126B NPU.
 - [Mechanical · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/mechanical.html): CameVision Ego mechanical assembly, housing, and thermal path for the RV1126B.
 - [Optics · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/optics.html): CameVision Ego 2G4P optics. Supported sensors: SC233HGS, OX05B1S, AR0235, SC132GS, AR0234, Kaimou GS2.3, AMS220. Measured lens tables are kept.
-- [Software · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/software.html): Development kit: configure the live page, add a program under /userdata, record, depth, and motion.
+- [Software · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/software.html): Development kit: configure the live page, add a program under /userdata, record, depth, motion, and multi-camera time sync.
+- [Calibration · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/calibration.html): Manual NPU calibration and cobot ChArUco fisheye stereo calibration for Two SC233HGS. Cobot control is in camera/COBOT.md.
 - [Get started · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/start.html): Start CameVision EGO: clone, Maskrom flash, ADB.
 
 ## 中文
@@ -29,6 +30,7 @@ Camemake’s own demo software, board device-tree sources, and these pages are u
 - [结构 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/mechanical.html): CameVision Ego 结构装配、壳体与 RV1126B 散热路径。
 - [光学 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/optics.html): CameVision Ego 2G4P 光学。支持的传感器：SC233HGS、OX05B1S、AR0235、SC132GS、AR0234、开眸 GS2.3、AMS220。镜头测量表保留。
 - [软件 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/software.html): 开发套件：配置现场页，在 /userdata 添加程序，录像、深度和运动。
+- [标定 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html): 双 SC233HGS 的手动 NPU 标定和协作臂 ChArUco 鱼眼立体标定。协作臂控制见 camera/COBOT.md。
 - [入门 · CameVision EGO · Camemake](https://camemake.github.io/CameVision-EGO-Camera/zh/start.html): CameVision EGO 入门：克隆仓库、Maskrom 烧录、ADB。
 
 ## Sensors

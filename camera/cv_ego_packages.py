@@ -112,7 +112,7 @@ def packages() -> list[dict]:
             "CameVision Ego · SC233HGS",
             "SC233HGS",
             "V1.I1",
-            "1.3.2",
+            "1.3.6",
             _files_sc233hgs(),
         ),
         _entry(

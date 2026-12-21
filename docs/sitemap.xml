@@ -139,4 +139,20 @@
     <lastmod>2026-10-24</lastmod>
     <priority>0.2</priority>
   </url>
+  <url>
+    <loc>https://camemake.github.io/CameVision-EGO-Camera/calibration.html</loc>
+    <lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html</loc>
+    <lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html"/>
+    <priority>0.8</priority>
+  </url>
 </urlset>

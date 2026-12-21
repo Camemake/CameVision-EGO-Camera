@@ -4,8 +4,10 @@
 The stereo process starts on the board at boot. USB is ADB, so the PC must
 re-create tcp:8081 forwards after every plug, reboot, or adb restart.
 This watcher does that by itself: start the service if it is down, set
-forwards, open the page. Recording starts only when Record is clicked.
-The PC recorder stays idle until that click.
+forwards, open the page. It also keeps the cobot calibration host on
+127.0.0.1:8082 so Cobot mode on the calibration tab is ready with the cameras.
+Recording starts only when Record is clicked. The PC recorder stays idle
+until that click.
 
 Install once (Windows logon):
     python tools/cv_ego_autostart.py --install
@@ -42,6 +44,8 @@ KMPP_CANDIDATES = (
 )
 KMPP = next((p for p in KMPP_CANDIDATES if p.is_file()), KMPP_CANDIDATES[0])
 HOST_REC = ROOT / "tools" / "cv_ego_record_host.py"
+COBOT_SRC = ROOT / "tools" / "ego_cobot_cal.py"
+COBOT_PAGE = "http://127.0.0.1:8082/cobot/stat"
 PAGE_SRC = ROOT / "restore" / "CameVision-EGO-SC233HGS" / "overlay" / "ego_stereo.py"
 PHONE = ROOT / "tools" / "ego_phone_link.py"
 LOGO = ROOT / "tools" / "camemake-logo.png"
@@ -73,27 +77,85 @@ def adb(*args: str, timeout: int = 30) -> subprocess.CompletedProcess:
     return subprocess.run([ADB, *args], capture_output=True, text=True, timeout=timeout)
 
 
-def devices() -> list[str]:
+def device_rows() -> list[tuple[str, str]]:
     try:
         r = adb("devices", timeout=10)
     except (subprocess.TimeoutExpired, FileNotFoundError):
         return []
     out = []
     for line in (r.stdout or "").splitlines():
-        if "\tdevice" in line:
-            out.append(line.split()[0])
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] != "List":
+            out.append((parts[0], parts[1]))
     return out
 
 
+def devices() -> list[str]:
+    return [serial for serial, state in device_rows() if state == "device"]
+
+
+def usb_camera_present() -> bool:
+    """Windows can still show the camera while ADB is stuck in connecting."""
+    if sys.platform != "win32":
+        return bool(device_rows())
+    try:
+        listed = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match 'VID_2207&PID_0006' } | Select-Object -ExpandProperty Status",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return False
+    return "OK" in (listed.stdout or "")
+
+
+_last_adb_recover = 0.0
+
+
+def recover_adb() -> bool:
+    """Restart a stuck ADB link. The camera can stay plugged in while the page address dies."""
+    global _last_adb_recover
+    now = time.monotonic()
+    if now - _last_adb_recover < 20.0:
+        return False
+    _last_adb_recover = now
+    log("ADB link stuck, restarting the local ADB server")
+    try:
+        adb("kill-server", timeout=15)
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        pass
+    time.sleep(1)
+    try:
+        adb("start-server", timeout=20)
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return False
+    time.sleep(2)
+    return bool(devices())
+
+
 def listening(s: str, port: str = "8081") -> bool:
-    r = adb(
-        "-s",
-        s,
-        "shell",
-        f"netstat -lnt 2>/dev/null | grep {port} || ss -lnt | grep {port}",
-        timeout=8,
-    )
-    return port in (r.stdout or "")
+    for _ in range(2):
+        try:
+            r = adb(
+                "-s",
+                s,
+                "shell",
+                f"netstat -lnt 2>/dev/null | grep {port} || ss -lnt | grep {port}",
+                timeout=8,
+            )
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            time.sleep(0.4)
+            continue
+        if port in (r.stdout or ""):
+            return True
+        time.sleep(0.4)
+    return False
 
 
 def push(s: str, src: Path, dst: str, timeout: int = 20) -> subprocess.CompletedProcess:
@@ -239,6 +301,56 @@ def ensure_record_host() -> None:
     log("record host did not start" + (f" {tail}" if tail else ""))
 
 
+def cobot_host_up() -> bool:
+    sock = socket.socket()
+    try:
+        sock.settimeout(0.4)
+        sock.connect(("127.0.0.1", 8082))
+        return True
+    except OSError:
+        return False
+    finally:
+        sock.close()
+
+
+def ensure_cobot_host() -> None:
+    """Keep the Hitbot/ChArUco host service up with the live camera page."""
+    if cobot_host_up():
+        return
+    if not COBOT_SRC.is_file():
+        log(f"cobot service missing {COBOT_SRC}")
+        return
+    flags = 0
+    if os.name == "nt":
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    log_path = ROOT / "build" / "ego-cobot-host.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    logf = open(log_path, "a", encoding="utf-8")
+    env = os.environ.copy()
+    env["CAMEVISION_EGO_ROOT"] = str(ROOT)
+    subprocess.Popen(
+        [sys.executable, str(COBOT_SRC)],
+        cwd=str(COBOT_SRC.parent),
+        env=env,
+        stdout=logf,
+        stderr=subprocess.STDOUT,
+        creationflags=flags,
+    )
+    t0 = time.time()
+    while time.time() - t0 < 5 and not cobot_host_up():
+        time.sleep(0.2)
+    if cobot_host_up():
+        log(f"cobot service ready {COBOT_PAGE}")
+        return
+    tail = ""
+    try:
+        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        tail = " ".join(lines[-3:])
+    except OSError:
+        tail = ""
+    log("cobot service did not start" + (f" {tail}" if tail else ""))
+
+
 def page_has_record(s: str) -> bool:
     r = adb("-s", s, "shell", "grep -c phone-preview-eye /userdata/ego_stereo.py", timeout=15)
     count = (r.stdout or "").strip().split()
@@ -378,6 +490,7 @@ def on_connect(s: str, open_page: bool) -> bool:
         forward(s)
         ensure_record_host()
         log(f"{s} record host is idle until Record is clicked")
+        ensure_cobot_host()
         updated = install_web_record(s)
         install_phone_link(s)
         if updated or not listening(s):
@@ -575,8 +688,23 @@ def daemon() -> int:
     log("watching for Ego ADB")
     armed: set[str] = set()
     shown: set[str] = set()
+    stuck_since = 0.0
     while True:
-        now = set(devices())
+        rows = device_rows()
+        now = {serial for serial, state in rows if state == "device"}
+        stuck = (not now) and (
+            any(state in ("connecting", "offline", "unauthorized") for _serial, state in rows)
+            or usb_camera_present()
+        )
+        if stuck:
+            if stuck_since == 0.0:
+                stuck_since = time.monotonic()
+            elif time.monotonic() - stuck_since >= 6.0:
+                recover_adb()
+                stuck_since = 0.0
+                now = set(devices())
+        else:
+            stuck_since = 0.0
         for s in now - armed:
             log(f"{s} connected")
             if on_connect(s, open_page=True):
@@ -587,11 +715,13 @@ def daemon() -> int:
                 forward(s)
                 if not record_host_up():
                     ensure_record_host()
+                if not cobot_host_up():
+                    ensure_cobot_host()
                 if s not in shown and local_page_up():
                     log(f"{s} page {PAGE}")
                     webbrowser.open(PAGE)
                     shown.add(s)
-                if not listening(s):
+                if not local_page_up() and not listening(s):
                     log(f"{s} :8081 dropped, restarting")
                     start_service(s)
                     forward(s)

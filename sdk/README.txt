@@ -1,4 +1,4 @@
-CameVision EGO 1.3.5 sdk
+CameVision EGO 1.3.6 sdk
 
 Coding-tool guides: https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/START.md
 

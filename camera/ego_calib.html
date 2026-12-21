@@ -47,6 +47,7 @@
  .mtf.good{border-color:#7cb} .mtf.soft{border-color:#e84b8a}
  body.focus-mode .cal-only{display:none !important}
  body.focus-mode #calPanel{display:none !important}
+ body.focus-mode #cobotPanel{display:none !important}
  body:not(.focus-mode) #focusPanel{display:none !important}
  body.focus-mode .side{width:340px}
  .chart-card{margin:10px 0 12px;background:#111;border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -59,18 +60,147 @@
  .need img{max-width:78%;max-height:52%;background:#fff;border:3px solid #fff;border-radius:8px}
  .need b{font-size:18px}
  .need span{font-size:13px;opacity:.92;max-width:28em}
+ body.cobot-mode .manual-only{display:none !important}
+ body:not(.cobot-mode) #cobotPanel{display:none !important}
+ body.cobot-mode #calPanel{display:none !important}
+ body.cobot-mode{display:flex;flex-direction:column}
+ body.cobot-mode .bar{height:auto;min-height:64px;flex-wrap:wrap;padding:10px 18px;row-gap:8px}
+ body.cobot-mode .titles{min-width:180px}
+ body.cobot-mode .btn{white-space:nowrap}
+ body.cobot-mode .side{width:430px;padding:14px 16px 20px}
+ body.cobot-mode .body{flex:1;height:auto;min-height:0}
+ .cobot-banner{display:none;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px 12px}
+ body.cobot-mode .cobot-banner{display:block}
+ .cobot-steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+ .cobot-steps span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+   border:1px solid var(--line);background:var(--bg);font:600 12px Segoe UI,sans-serif;color:#666}
+ .cobot-steps span em{font:800 11px Segoe UI,sans-serif;font-style:normal;color:#fff;background:#bbb;
+   width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+ .cobot-steps span.on{border-color:var(--pink);background:#fdebf2;color:#a12}
+ .cobot-steps span.on em{background:var(--pink)}
+ .cobot-steps span.done{border-color:#7cb;background:#e8f7ef;color:#17643a}
+ .cobot-steps span.done em{background:#2a9d5c}
+ .ov-status{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);
+   color:#333;font:600 12px Segoe UI,sans-serif;line-height:1.4;white-space:pre-wrap}
+ .ov-status.ok{border-color:#7cb;color:#185;background:#eefaf3}
+ .ov-status.warn{border-color:#e84b8a;color:#a12;background:#fff5f9}
+ .cobot-line{margin:0 0 8px;font:600 12px Segoe UI,sans-serif;color:var(--muted);line-height:1.35;
+   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .cobot-line.ok{color:#17643a}
+ .cobot-line.warn{color:#a12}
+ .cobot-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+ .cobot-quick div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:110px}
+ .cobot-quick span{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+ .cobot-quick b{display:block;margin-top:2px;font:600 13px Consolas,monospace}
+ .cobot-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:stretch}
+ .cobot-actions .btn{min-width:180px;text-align:left;padding:11px 14px}
+ .cobot-actions .btn small{display:block;font-weight:500;opacity:.9;margin-top:3px}
+ .cobot-actions .btn.hide{display:none}
+ .cobot-quick.hide{display:none}
+ .cobot-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+ .cobot-progress .stage{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);min-height:74px}
+ .cobot-progress .stage strong{display:block;font:700 13px Segoe UI,sans-serif;color:#555}
+ .cobot-progress .stage em{display:block;margin-top:4px;font:600 12px Segoe UI,sans-serif;font-style:normal;color:var(--muted)}
+ .cobot-progress .stage small{display:block;margin-top:6px;font:600 12px Consolas,monospace;color:#333}
+ .cobot-progress .stage.active{border-color:var(--pink);background:#fff5f9}
+ .cobot-progress .stage.active strong{color:#a12}
+ .cobot-progress .stage.active em{color:var(--pink)}
+ .cobot-progress .stage.done{border-color:#7cb;background:#eefaf3}
+ .cobot-progress .stage.done strong,.cobot-progress .stage.done em{color:#17643a}
+ @media (max-width:1100px){.cobot-progress{grid-template-columns:1fr 1fr}}
+ .cobot-lead{margin:0 0 12px;color:#333;font-size:13px;line-height:1.45}
+ #cobotHint{display:none}
+ body.cobot-mode #cobotHint{display:none}
+ .essay{font-size:13px;line-height:1.5;color:#222}
+ .essay h3{margin:14px 0 6px;font-size:13px;color:var(--came)}
+ .essay p{margin:0 0 8px;font-size:13px;color:#222;line-height:1.5}
+ .essay ul{margin:0 0 8px 18px;padding:0}
+ .essay li{margin:0 0 6px}
+ .essay{display:none}
+ .essay.open{display:block}
+ body:not(.cobot-mode) .cobot-only{display:none !important}
+ body.cobot-mode .bar{justify-content:flex-start}
+ .essay.banner-essay{margin-top:10px;max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+ .overview .meta{margin-top:0}
+ .overview .eyes{margin-top:8px}
+ .card{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px;background:#fff}
+ .card h2{margin:0 0 8px}
+ .card p{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.4}
+ .iprow{display:flex;gap:8px;align-items:end}
+ .iprow label{display:flex;flex-direction:column;gap:4px;flex:1;font-size:11px;color:var(--muted)}
+ .iprow input{width:100%;box-sizing:border-box;font:600 14px Consolas,monospace;padding:8px 9px}
+ .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+ .meta div{background:var(--bg);border-radius:8px;padding:7px 8px}
+ .meta span{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+ .meta b{display:block;margin-top:2px;font:600 12px Consolas,monospace;color:var(--ink)}
+ .pill{display:inline-block;padding:2px 8px;border-radius:999px;font:700 11px Segoe UI,sans-serif;background:#eee;color:#555}
+ .pill.on{background:#d9f3e3;color:#17643a}
+ .pill.bad{background:#fde4ee;color:#a12}
+ .posegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+ .posegrid div{background:var(--bg);border-radius:8px;padding:6px 7px}
+ .posegrid span{display:block;font-size:10px;color:var(--muted)}
+ .posegrid b{font:600 12px Consolas,monospace}
+ .act{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+ .act .btn{width:100%;text-align:left;padding:9px 11px}
+ .act .btn small{display:block;font-weight:500;opacity:.85;margin-top:2px}
+ .eyes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .eyes div{background:var(--bg);border-radius:8px;padding:8px}
+ .eyes b{display:block;font-size:18px}
+ .eyes span{font-size:11px;color:var(--muted)}
 </style></head><body>
 <div class="bar">
   <a class="back" href="/">← Live</a>
   <div class="plate"><img src="/brand.png" alt="Camemake"></div>
   <div class="titles"><b>CameVision Ego</b><span id="modeTitle">Sensor calibration · NPU</span></div>
-  <button class="btn cal-only" id="go" onclick="startCal()">Start</button>
-  <button class="btn stop cal-only" id="stop" onclick="stopCal()" disabled>Stop &amp; save</button>
-  <button class="btn reset cal-only" onclick="resetCal()">Reset</button>
+  <button class="btn cal-only manual-only" id="go" onclick="startCal()">Start</button>
+  <button class="btn stop cal-only manual-only" id="stop" onclick="stopCal()" disabled>Stop &amp; save</button>
+  <button class="btn reset cal-only manual-only" onclick="resetCal()">Reset</button>
   <button class="btn focus" id="fg" onclick="toggleFocus()">Focus test</button>
-  <label class="cal-only">inner <input id="cols" value="11"> × <input id="rows" value="8"></label>
-  <label class="cal-only">square mm <input id="sq" value="25"></label>
-  <label class="cal-only">distance mm <input id="dist" value="1000"></label>
+  <button class="btn reset cobot-only methodbtn" id="methodBtn" onclick="toggleEssay()">Method</button>
+  <button class="btn reset cal-only" id="cobotBtn" onclick="toggleCobot()">Cobot</button>
+  <label class="cal-only manual-only">inner <input id="cols" value="11"> × <input id="rows" value="8"></label>
+  <label class="cal-only manual-only">square mm <input id="sq" value="25"></label>
+  <label class="cal-only manual-only">distance mm <input id="dist" value="1000"></label>
+</div>
+<div class="cobot-banner" id="cobotBanner">
+  <div class="cobot-steps" id="cobotSteps">
+    <span id="step1"><em>1</em>Connect robot</span>
+    <span id="step2"><em>2</em>Board center · 50 cm</span>
+    <span id="step3"><em>3</em>Start · levels first</span>
+    <span id="step4"><em>4</em>Capture → solve</span>
+  </div>
+  <div class="cobot-progress" id="cobotProgress">
+    <div class="stage" id="stageCapture"><strong>Capture</strong><em id="stageCaptureState">Waiting</em><small id="stageCaptureDetail">paired views</small></div>
+    <div class="stage" id="stageIntrinsic"><strong>Intrinsic</strong><em id="stageIntrinsicState">Waiting</em><small id="stageIntrinsicDetail">left · right</small></div>
+    <div class="stage" id="stageExtrinsic"><strong>Extrinsic</strong><em id="stageExtrinsicState">Waiting</em><small id="stageExtrinsicDetail">stereo R, T</small></div>
+    <div class="stage" id="stageDone"><strong>Result</strong><em id="stageDoneState">Waiting</em><small id="stageDoneDetail">file not written</small></div>
+  </div>
+  <div class="cobot-actions" id="cobotActions">
+    <button class="btn" id="cobotGo" onclick="cobotPost('/cobot/start')">Start calibration<small>Levels, then slide across the image and tilt</small></button>
+    <button class="btn stop hide" id="cobotStop" onclick="cobotPost('/cobot/stop')">Stop<small>Stops the run. Robot holds its pose</small></button>
+    <button class="btn reset" id="cobotRest" onclick="cobotPost('/cobot/goto-rest')">Return to rest<small>Load and unload pose</small></button>
+    <button class="btn" id="cobotSuggest" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Face sheet at 50 cm · open arm · save as board center</small></button>
+    <button class="btn reset" id="cobotRelease" onclick="cobotPost('/cobot/release')">Release cobot<small>Free drag to teach rest and board center</small></button>
+    <button class="btn hide" id="cobotHold" onclick="cobotPost('/cobot/hold')">Hold cobot<small>Lock pose. Servos on for programmed moves</small></button>
+  </div>
+  <div class="cobot-line" id="cobotStatusTop">Connect the robot, then start from here.</div>
+  <div class="cobot-quick" id="cobotLive">
+    <div><span id="liveLblService">Service</span><b id="topService">—</b></div>
+    <div><span id="liveLblLink">Link</span><b id="topLink">—</b></div>
+    <div><span id="liveLblCam">Camera</span><b id="topLevel">—</b></div>
+    <div><span id="liveLblRoll">Roll</span><b id="topRoll">—</b></div>
+    <div><span id="liveLblNext">Next cell</span><b id="topTarget">—</b></div>
+    <div><span id="liveLblViews">Paired views</span><b id="topViews">0</b></div>
+  </div>
+  <div class="cobot-quick hide" id="cobotResult">
+    <div><span id="resLblL">Left error</span><b id="resRmsL">—</b></div>
+    <div><span id="resLblR">Right error</span><b id="resRmsR">—</b></div>
+    <div><span id="resLblS">Stereo error</span><b id="resRmsS">—</b></div>
+    <div><span id="resLblB">Baseline</span><b id="resBase">—</b></div>
+    <div><span id="resLblM">SoM memory</span><b id="resSom">—</b></div>
+    <div><span id="resLblV">Paired views</span><b id="resViews">—</b></div>
+  </div>
+  <div class="card essay banner-essay" id="calEssay"></div>
 </div>
 <div class="body">
   <div class="side" id="calPanel">
@@ -93,6 +223,104 @@
     </ol>
     <div class="hint" id="hint">Loading checkerboard detector…</div>
     <div class="legend" id="det">NPU detector: …</div>
+  </div>
+  <div class="side" id="cobotPanel">
+    <div class="card overview">
+      <h2 id="overviewTitle">Overview</h2>
+      <div class="ov-status" id="ovStatus">Connect the robot, then start from the top bar.</div>
+      <p id="cobotLead">Camera on the flange · ChArUco image guides the poses · 50 cm chart distance · eye distance 73 mm</p>
+      <div class="meta">
+        <div><span>Board</span><b id="ovBoard">15 × 11 · 50 mm</b></div>
+        <div><span>Sheet</span><b id="ovSheet">750 × 550 mm</b></div>
+        <div><span>Distance</span><b id="ovDist">50 cm</b></div>
+        <div><span>Phase</span><b id="ovPhase">idle</b></div>
+        <div><span>Left coverage</span><b id="ovCoverL">0 / 25</b></div>
+        <div><span>Right coverage</span><b id="ovCoverR">0 / 25</b></div>
+        <div><span>Left RMS</span><b id="ovRmsL">—</b></div>
+        <div><span>Right RMS</span><b id="ovRmsR">—</b></div>
+        <div><span>Stereo RMS</span><b id="ovRmsS">—</b></div>
+        <div><span>Baseline</span><b id="ovBase">—</b></div>
+      </div>
+      <div class="eyes">
+        <div><span>Left · CAM0</span><b id="leftN">0</b><span>ChArUco corners</span></div>
+        <div><span>Right · CAM1</span><b id="rightN">0</b><span>ChArUco corners</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Robot</h2>
+      <p>Hitbot controller on the Ethernet cable. XML-RPC port 20003.</p>
+      <div class="iprow">
+        <label>Robot IP
+          <input id="robotIp" value="192.168.58.2" spellcheck="false">
+        </label>
+        <button class="btn" id="cobotConnect" onclick="connectRobot()">Connect</button>
+      </div>
+      <div class="meta">
+        <div><span>Link</span><b id="cobotLink"><i class="pill">not connected</i></b></div>
+        <div><span>Fault</span><b id="cobotFault">—</b></div>
+        <div><span>Controller</span><b id="cobotCtrl">—</b></div>
+        <div><span>Firmware</span><b id="cobotFw">—</b></div>
+      </div>
+      <div class="act">
+        <button class="btn reset" onclick="cobotPost('/cobot/disconnect')">Disconnect<small>Drop the link. The robot stays where it is.</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Live pose</h2>
+      <p>Current flange pose, tool 0. Millimetres and degrees.</p>
+      <div class="posegrid" id="jointGrid"></div>
+      <div class="posegrid" id="flangeGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Horizontal check</h2>
+      <p>Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.</p>
+      <div class="meta">
+        <div><span>Camera</span><b id="levelState">—</b></div>
+        <div><span>Roll</span><b id="levelRoll">—</b></div>
+        <div><span>Joint 6</span><b id="levelJ6">—</b></div>
+        <div><span>Limit</span><b>3°</b></div>
+      </div>
+      <div class="act">
+        <button class="btn reset" id="levelBtn" onclick="cobotPost('/cobot/level')">Level now<small>Optional. Start and Move to board center already level the camera first.</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rest point</h2>
+      <p>Load and unload the camera here. The run returns to this pose when it finishes. Use <b>Release cobot</b> in the top bar to hand-guide, then Save.</p>
+      <div class="posegrid" id="restGrid"></div>
+      <div class="act">
+        <button class="btn reset" onclick="cobotPost('/cobot/save-rest')">Save current pose as rest<small>Stores the joints and flange pose the robot is holding now. Return to rest is in the top bar.</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Board center</h2>
+      <p>Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.</p>
+      <div class="posegrid" id="centerGrid"></div>
+      <div class="act">
+        <button class="btn" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small></button>
+        <button class="btn reset" onclick="cobotPost('/cobot/save-center')">Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small></button>
+        <button class="btn reset" onclick="cobotPost('/cobot/goto-center')">Move to board center<small>Joint move to the saved sheet-center pose.</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ChArUco board</h2>
+      <p id="boardText">15 × 11 squares, 50 mm square, 37.5 mm marker, DICT_4X4_100. Sheet 750 × 550 mm.</p>
+      <p id="boardDist"><b>50 cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.</p>
+      <div class="meta">
+        <div><span>Paired views</span><b id="viewN">0</b></div>
+        <div><span>Next target</span><b id="nextTarget">—</b></div>
+        <div><span>Left coverage</span><b id="leftCover">0 / 25 cells</b></div>
+        <div><span>Right coverage</span><b id="rightCover">0 / 25 cells</b></div>
+      </div>
+    </div>
+
+    <div class="hint" id="cobotHint" hidden>Start the cobot service on this computer, then connect to the robot IP.</div>
   </div>
   <div class="side" id="focusPanel">
     <h2>Use this chart</h2>
@@ -141,7 +369,8 @@
 <script>
 const NAMES=[["TL","TC","TR"],["ML","C","MR"],["BL","BC","BR"]];
 const NEED={C:1,TL:1,TR:1,BL:1,BR:1};
-let last=null, focus=null, mode="cal", t0=performance.now();
+let last=null, focus=null, cobot=null, mode="cal", t0=performance.now();
+const COBOT="http://127.0.0.1:8082";
 function n(v,d){return (v===undefined||Number.isNaN(+v))?"-":Number(v).toFixed(d)}
 async function api(path, body){
   const opt=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
@@ -373,16 +602,319 @@ async function toggleFocus(){
   setMode("focus");
   renderFocus(await api("/focus/start",{}));
 }
+async function cobotApi(path, body){
+  const opt=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+  return await (await fetch(COBOT+path,opt)).json();
+}
+function setCobotTop(msg, kind){
+  const text=msg||"";
+  const oneLine=text.replace(/\s+/g," ").trim();
+  cobotStatusTop.textContent=oneLine;
+  cobotStatusTop.className="cobot-line"+(kind?" "+kind:"");
+  cobotStatusTop.title=text;
+  ovStatus.textContent=text;
+  ovStatus.className="ov-status"+(kind?" "+kind:"");
+  cobotHint.textContent=text;
+  cobotHint.className="hint"+(kind?" "+kind:"");
+}
+function setCobotSteps(active, done){
+  [step1,step2,step3,step4].forEach((el,i)=>{
+    const n=i+1;
+    el.className=(done&&done.has(n))?"done":(n===active?"on":"");
+  });
+}
+function setStage(el, state, label, detail){
+  el.className="stage"+(state==="active"?" active":(state==="done"?" done":""));
+  label.textContent=state==="done"?"Done":(state==="active"?"In progress":"Waiting");
+  if(detail!=null) el.querySelector("small").textContent=detail;
+}
+function renderProgress(s){
+  const p=s.progress||{};
+  const phase=s.phase||"idle";
+  const views=p.views!=null?p.views:(s.samples||0);
+  const zh=calLang==="zh";
+  const waiting=zh?"等待":"Waiting";
+  const active=zh?"进行中":"In progress";
+  const done=zh?"完成":"Done";
+  function labelFor(st){ return st==="done"?done:(st==="active"?active:waiting); }
+  function cls(st){ return "stage"+(st==="active"?" active":(st==="done"?" done":"")); }
+
+  let cap=p.capture||"pending";
+  let inn=p.intrinsic||"pending";
+  let ext=p.extrinsic||"pending";
+  let fin="pending";
+  if(phase==="done" || s.result){ cap=inn=ext=fin="done"; }
+  else if(phase==="saving" || phase==="extrinsic_done"){ cap=inn=ext="done"; fin="active"; }
+  else if(phase==="extrinsic"){ cap=inn="done"; ext="active"; fin="pending"; }
+  else if(phase==="intrinsic_done"){ cap=inn="done"; ext="pending"; }
+  else if(phase==="intrinsic_left" || phase==="intrinsic_right"){ cap="done"; inn="active"; }
+  else if(phase==="capture_done"){ cap="done"; }
+  else if(phase==="capture" || phase==="setup"){ cap="active"; }
+  else if(phase==="error"){ /* keep last progress, mark nothing forced */ }
+  else if(phase==="stopped"){ /* keep */ }
+
+  stageCapture.className=cls(cap);
+  stageCaptureState.textContent=labelFor(cap);
+  stageCaptureDetail.textContent=zh
+    ?(views+" 组成对画面"+(cap==="done"?" · 采集结束":(cap==="active"?" · 采集中":"")))
+    :(views+" paired views"+(cap==="done"?" · capture finished":(cap==="active"?" · capturing":"")));
+
+  stageIntrinsic.className=cls(inn);
+  stageIntrinsicState.textContent=labelFor(inn);
+  if(p.rms_left!=null && p.rms_right!=null){
+    stageIntrinsicDetail.textContent=zh
+      ?("左 "+Number(p.rms_left).toFixed(3)+" px · 右 "+Number(p.rms_right).toFixed(3)+" px")
+      :("left "+Number(p.rms_left).toFixed(3)+" px · right "+Number(p.rms_right).toFixed(3)+" px");
+  } else if(phase==="intrinsic_left"){
+    stageIntrinsicDetail.textContent=zh?"正在计算左眼内参…":"calculating left eye…";
+  } else if(phase==="intrinsic_right"){
+    stageIntrinsicDetail.textContent=zh?"左眼已完成，正在计算右眼…":"left done · calculating right eye…";
+  } else {
+    stageIntrinsicDetail.textContent=zh?"左眼 · 右眼":"left · right";
+  }
+
+  stageExtrinsic.className=cls(ext);
+  stageExtrinsicState.textContent=labelFor(ext);
+  if(p.rms_stereo!=null){
+    stageExtrinsicDetail.textContent=zh
+      ?("立体 "+Number(p.rms_stereo).toFixed(3)+" px · 基线 "+Number(p.baseline_mm).toFixed(2)+" mm")
+      :("stereo "+Number(p.rms_stereo).toFixed(3)+" px · baseline "+Number(p.baseline_mm).toFixed(2)+" mm");
+  } else if(ext==="active"){
+    stageExtrinsicDetail.textContent=zh?"正在计算立体外参…":"calculating stereo extrinsic…";
+  } else {
+    stageExtrinsicDetail.textContent=zh?"立体旋转与平移":"stereo R, T";
+  }
+
+  stageDone.className=cls(fin);
+  stageDoneState.textContent=labelFor(fin);
+  if(fin==="done" && s.result){
+    const store=s.store||{};
+    if(store.on_som){
+      stageDoneDetail.textContent=zh?"已写入 SoM /userdata":"written on SoM /userdata";
+    } else {
+      stageDoneDetail.textContent=zh?"本机已保存 · SoM 未确认":"saved on PC · SoM not confirmed";
+    }
+  } else if(fin==="active"){
+    stageDoneDetail.textContent=zh?"正在写入文件…":"writing file…";
+  } else {
+    stageDoneDetail.textContent=zh?"尚未写入文件":"file not written";
+  }
+}
+async function cobotPost(path, body){
+  try{ renderCobot(await cobotApi(path, body||{})); }
+  catch(e){
+    topService.textContent="down";
+    topLink.textContent="—";
+    setCobotTop("Cobot service is down. Waiting for the camera watcher to start it.", "warn");
+    setCobotSteps(1, new Set());
+  }
+}
+function connectRobot(){
+  cobotPost("/cobot/connect", {host: robotIp.value.trim()});
+}
+function fillGrid(el, labels, values, digits){
+  if(!values){
+    el.innerHTML=labels.map(name=>"<div><span>"+name+"</span><b>—</b></div>").join("");
+    return;
+  }
+  el.innerHTML=labels.map((name,i)=>"<div><span>"+name+"</span><b>"+Number(values[i]).toFixed(digits)+"</b></div>").join("");
+}
+function pointText(point){
+  if(!point) return null;
+  return point.flange;
+}
+function drawCobot(cnv, img, s, eye){
+  const dpr=window.devicePixelRatio||1;
+  const cw=img.clientWidth, ch=img.clientHeight;
+  if(!cw||!ch) return;
+  if(cnv.width!==Math.round(cw*dpr)||cnv.height!==Math.round(ch*dpr)){
+    cnv.width=Math.round(cw*dpr); cnv.height=Math.round(ch*dpr);
+  }
+  const ctx=cnv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cw,ch);
+  const box=imgBox(img);
+  const have=new Set((eye==="L"?s.cover_l:s.cover_r)||[]);
+  const cellW=box.w/5, cellH=box.h/5;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(box.x,box.y,box.w,box.h); ctx.clip();
+  for(let i=0;i<25;i++){
+    const r=Math.floor(i/5), c=i%5;
+    const x=box.x+c*cellW, y=box.y+r*cellH;
+    if(have.has(i)){ ctx.fillStyle="rgba(80,190,120,0.22)"; ctx.fillRect(x,y,cellW,cellH); }
+    else if(s.running && s.target===i){ ctx.fillStyle="rgba(232,75,138,0.28)"; ctx.fillRect(x,y,cellW,cellH); }
+    ctx.strokeStyle="rgba(255,255,255,.25)";
+    ctx.strokeRect(x+1,y+1,cellW-2,cellH-2);
+  }
+  const det=eye==="L"?s.left:s.right;
+  const corners=(det&&det.corners)||[];
+  ctx.fillStyle="#e84b8a";
+  corners.forEach(p=>{
+    const pt=mapPt({cap_w:1920,cap_h:1200}, box, p[0], p[1]);
+    ctx.fillRect(pt[0]-2, pt[1]-2, 4, 4);
+  });
+  ctx.restore();
+}
+function renderCobot(s){
+  cobot=s;
+  if(document.activeElement!==robotIp && s.host) robotIp.value=s.host;
+  const fault=s.fault;
+  const faultText=!s.connected?"—":(!fault||(!fault[1]&&!fault[2])?"none":(fault[1]+"-"+fault[2]));
+  const faultHint=faultText==="1-17"?"PTP past soft limit — Release, drag joint inside ±175°, then Hold":(faultText!=="none"&&faultText!=="—"?"Release cobot to clear, then Hold":"");
+  cobotLink.innerHTML=s.connected
+    ? '<i class="pill on">connected · '+(s.host||"")+'</i>'
+    : '<i class="pill'+(s.host?"":"")+'">not connected</i>';
+  cobotFault.innerHTML=faultText==="none"?'<i class="pill on">none</i>':(faultText==="—"?"—":'<i class="pill bad" title="'+faultHint+'">'+faultText+"</i>");
+  cobotCtrl.textContent=s.controller||"—";
+  cobotFw.textContent=s.firmware||"—";
+  fillGrid(jointGrid, ["J1 °","J2 °","J3 °","J4 °","J5 °","J6 °"], s.joints, 2);
+  const level=s.level;
+  if(!level){
+    levelState.textContent="IMU not read";
+    levelRoll.textContent="—";
+  } else if(level.horizontal){
+    levelState.innerHTML='<i class="pill on">horizontal</i>';
+    levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  } else if(Math.abs(Math.abs(level.roll_deg)-90)<15){
+    levelState.innerHTML='<i class="pill bad">vertical</i>';
+    levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  } else {
+    levelState.innerHTML='<i class="pill bad">tilted</i>';
+    levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  }
+  levelJ6.textContent=s.joints?Number(s.joints[5]).toFixed(2)+"°":"—";
+  fillGrid(flangeGrid, ["X mm","Y mm","Z mm","Rx °","Ry °","Rz °"], s.flange, 1);
+  fillGrid(restGrid, ["X mm","Y mm","Z mm","Rx °","Ry °","Rz °"], pointText(s.rest), 1);
+  fillGrid(centerGrid, ["X mm","Y mm","Z mm","Rx °","Ry °","Rz °"], pointText(s.center), 1);
+  fillBoard(s.board||{});
+  const leftCount=s.left?s.left.n:0, rightCount=s.right?s.right.n:0;
+  const coverL=(s.cover_l||[]).length, coverR=(s.cover_r||[]).length;
+  leftN.textContent=leftCount;
+  rightN.textContent=rightCount;
+  leftCover.textContent=coverL+" / 25 cells";
+  rightCover.textContent=coverR+" / 25 cells";
+  viewN.textContent=s.samples||0;
+  nextTarget.textContent=s.running?(s.target==null?"seeking":String(s.target)):"idle";
+  const b=s.board||{};
+  ovBoard.textContent=(b.squares_x||15)+" × "+(b.squares_y||11)+" · "+(b.square_mm||50)+" mm";
+  ovSheet.textContent=((b.squares_x||15)*(b.square_mm||50))+" × "+((b.squares_y||11)*(b.square_mm||50))+" mm";
+  ovDist.textContent=((b.distance_mm||500)/10)+" cm";
+  ovPhase.textContent=s.phase||"idle";
+  ovCoverL.textContent=coverL+" / 25";
+  ovCoverR.textContent=coverR+" / 25";
+  const prog=s.progress||{};
+  ovRmsL.textContent=prog.rms_left!=null?Number(prog.rms_left).toFixed(3)+" px":"—";
+  ovRmsR.textContent=prog.rms_right!=null?Number(prog.rms_right).toFixed(3)+" px":"—";
+  ovRmsS.textContent=prog.rms_stereo!=null?Number(prog.rms_stereo).toFixed(3)+" px":"—";
+  ovBase.textContent=prog.baseline_mm!=null?Number(prog.baseline_mm).toFixed(2)+" mm":"—";
+  let msg=((s.detect_msg?s.detect_msg+"\n":"")+(s.msg||"")).trim();
+  if(faultHint && s.connected && !(msg||"").includes(faultText)) msg=(msg?msg+"\n":"")+"Fault "+faultText+": "+faultHint;
+  const phase=s.phase||"idle";
+  let kind="";
+  if(phase==="done" || s.result) kind="ok";
+  else if(phase==="error" || !s.connected || s.released || faultHint) kind="warn";
+  else if(s.running || phase==="capture_done" || phase.indexOf("intrinsic")===0 || phase.indexOf("extrinsic")===0 || phase==="saving") kind="warn";
+  setCobotTop(msg||"Cobot service is up. Connect the robot IP.", kind);
+  renderProgress(s);
+  topService.textContent="up";
+  topLink.textContent=s.connected?(s.host||"connected"):"not connected";
+  if(!level){
+    topLevel.textContent="IMU —";
+    topRoll.textContent="—";
+  } else if(level.horizontal){
+    topLevel.innerHTML='<i class="pill on">horizontal</i>';
+    topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  } else if(Math.abs(Math.abs(level.roll_deg)-90)<15){
+    topLevel.innerHTML='<i class="pill bad">vertical</i>';
+    topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  } else {
+    topLevel.innerHTML='<i class="pill bad">tilted</i>';
+    topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
+  }
+  topTarget.textContent=s.running?(s.target==null?"seeking":String(s.target)):"idle";
+  topViews.textContent=String((s.progress&&s.progress.views!=null)?s.progress.views:(s.samples||0));
+  const showRes=!!s.result && !s.running;
+  cobotLive.classList.toggle("hide", showRes);
+  cobotResult.classList.toggle("hide", !showRes);
+  if(showRes){
+    const r=s.result, st=s.store||{}, zhR=calLang==="zh";
+    resRmsL.textContent=Number(r.rms_left).toFixed(3)+" px";
+    resRmsR.textContent=Number(r.rms_right).toFixed(3)+" px";
+    resRmsS.textContent=Number(r.rms_stereo).toFixed(3)+" px";
+    resBase.textContent=Number(r.baseline_mm).toFixed(2)+" mm";
+    resSom.innerHTML=st.on_som
+      ?('<i class="pill on">'+(zhR?"已写入":"written")+"</i>")
+      :('<i class="pill bad">'+(zhR?"未确认":"missing")+"</i>");
+    resSom.title=st.on_som?(st.som_path||"/userdata/camevision/charuco_calib.json"):(st.error||"SoM file not confirmed");
+    resViews.textContent=String(r.samples||s.samples||0);
+  }
+  const done=new Set();
+  if(s.connected) done.add(1);
+  if(s.connected && s.center) done.add(2);
+  if(s.running || phase==="setup" || phase==="capture" || phase==="capture_done" || (phase||"").indexOf("intrinsic")===0 || (phase||"").indexOf("extrinsic")===0 || phase==="saving" || phase==="done" || s.result) done.add(3);
+  if(phase==="capture" || phase==="capture_done" || (phase||"").indexOf("intrinsic")===0 || (phase||"").indexOf("extrinsic")===0 || phase==="saving" || phase==="done" || s.result) done.add(4);
+  let active=1;
+  if(!s.connected) active=1;
+  else if(!s.center) active=2;
+  else if(s.running && (phase==="setup" || !phase || phase==="idle")) active=3;
+  else if(s.running || phase==="done" || s.result) active=4;
+  else active=3;
+  setCobotSteps(active, done);
+  ll.className=lr.className="lock "+((leftCount&&rightCount)?"on":"off");
+  ll.textContent=leftCount?("ChArUco "+leftCount):"searching ChArUco";
+  lr.textContent=rightCount?("ChArUco "+rightCount):"searching ChArUco";
+  drawCobot(ol,l,s,"L"); drawCobot(or,r,s,"R");
+  cobotGo.classList.toggle("hide", !!s.running);
+  cobotStop.classList.toggle("hide", !s.running);
+  cobotRelease.classList.toggle("hide", !!s.released);
+  cobotHold.classList.toggle("hide", !s.released);
+  cobotGo.disabled=!!s.running || !s.connected || !s.center;
+  cobotStop.disabled=!s.running;
+  cobotRest.disabled=!!s.running || !s.connected || !s.rest;
+  cobotRelease.disabled=!!s.running || !s.connected || !!s.released;
+  cobotHold.disabled=!!s.running || !s.connected || !s.released;
+  cobotSuggest.disabled=!!s.running || !s.connected;
+  cobotConnect.disabled=!!s.running;
+  levelBtn.disabled=!!s.running || !!s.released;
+}
+function toggleCobot(){
+  if(mode==="cobot"){
+    document.body.classList.remove("cobot-mode");
+    mode="cal";
+    modeTitle.textContent="Sensor calibration · NPU";
+    cobotBtn.textContent="Cobot";
+    return;
+  }
+  if(mode==="focus") toggleFocus();
+  document.body.classList.add("cobot-mode");
+  mode="cobot";
+  modeTitle.textContent="Cobot calibration · ChArUco";
+  cobotBtn.textContent="Manual";
+  setCobotTop("Opening Cobot. Checking the local service…", "");
+  setCobotSteps(1, new Set());
+  topService.textContent="…";
+  loadMainLang();
+}
 async function tick(){
   try{
     if(mode==="focus") renderFocus(await api("/focus/stat"));
+    else if(mode==="cobot") renderCobot(await cobotApi("/cobot/stat"));
     else render(await api("/cal/stat"));
-  }catch(e){}
-  setTimeout(tick, mode==="focus"?200:300);
+  }catch(e){
+    if(mode==="cobot"){
+      topService.textContent="down";
+      topLink.textContent="—";
+      setCobotTop("Cobot service is down. Waiting for the camera watcher to start it.", "warn");
+      setCobotSteps(1, new Set());
+    }
+  }
+  setTimeout(tick, mode==="cobot"?700:(mode==="focus"?200:300));
 }
 function pulse(){
   if(mode==="focus"){
     if(focus){ drawFocus(ol,l,focus,"L"); drawFocus(or,r,focus,"R"); }
+  } else if(mode==="cobot" && cobot){
+    drawCobot(ol,l,cobot,"L"); drawCobot(or,r,cobot,"R");
   } else if(last){
     draw(ol,l,last); draw(or,r,last);
   }
@@ -392,6 +924,167 @@ window.addEventListener("resize", ()=>{
   if(mode==="focus" && focus) renderFocus(focus);
   else if(last) render(last);
 });
+const ESSAY={
+en:`<h2>Calibration method</h2>
+<h3>What is calibrated</h3>
+<p>Each eye has its own intrinsic calibration: focal length, principal point, and lens distortion. The pair then has an extrinsic calibration: the rotation and translation from the right camera to the left camera. The mechanical eye distance of this camera is 73 mm. The stereo solve measures that distance from the images. The saved result keeps both the measured baseline and the 73 mm eye distance.</p>
+<p>The image size is 1920×1200. The SC233HGS pixel is 3.00 µm. The lens focal length is 1.79 mm, so the starting focal length is about 597 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model.</p>
+<h3>The ChArUco board</h3>
+<p>The board is a ChArUco board: black and white checker squares, with a coded marker inside the white squares. The current board is 15×11 squares, 50 mm square, 37.5 mm marker, dictionary DICT_4X4_100. The sheet is 750×550 mm.</p>
+<h3>Chart size and camera distance</h3>
+<p>The printed sheet is 750 mm wide and 550 mm tall. Each checker square is 50 mm. Each marker is 37.5 mm. These sizes are the scale of the calibration. Every checker corner is placed on the board in millimetres from the 50 mm square. A sheet that is not 750×550 mm, or a square that is not 50 mm, scales the measured camera-to-chart distance and the measured baseline. The marker must be 37.5 mm or the IDs do not match the board.</p>
+<p>The camera-to-chart distance at the board-center pose is 50 cm. Measure it from the front of the lens to the face of the sheet. The sheet faces the camera, and the optical axis meets the middle of the sheet. The closest focus of this lens is 20 cm, so 50 cm is a sharp working distance. The hand-held 11×8 checkerboard stays at 1.00 m. This ChArUco run uses 50 cm.</p>
+<p>At 50 cm the 750×550 mm sheet covers the middle of this wide lens. It does not reach the four corners of the picture. The chart stays near 50 cm. The robot translates and tilts the camera so the same sheet lands in the edges and corners of both eyes. The square size stays 50 mm at every pose.</p>
+<p>The checker part and the marker part do different jobs. Both jobs are required for the intrinsic solve and for the extrinsic solve.</p>
+<ul>
+<li>The coded markers are detected first. Each marker has an ID. The IDs tell the software which square is which, even when only part of the board is in the picture, and even when the board is tilted. A plain checkerboard has no IDs, so a partial view cannot be placed on the board.</li>
+<li>The calibration points are the inner checker corners, where four squares meet. Those corners are sharper than the marker corners. Each detected corner carries the ID given by the surrounding markers, and its position on the board in millimetres.</li>
+<li>Intrinsic calibration uses those identified checker corners in one eye. The markers are what make each corner identifiable. The corner positions are what the camera model is fitted to.</li>
+<li>Extrinsic calibration uses the same identified checker corners, but only the IDs that both eyes see in the same frame. The markers make the left corner and the right corner the same board point. The stereo solve then finds the rotation and the 73 mm class translation between the eyes.</li>
+</ul>
+<p>The intrinsic and extrinsic solves fit the checker corners. The markers identify the board and those checker corners. A view with markers and too few checker corners is not used.</p>
+<h3>Where the work runs</h3>
+<p>The camera is mounted on the robot flange. The Hitbot controller is on the Ethernet cable. The calibration page shows the live eyes, the coverage, and this method.</p>
+<p>During the run, the RV1126B takes one left frame and one right frame from the same trigger. It detects the markers and the checker corners, and it stores the corner IDs, the pixel positions, the board positions, the two pictures, and the flange pose. After the robot returns to the rest pose, the RV1126B reads those stored views and solves the intrinsics and the extrinsics. The board OpenCV library includes the ChArUco detector and the fisheye solver.</p>
+<h3>How the views are gathered</h3>
+<p>The robot first checks the horizontal position. Joint 6 rolls the camera. The two IMUs measure roll. The picture must be level within 3°. A roll near 90° means the camera is vertical, and joint 6 turns until the picture is horizontal.</p>
+<p>The run starts at the saved board-center pose, with both eyes seeing the sheet. That pose must leave stroke: joint 1 away from ±175°, elbow open, arm not folded against the base, camera about 50 cm from the sheet. The robot then walks a fixed Method path while still facing the sheet: slide the flange left/right/up/down (±70 mm) so the board moves into the edges and corners of both images, change distance a little, then tilt pitch and yaw. That is translation in front of the chart, not an orbit around it. A reach check runs when you Save board center and again at Start.</p>
+<p>A view is kept only when both eyes see at least 8 identified checker corners and the camera is still. The run needs at least 16 paired views, and prefers solid coverage of both 5×5 grids.</p>
+<h3>How the intrinsics are calculated</h3>
+<p>For one eye, every kept view gives a set of board points and a set of pixel points. The fisheye solver estimates the camera matrix and four distortion coefficients so that the projected board points land on the detected checker corners. The same calculation runs separately for the left eye and the right eye. The result of each eye is the reprojection error in pixels. A large error means the views, the board size, or the detections are not good enough.</p>
+<h3>How the extrinsics are calculated</h3>
+<p>The stereo solve uses only checker corners whose IDs are present in both eyes of the same view. The two intrinsic results stay fixed. The solver estimates one rotation and one translation from the right camera to the left camera. The length of that translation is the measured baseline. It is compared with the 73 mm eye distance. The stereo reprojection error is stored with the result.</p>
+<p>The file is written only after both intrinsic solves and the stereo solve finish. It contains the camera matrices, the distortion coefficients, the rotation, the translation, the measured baseline, the 73 mm eye distance, the view count, and the three errors. The same file is kept on the SoM eMMC partition /userdata, with a second copy under /userdata/camevision, so a reboot or a page update does not drop the calibration.</p>
+<h3>Why a 6-axis cobot is required</h3>
+<p>A wide lens is measured at the corners of the image, not only in the center. The board has to appear near the left edge, the right edge, the top, the bottom, and all four corners of both eyes. The working distance stays 50 cm. Small shifts around that distance, and several tilts, change the view. A straight shift changes where the board sits. A tilt changes the angle between the board and the lens. Distortion, focal length, and the stereo pose cannot be separated from center views alone.</p>
+<p>A 6-axis arm can translate the camera in X, Y, and Z and rotate it in roll, pitch, and yaw. Those six motions put the sheet into every part of both lenses and then tilt it, while the two cameras stay fixed to each other on the flange. Joint 6 holds the picture horizontal, so the roll of the camera does not mix with the stereo geometry.</p>
+<p>The same joint poses can be repeated. The rest pose is the load and unload position. The board-center pose is the start of the run. The image decides the poses between them. A hand-held board changes distance, blur, and the instant of the two pictures. The stereo extrinsic solve needs both eyes to see the same checker corners in the same frame, with the camera pair held rigid. The cobot holds that pair still at each stop, then moves to the next uncovered part of the lens.</p>
+<p>The 6-axis path also keeps the camera out of the robot body. The flange pose, the joint limits, and the horizontal check are read before each move. The run ends at the rest pose, where the camera can be loaded and unloaded.</p>`,
+zh:`<h2>标定方法</h2>
+<h3>标定什么</h3>
+<p>每只眼睛单独做内参标定：焦距、主点、镜头畸变。然后做这一对相机的外参标定：从右相机到左相机的旋转和平移。本机两眼的机械间距是 73 mm。立体求解从图像测出这个距离。保存的结果同时保留测得的基线和 73 mm 眼距。</p>
+<p>图像尺寸是 1920×1200。SC233HGS 像素是 3.00 µm。镜头焦距是 1.79 mm，因此起始焦距约为 597 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。</p>
+<h3>ChArUco 标定板</h3>
+<p>标定板是 ChArUco 板：黑白棋盘格，白格内有编码标记。当前板为 15×11 格，方格 50 mm，标记 37.5 mm，字典 DICT_4X4_100。板面 750×550 mm。</p>
+<h3>板面尺寸和相机距离</h3>
+<p>印制板宽 750 mm，高 550 mm。每个棋盘方格 50 mm。每个标记 37.5 mm。这些尺寸是标定的尺度。每个棋盘角点按 50 mm 方格放到板上，单位是毫米。板面不是 750×550 mm，或方格不是 50 mm，测得的相机到板距离和测得的基线都会被缩放。标记必须是 37.5 mm，否则编号与标定板对不上。</p>
+<p>板中心位姿上，相机到标定板的距离是 50 cm。从镜头前端量到板面。板面正对相机，光轴对准板的中心。这支镜头的最近对焦距离是 20 cm，所以 50 cm 是清晰的工作距离。手持 11×8 棋盘仍用 1.00 m。这次 ChArUco 标定用 50 cm。</p>
+<p>在 50 cm 处，750×550 mm 的板盖住这支广角镜头的中部，到不了画面的四个角。标定板保持在 50 cm 附近。机器人平移并倾斜相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格尺寸仍是 50 mm。</p>
+<p>棋盘部分和标记部分做的工作不同。内参求解和外参求解都需要这两部分。</p>
+<ul>
+<li>先检测编码标记。每个标记有编号。编号告诉软件哪一格是哪一格，即使画面里只有一部分板，即使板是倾斜的。普通棋盘没有编号，局部画面无法对应到板上的位置。</li>
+<li>标定用的点是棋盘内角点，也就是四个格子相交的位置。这些角点比标记角点更清晰。每个检出的角点带着周围标记给出的编号，以及它在板上的毫米位置。</li>
+<li>内参标定在一只眼睛里使用这些已编号的棋盘角点。标记负责让每个角点可识别。角点位置负责拟合相机模型。</li>
+<li>外参标定使用同一批已编号的棋盘角点，但只使用同一帧里两只眼睛都看到的编号。标记保证左眼角点和右眼角点是板上的同一个点。立体求解再求出两眼之间的旋转，以及 73 mm 这一量级的平移。</li>
+</ul>
+<p>内参和外参求解拟合的是棋盘角点。标记用来识别标定板和这些棋盘角点。只有标记、棋盘角点太少的画面不采用。</p>
+<h3>在哪里运行</h3>
+<p>相机装在机器人法兰上。Hitbot 控制器接在以太网线上。标定页显示实时画面、覆盖情况和本方法。</p>
+<p>运行过程中，RV1126B 在同一次触发里取左眼一帧和右眼一帧。它检测标记和棋盘角点，并保存角点编号、像素位置、板面位置、两张图和法兰位姿。机器人回到休息位之后，RV1126B 读取这些保存的画面，求解内参和外参。板上的 OpenCV 库带有 ChArUco 检测和鱼眼求解。</p>
+<h3>怎样采集画面</h3>
+<p>机器人先检查水平位置。第 6 轴让相机滚转。两个 IMU 测量滚转角。画面水平误差必须在 3° 以内。滚转接近 90° 表示相机是竖的，第 6 轴转到画面水平为止。</p>
+<p>运行从已保存的板中心位姿开始，两只眼睛都要看到标定板。随后按固定方法路径运动，并始终朝向标定板：左右上下平移，使板移到两幅画面的边缘和四角；略改距离；再做俯仰和偏航。这是在板前方平移，不是绕板环绕。覆盖由这些画面记录。</p>
+<p>只有两只眼睛都看到至少 12 个已编号棋盘角点、并且相机停稳时，这一幅才保留。运行要求两只眼睛都覆盖四个角格，25 格中至少覆盖 16 格，并且至少有 16 组成对画面。</p>
+<h3>内参怎样计算</h3>
+<p>对一只眼睛，每一幅保留的画面给出一组板面点和一组像素点。鱼眼求解估计相机矩阵和四个畸变系数，使投影后的板面点落在检出的棋盘角点上。左眼和右眼分开计算。每只眼睛的结果是像素重投影误差。误差大，说明画面、板尺寸或检测还不够好。</p>
+<h3>外参怎样计算</h3>
+<p>立体求解只使用同一幅画面里两只眼睛都有的棋盘角点编号。两个内参结果保持不变。求解器估计从右相机到左相机的一个旋转和一个平移。这段平移的长度就是测得的基线，并与 73 mm 眼距比较。立体的重投影误差与结果一起保存。</p>
+<p>两个内参求解和立体求解都完成之后才写文件。文件包含相机矩阵、畸变系数、旋转、平移、测得的基线、73 mm 眼距、画面数量和三个误差。同一文件保存在 SoM 的 eMMC 分区 /userdata，并在 /userdata/camevision 再留一份，重启或更新页面也不会丢掉标定。</p>
+<h3>为什么必须用 6 轴协作机器人</h3>
+<p>宽镜头要在图像边角测量，不能只测中心。标定板必须出现在两只眼睛的左缘、右缘、上缘、下缘和四个角。工作距离保持 50 cm。在这个距离附近做小的前后移动，并从几个倾角观察。平移只改变板在画面中的位置。倾斜改变板与镜头之间的角度。只看中心画面，无法把畸变、焦距和立体位姿分开。</p>
+<p>6 轴手臂可以在 X、Y、Z 上移动相机，并做滚转、俯仰、偏航。这六个运动把标定板送到两只镜头的各个部位，再把它倾斜，同时两台相机固定在法兰上，彼此不动。第 6 轴保持画面水平，相机滚转就不会混进立体几何。</p>
+<p>同一组关节位姿可以重复。休息位是装卸位置。板中心位姿是运行起点。中间位姿由图像决定。手持标定板会改变距离、清晰度和两张图的时刻。立体外参求解要求两只眼睛在同一帧看到相同的棋盘角点，并且这对相机保持刚性。协作机器人在每个停点把这对相机停稳，再移到镜头上下一块未覆盖的区域。</p>
+<p>6 轴路径也让相机离开机器人本体。每次移动前读取法兰位姿、关节限位和水平检查。运行结束回到休息位，在那里装卸相机。</p>`
+};
+let calLang="en";
+function fillBoard(b){
+  b=b||{};
+  const sx=b.squares_x||15, sy=b.squares_y||11, sq=b.square_mm||50, mk=b.marker_mm||37.5;
+  const dict=b.dictionary||"DICT_4X4_100";
+  const dist=b.distance_mm||500;
+  const cm=dist/10;
+  if(calLang==="zh"){
+    boardText.textContent=sx+"×"+sy+" 格，方格 "+sq+" mm，标记 "+mk+" mm，"+dict+"。板面 "+(sx*sq)+"×"+(sy*sq)+" mm。";
+    boardDist.innerHTML="镜头前端到标定板 <b>"+cm+" cm</b>。板中心位姿就是这个距离，板面正对相机。";
+  }else{
+    boardText.textContent=sx+" × "+sy+" squares, "+sq+" mm square, "+mk+" mm marker, "+dict+". Sheet "+(sx*sq)+" × "+(sy*sq)+" mm.";
+    boardDist.innerHTML="<b>"+cm+" cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.";
+  }
+}
+function setCalLang(lang){
+  calLang=lang==="zh"?"zh":"en";
+  document.documentElement.lang=calLang==="zh"?"zh-CN":"en";
+  calEssay.innerHTML=ESSAY[calLang]||ESSAY.en;
+  cobotLead.textContent=calLang==="zh"
+    ?"法兰相机 · 板中心俯仰/偏航扫角 · 标定距离 50 cm · 眼距 73 mm"
+    :"Camera on the flange · pitch/yaw sweep at board center · 50 cm · eye distance 73 mm";
+  overviewTitle.textContent=calLang==="zh"?"总览":"Overview";
+  methodBtn.textContent=calEssay.classList.contains("open")
+    ?(calLang==="zh"?"收起方法":"Hide method")
+    :(calLang==="zh"?"方法":"Method");
+  if(calLang==="zh"){
+    step1.innerHTML="<em>1</em>连接机器人";
+    step2.innerHTML="<em>2</em>板中心 · 50 cm";
+    step3.innerHTML="<em>3</em>开始 · 先自动水平";
+    step4.innerHTML="<em>4</em>采集 → 求解";
+    cobotGo.innerHTML="开始标定<small>先水平，再平移覆盖画面并倾斜</small>";
+    cobotStop.innerHTML="停止<small>停止运行，机器人保持当前位置</small>";
+    cobotRest.innerHTML="回到休息位<small>装卸位姿</small>";
+    cobotRelease.innerHTML="松开机器人<small>自由拖动，便于示教休息位与板中心</small>";
+    cobotHold.innerHTML="锁住机器人<small>锁定位姿，恢复程序运动</small>";
+    cobotSuggest.innerHTML="建议理想位姿<small>正对板约 50 cm · 展开手臂 · 存为板中心</small>";
+    liveLblService.textContent="服务";
+    liveLblLink.textContent="连接";
+    liveLblCam.textContent="相机";
+    liveLblRoll.textContent="滚转";
+    liveLblNext.textContent="下一格";
+    liveLblViews.textContent="成对画面";
+    resLblL.textContent="左眼误差";
+    resLblR.textContent="右眼误差";
+    resLblS.textContent="立体误差";
+    resLblB.textContent="基线";
+    resLblM.textContent="SoM 存储";
+    resLblV.textContent="成对画面";
+  }else{
+    step1.innerHTML="<em>1</em>Connect robot";
+    step2.innerHTML="<em>2</em>Board center · 50 cm";
+    step3.innerHTML="<em>3</em>Start · levels first";
+    step4.innerHTML="<em>4</em>Capture → solve";
+    cobotGo.innerHTML="Start calibration<small>Levels, then slide across the image and tilt</small>";
+    cobotStop.innerHTML="Stop<small>Stops the run. Robot holds its pose</small>";
+    cobotRest.innerHTML="Return to rest<small>Load and unload pose</small>";
+    cobotRelease.innerHTML="Release cobot<small>Free drag to teach rest and board center</small>";
+    cobotHold.innerHTML="Hold cobot<small>Lock pose. Servos on for programmed moves</small>";
+    cobotSuggest.innerHTML="Suggest ideal pose<small>Face sheet at 50 cm · open arm · save as board center</small>";
+    liveLblService.textContent="Service";
+    liveLblLink.textContent="Link";
+    liveLblCam.textContent="Camera";
+    liveLblRoll.textContent="Roll";
+    liveLblNext.textContent="Next cell";
+    liveLblViews.textContent="Paired views";
+    resLblL.textContent="Left error";
+    resLblR.textContent="Right error";
+    resLblS.textContent="Stereo error";
+    resLblB.textContent="Baseline";
+    resLblM.textContent="SoM memory";
+    resLblV.textContent="Paired views";
+  }
+  fillBoard(cobot&&cobot.board);
+  if(cobot) renderProgress(cobot);
+}
+function toggleEssay(){
+  calEssay.classList.toggle("open");
+  setCalLang(calLang);
+}
+async function loadMainLang(){
+  try{
+    const cfg=await (await fetch("/cfg",{cache:"no-store"})).json();
+    setCalLang(cfg.lang==="zh"?"zh":"en");
+  }catch(e){
+    setCalLang("en");
+  }
+}
+loadMainLang();
 tick();
 pulse();
 </script>

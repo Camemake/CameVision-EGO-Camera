@@ -32,7 +32,7 @@ def _load_odr() -> str:
 
 
 ODR = _load_odr()
-BASELINE_MM = 75.0
+BASELINE_MM = 73.0
 G = 9.80665
 RAD2DEG = 57.29577951308232
 ACCEL_SCALE = 0.000598205

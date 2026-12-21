@@ -97,6 +97,10 @@ Phone recording routes are `/record/phone/start`, `/record/phone/start-sd`, and 
 | POST | `/cal/stop` | Finish. Writes `/userdata/camevision/npu_depth.json` when there are enough samples. |
 | POST | `/cal/reset` | Clear the calibration file |
 
+Manual stop writes `/userdata/ego_calib.json` and `/userdata/camevision/npu_depth.json`.
+
+Cobot calibration runs on the PC at `127.0.0.1:8082`. The procedure and the host routes are on the Calibration page and in `camera/COBOT.md`. A finished cobot solve writes `/userdata/charuco_calib.json` and `/userdata/camevision/charuco_calib.json`.
+
 ## IMU port 8083
 
 | Path | Result |

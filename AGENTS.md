@@ -1,6 +1,6 @@
 # CameVision EGO
 
-This repository is the public source for CameVision EGO and CameVision Ego Single Sensor, release 1.3.5. Use it to control the camera and to write custom software: a board program, a compiled library, a backend, a frontend, or a phone app.
+This repository is the public source for CameVision EGO and CameVision Ego Single Sensor, release 1.3.6. Use it to control the camera and to write custom software: a board program, a compiled library, a backend, a frontend, or a phone app.
 
 中文：这是 CameVision EGO 的公开源码。先读本文件，再打开 `agent/START.md`。可以控制相机，编译程序，并编写后端、前端或手机应用。
 
@@ -24,7 +24,7 @@ Before any camera work, read `agent/START.md`. Then open the guide for the job:
 - CameVision Ego Single Sensor: one SC233HGS and one IMU. Image: One SC233HGS.
 - SoC: Rockchip RV1126B. Kernel `6.1.141-rt52`.
 - Documentation: https://camemake.github.io/CameVision-EGO-Camera/
-- Flash package: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5
+- Flash package: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6
 - Phone app: https://github.com/Camemake/CameVision-App
 
 ## Reach the camera

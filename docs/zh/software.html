@@ -42,6 +42,7 @@
         <a href="mechanical.html">结构</a>
         <a href="optics.html">光学</a>
         <a class="active" href="software.html">软件</a>
+        <a href="calibration.html">标定</a>
         <a href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../software.html">EN</a><a class="on" href="software.html">中文</a></div>
@@ -52,7 +53,7 @@
     <div class="wrap">
       <div class="kicker">本软件包</div>
       <h1>软件</h1>
-      <p class="lead">驱动、设备树、用户态、烧录。立体匹配、深度与标定都在相机上运行。</p>
+      <p class="lead">驱动、设备树、用户态、烧录。立体匹配、深度和手动标定在相机上运行。协作臂标定的求解在电脑主机上运行。</p>
       <p class="note">演示工具（烧录、现场页、标定）为英文界面。</p>
     </div>
   </div>
@@ -61,7 +62,7 @@
       <h2>运行位置</h2>
       <table>
         <tr><th>位置</th><th>内容</th></tr>
-        <tr><td>本机</td><td>USB 驱动、烧录、overlay 推送、ADB 转发、诊断、会话写入</td></tr>
+        <tr><td>本机</td><td>USB 驱动、烧录、overlay 推送、ADB 转发、诊断、会话写入、8082 端口的协作臂主机、ChArUco 鱼眼求解</td></tr>
         <tr><td>板上 <code>/userdata</code></td><td>立体页、FSYNC/EFSYNC、IMU 抬头显示、标定界面、Wi-Fi STA、IQ JSON、本地匹配器、启动脚本</td></tr>
         <tr><td>板内核</td><td>设备树、CSI、I2C/SPI、SDIO Wi-Fi、ADB 配件。每个镜像一份：<code>device-tree/rv1126b-camevision-ego-sc233hgs.dts</code>、<code>-ox05b1s.dts</code>、<code>-ar0235.dts</code></td></tr>
       </table>
@@ -81,6 +82,7 @@
         <tr><td>双 AR0235</td><td>1920×1200，30 fps。另有 1280×800 和 960×600。</td><td><code>camevision_boot_ar0235_nosync.img</code></td><td>0x36</td></tr>
       </table>
       <p>三个镜像上，右窗都是 CAM0、<code>/dev/video24</code>、文件 <code>cam_left</code>、IMU0。左窗都是 CAM1、<code>/dev/video32</code>、文件 <code>cam_right</code>、IMU1。板上有 1000 Mbit 以太网和可选 ATECC608C。</p>
+      <p>每块板可以设为主时钟或从机。一块双目板作为主时钟。蓝牙低功耗把主时钟时间送到每一块双目板和单传感器板。开机时主机给出当前主时钟时间。从机每 30 秒发送一次短 ping。各相机保持在 1 ms 以内。录像使用主时钟时间。</p>
     </div>
   </section>
   <section>
@@ -147,7 +149,7 @@ sync</pre>
       <table>
         <tr><th>项</th><th>值</th></tr>
         <tr><td>基线</td><td>75.0 mm。右窗是 CAM0，左窗是 CAM1。深度按此基线计算。</td></tr>
-        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。</td></tr>
+        <tr><td>同步</td><td>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。多机时间同步走蓝牙低功耗。一块双目板作为主时钟。双目板和单传感器板保持在 1 ms 以内。</td></tr>
         <tr><td>帧率</td><td>双目和单目 SC233HGS：15、24、30 或 60 fps。OX05B1S：2592×1944 为 10 fps，1296×972 或 640×480 为 20 fps。AR0235：1920×1200，30 fps。下一次录像使用现场页上选择的帧率和分辨率。<a href="#fps">设置</a>。</td></tr>
         <tr><td>AE / AWB</td><td>rkaiq 3A 同时控制两路 ISP。两眼同一曝光与白平衡。从模式 HDR 关闭。</td></tr>
         <tr><td>IMU</td><td>LSM6DSVQTR ×2 · <a href="#imu-480">480 Hz</a></td></tr>
@@ -353,7 +355,7 @@ done</pre>
         <tr><td>分辨率</td><td>SC233HGS 和 AR0235：1920×1200、1280×800、960×600。OX05B1S：1296×972、864×648、648×486。</td><td>深度画面的像素尺寸。深度 JPEG 就是这个尺寸。</td></tr>
         <tr><td>提示</td><td>复选框</td><td>显示或隐藏“使用深度前请先标定”的提示。</td></tr>
       </table>
-      <p>标定在这条提示上，也在顶部。一次完成的标定写入 <code>/userdata/camevision/npu_depth.json</code>。深度视图使用这个文件。</p>
+      <p>标定在这条提示上，也在顶部。一次完成的手动标定写入 <code>/userdata/camevision/npu_depth.json</code>。深度视图使用这个文件。协作臂 ChArUco 求解写入 <code>/userdata/camevision/charuco_calib.json</code>。步骤见 <a href="calibration.html">标定</a> 页。</p>
 
       <h3>连接</h3>
       <table>
@@ -501,7 +503,9 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td>匹配器</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/sdk/src/camera/stereo_native.c"><code>tools/stereo_native.c</code></a></td><td><code>/userdata/libego_stereo.so</code></td><td>C 块匹配与 NV12 叠加。现场页加载的共享库。</td></tr>
         <tr><td>FSYNC / EFSYNC</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td><td>现场页导入</td><td>GPIO4_A1/A0 + GPIO6_C2/C3，两眼同一节拍。RV1126B 直接控制。SC233HGS 使用页面上选择的帧率。OX05B1S 使用 10 或 20 fps。AR0235 使用 30 fps。</td></tr>
         <tr><td>IMU 抬头显示</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a></td><td><code>/userdata/ego_imu_hud.py</code> · 端口 8083</td><td>IMU0（SPI0，CAM0）与 IMU1（SPI1，CAM1）的 JSON。现场页把 <code>/imu</code> 代理到此端口。</td></tr>
-        <tr><td>标定界面</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td><td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td><td>浏览器界面（英文）。经现场页写入 <code>/userdata/ego_calib.json</code>（<code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code>）。</td></tr>
+        <tr><td>标定界面</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td><td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td><td>浏览器界面。手动标定写入 <code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code>。协作臂标定在电脑主机的 8082 端口运行，写入 <code>/userdata/camevision/charuco_calib.json</code>。见 <a href="calibration.html">标定</a>。</td></tr>
+        <tr><td>协作臂客户端</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_hitbot.py"><code>tools/ego_hitbot.py</code></a></td><td>电脑，XML-RPC <code>192.168.58.2:20003</code></td><td>Hitbot / Fairino 客户端。读取关节、移动、释放、保持和停止。见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/COBOT.md">camera/COBOT.md</a>。</td></tr>
+        <tr><td>协作臂标定主机</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_cal.py"><code>tools/ego_cobot_cal.py</code></a></td><td>电脑，<code>127.0.0.1:8082</code></td><td>ChArUco 检测、位姿表、鱼眼求解和 SoM 写入。<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_example.py"><code>tools/ego_cobot_example.py</code></a> 读取手臂，不移动手臂。</td></tr>
         <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>1920×1200 Y 平面上的 ISO 12233 斜边 MTF50。<code>/focus/start</code>、<code>/focus/stop</code>。</td></tr>
         <tr><td>录像（板）</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a></td><td>由现场页启动</td><td>把现场 NV12 的 HEVC 送到电脑 8091。<code>/record/start</code>、<code>/record/stat</code>。</td></tr>
         <tr><td>Wi-Fi STA</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>tools/camevision-wifi.sh</code></a></td><td><code>/userdata/camevision-wifi.sh</code></td><td>VS6621 模块 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
@@ -524,7 +528,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td><code>/stat</code></td><td>JSON 状态</td></tr>
         <tr><td><code>/imu</code></td><td>来自 :8083 的 JSON</td></tr>
         <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC 状态</td></tr>
-        <tr><td><code>/cal</code></td><td>标定界面（英文）</td></tr>
+        <tr><td><code>/cal</code></td><td>标定界面。协作臂主机路径在 <code>127.0.0.1:8082</code></td></tr>
         <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>标定会话</td></tr>
         <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
         <tr><td><code>/align</code></td><td>立体对齐</td></tr>

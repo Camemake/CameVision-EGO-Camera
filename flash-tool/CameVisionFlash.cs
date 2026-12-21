@@ -15,9 +15,9 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("CameVision Flash")]
 [assembly: AssemblyProduct("CameVision Flash")]
 [assembly: AssemblyCompany("Camemake")]
-[assembly: AssemblyDescription("Camemake CameVision Flash 1.3.5")]
-[assembly: AssemblyVersion("1.3.5.0")]
-[assembly: AssemblyFileVersion("1.3.5.0")]
+[assembly: AssemblyDescription("Camemake CameVision Flash 1.3.6")]
+[assembly: AssemblyVersion("1.3.6.0")]
+[assembly: AssemblyFileVersion("1.3.6.0")]
 
 namespace Camemake
 {
@@ -45,7 +45,7 @@ namespace Camemake
         static readonly Color Wash = Color.FromArgb(232, 243, 244);
         static readonly string[] StepEn = { "Board", "Image", "Setup", "Write", "Done" };
         static readonly string[] StepZh = { "板子", "镜像", "设置", "写入", "完成" };
-        const string Release = "1.3.5";
+        const string Release = "1.3.6";
 
         readonly string _root;
         readonly Catalog _catalog;
@@ -85,7 +85,7 @@ namespace Camemake
         {
             _root = FindRoot();
             _catalog = Catalog.Load(Path.Combine(AppDir(), "catalog", "products.json"));
-            Text = "CameVision Flash 1.3.5";
+            Text = "CameVision Flash 1.3.6";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -1846,7 +1846,7 @@ namespace Camemake
             Font = new Font("Segoe UI", 11f);
             var title = new Label
             {
-                Text = "1.3.5",
+                Text = "1.3.6",
                 Font = new Font("Segoe UI", 22f, FontStyle.Bold),
                 ForeColor = Came,
                 BackColor = Paper,

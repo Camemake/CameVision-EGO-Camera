@@ -43,6 +43,7 @@
         <a href="mechanical.html">Mechanical</a>
         <a href="optics.html">Optics</a>
         <a href="software.html">Software</a>
+        <a href="calibration.html">Calibration</a>
         <a href="datasheet.html">Datasheet</a>
       </nav>
       <div class="lang"><a class="on" href="hardware.html">EN</a><a href="zh/hardware.html">中文</a></div>
@@ -73,7 +74,7 @@
         <tr><td>IMU U9 / U12</td><td>LSM6DSV320XTR</td><td>LSM6DSVQTR ×2</td></tr>
         <tr><td>PMIC</td><td>RK801-2</td><td>I2C0 0x27</td></tr>
         <tr><td>RTC</td><td>RV-3028-C7</td><td>I2C2 0x52</td></tr>
-        <tr><td>Wi-Fi / BT</td><td>VS6621S80 U14</td><td>SDMMC1 + UART2</td></tr>
+        <tr><td>Wi-Fi / BT</td><td>VS6621S80 U14</td><td>SDMMC1 + UART2. Bluetooth LE carries multi-camera time sync.</td></tr>
         <tr><td>Charger</td><td>BQ24072RGTR U13</td><td>250 mA fast charge</td></tr>
         <tr><td>microSD</td><td>U6 475710001</td><td>SDMMC0, 1.8 V VDD</td></tr>
       </table>
@@ -102,6 +103,7 @@
         <tr><td>PWR_EN_1.2V</td><td>GPIO0_B2 pad 1AC2</td><td>U18 DVDD 1.2 V</td></tr>
       </table>
       <p>Continuous trigger. Shared tick on FSYNC and EFSYNC. I2C4 disabled. Camera EFSYNC stays on GPIO6_C2 / C3. SC233HGS chip id <code>0xcb61</code>.</p>
+      <p>Each board can be the master clock or a slave. One dual-camera board is the master. Bluetooth LE carries the master time to every dual and single board. At boot the master gives the current master time. A slave sends a short ping every 30 seconds. The cameras stay within 1 ms. Recordings use the master time.</p>
     </div>
   </section>
 

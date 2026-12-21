@@ -42,6 +42,7 @@
         <a href="mechanical.html">结构</a>
         <a href="optics.html">光学</a>
         <a href="software.html">软件</a>
+        <a href="calibration.html">标定</a>
         <a href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../index.html">EN</a><a class="on" href="index.html">中文</a></div>
@@ -70,7 +71,7 @@
       <div class="grid">
         <div class="card"><strong>型号</strong>双目 CV-EGO01-OS-SC · OS-OX · OS-AR。单传感器 CV-EGO01-SS-SC。硬件 V1.I1</div>
         <div class="card"><strong>相机</strong>已发布镜像：双 SC233HGS、双 OX05B1S、双 AR0235、单 SC233HGS。另支持 SC132GS、AR0234、开眸 GS2.3、AMS220。双全局快门，每眼 4 通道 MIPI。<a href="datasheet.html">规格书</a></div>
-        <div class="card"><strong>同步</strong>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。基线 75.0 mm。</div>
+        <div class="card"><strong>同步</strong>RV1126B GPIO 直接控制 FSYNC + EFSYNC。为 RV1126B 能达到的最高同步。基线 75.0 mm。多机时间同步走蓝牙低功耗，保持在 1 ms 以内。</div>
         <div class="card"><strong>IMU</strong>双目：LSM6DSVQTR ×2，16 位，480 Hz，每颗相机旁一条 SPI。单传感器：一路 LSM6DSV，<code>spidev0.0</code>。<a href="hardware.html">精度</a></div>
         <div class="card"><strong>计算</strong>RV1126B · NPU · 1 GB DDR4 · 16 GB eMMC</div>
         <div class="card"><strong>接口</strong>USB-C ADB · 1000 Mbit 以太网 · Wi-Fi 6 + BLE（VS6621） · microSD · RV-3028 RTC · BQ24072 充电 · 可选 ATECC608C</div>
@@ -183,8 +184,8 @@
   <section>
     <div class="wrap">
       <h2>板上软件</h2>
-      <p>立体页、标定 <code>/cal</code>、IMU 抬头显示都在板上运行。主机用 <code>python tools/cv_ego_page.py</code> 打开。演示工具为英文界面。</p>
-      <p><a href="datasheet.html">规格书</a> · <a href="start.html">入门</a> · <a href="hardware.html">管脚</a> · <a href="mechanical.html">结构</a> · <a href="optics.html">光学</a> · <a href="software.html">软件</a></p>
+      <p>立体页、标定 <code>/cal</code>、IMU 抬头显示都在板上运行。主机用 <code>python tools/cv_ego_page.py</code> 打开。演示工具为英文界面。协作臂标定见 <a href="calibration.html">标定</a> 页。</p>
+      <p><a href="datasheet.html">规格书</a> · <a href="start.html">入门</a> · <a href="hardware.html">管脚</a> · <a href="mechanical.html">结构</a> · <a href="optics.html">光学</a> · <a href="software.html">软件</a> · <a href="calibration.html">标定</a></p>
     </div>
   </section>
 

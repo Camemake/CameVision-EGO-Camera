@@ -1,6 +1,6 @@
 # Flash and ADB
 
-Flash from the [V1.3.5 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5). The git tree has the flash tool source and the catalog. The disk images are in the package.
+Flash from the [V1.3.6 offline package](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6). The git tree has the flash tool source and the catalog. The disk images are in the package.
 
 ## Maskrom
 
