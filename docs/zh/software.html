@@ -111,6 +111,7 @@ kill &lt;那个进程号&gt;
   <section>
     <div class="wrap">
       <h2>添加自己的程序</h2>
+      <p>编程工具阅读 <a href="https://github.com/Camemake/CameVision-EGO-Camera/tree/main/agent">agent/</a> 里的说明。从 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/START.md">agent/START.md</a> 开始。同一目录写明 HTTP 接口、编译、后端、前端和手机应用。</p>
       <p>烧录时打开 <strong>SSH 管理员</strong>，填写用户和密码。这个用户可以登录。root 使用同一个密码，可以改这块板。文件放在 <code>/userdata</code>。这个目录断电之后还在。<code>/userdata/camevision/admin.conf</code> 只保存管理员名字，不保存密码。</p>
       <pre>ssh camevision@&lt;相机&gt;
 mkdir -p /userdata/home/camevision/bin</pre>

@@ -5,6 +5,7 @@ CameVision EGO (CV-EGO01-OS) is a Camemake ODM stereo camera for egocentric and 
 CameVision Ego Single Sensor (CV-EGO01-SS-SC) is the one-camera board in the same software release. It carries one SC233HGS and one IMU. The flash tool writes either board.
 
 Documentation: [camemake.github.io/CameVision-EGO-Camera](https://camemake.github.io/CameVision-EGO-Camera/) ([`docs/`](docs/)).  
+Coding-tool guides: [`agent/START.md`](agent/START.md).  
 Offline package (images, Windows host tools, Python, compiler): [V1.3.5 release](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.5).  
 Shop: [CameVision EGO](https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414) and [CameVision Ego Single Sensor](https://www.camemake.eu/shop/camevision-ego-single-sensor-4547).
 

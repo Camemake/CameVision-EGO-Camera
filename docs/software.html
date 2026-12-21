@@ -114,6 +114,7 @@ kill &lt;that pid&gt;
   <section>
     <div class="wrap">
       <h2>Add your own program</h2>
+      <p>A coding tool reads the guides in <a href="https://github.com/Camemake/CameVision-EGO-Camera/tree/main/agent">agent/</a>. Start with <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/START.md">agent/START.md</a>. The same directory covers the HTTP routes, compile, a backend, a frontend, and a phone app.</p>
       <p>During flash, turn on <strong>SSH admin</strong>, set a user and a password. That user can sign in. Root receives the same password and can change the board. Put your files in <code>/userdata</code>. That directory stays after the power is removed. <code>/userdata/camevision/admin.conf</code> stores the admin name. It does not store the password.</p>
       <pre>ssh camevision@&lt;camera&gt;
 mkdir -p /userdata/home/camevision/bin

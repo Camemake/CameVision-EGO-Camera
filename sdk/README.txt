@@ -1,4 +1,6 @@
-CameVision EGO 1.3.4 sdk
+CameVision EGO 1.3.5 sdk
+
+Coding-tool guides: https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/START.md
 
 This folder rebuilds the camera libraries and the flash tool on a Windows PC. It needs no internet connection.
 
