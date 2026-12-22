@@ -202,7 +202,7 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>求解</h2>
-      <p>模型是 OpenCV 鱼眼。每只眼睛单独用 <code>cv2.fisheye.calibrate</code> 求解，标志为 <code>CALIB_RECOMPUTE_EXTRINSIC</code> 和 <code>CALIB_FIX_SKEW</code>。起始相机矩阵使用 597 px 和图像中心。起始畸变为零。整组画面失败时，求解器改用每隔一幅的画面再试。每只眼睛至少需要 16 幅可用画面。</p>
+      <p>模型是 OpenCV 鱼眼。每只眼睛单独用 <code>cv2.fisheye.calibrate</code> 求解，标志为 <code>CALIB_RECOMPUTE_EXTRINSIC</code> 和 <code>CALIB_FIX_SKEW</code>。起始相机矩阵在双 SC233HGS 上使用 597 px，在双 AR0235 上使用 639 px，并使用图像中心。起始畸变为零。整组画面失败时，求解器改用每隔一幅的画面再试。每只眼睛至少需要 16 幅可用画面。</p>
       <p>立体求解只保留两只眼睛都看到的角点编号。OpenCV 鱼眼立体标定要求每一幅保留画面的角点数量相同，因此求解器对保留画面的编号求交。若交集少于 8 个角点，就丢掉角点最少的画面，直到至少 16 幅画面共享至少 8 个角点。内参保持不变（<code>CALIB_FIX_INTRINSIC</code>）。结果是一个旋转和一个平移。基线是这段平移的长度。</p>
       <p>页面随后显示左误差、右误差、立体误差、基线、SoM 写入是否已核对，以及成对画面数。三个误差都是像素重投影误差。</p>
     </div>

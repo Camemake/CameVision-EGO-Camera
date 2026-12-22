@@ -210,7 +210,7 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>Solve</h2>
-      <p>The model is OpenCV fisheye. Each eye is solved alone with <code>cv2.fisheye.calibrate</code>, flags <code>CALIB_RECOMPUTE_EXTRINSIC</code> and <code>CALIB_FIX_SKEW</code>. The starting camera matrix uses 597 px and the image center. The starting distortion is zero. If the full view set fails, the solver retries every other view. Each eye needs at least 16 usable views.</p>
+      <p>The model is OpenCV fisheye. Each eye is solved alone with <code>cv2.fisheye.calibrate</code>, flags <code>CALIB_RECOMPUTE_EXTRINSIC</code> and <code>CALIB_FIX_SKEW</code>. The starting camera matrix uses 597 px on Two SC233HGS, 639 px on Two AR0235, and the image center. The starting distortion is zero. If the full view set fails, the solver retries every other view. Each eye needs at least 16 usable views.</p>
       <p>The stereo solve keeps only corner IDs that both eyes see. OpenCV fisheye stereo calibration needs the same corner count in every retained view, so the solver intersects the IDs across the retained views. If that intersection has fewer than 8 corners, it drops the sparsest views until at least 16 views share at least 8 corners. The intrinsics stay fixed (<code>CALIB_FIX_INTRINSIC</code>). The result is one rotation and one translation. The baseline is the length of that translation.</p>
       <p>The page then shows left error, right error, stereo error, baseline, whether the SoM write was verified, and the paired-view count. The three errors are reprojection errors in pixels.</p>
     </div>
