@@ -63,7 +63,7 @@ Each board can be the master clock or a slave. One dual-camera board is the mast
 
 | Program | Role |
 | --- | --- |
-| `ego_stereo.py` | Live page and HTTP control on port 8081. OX05B1S uses `ego_stereo_ox.py`. AR0235 uses the AR0235 viewer programs. |
+| `ego_stereo.py` | Live page and HTTP control on port 8081. OX05B1S uses `ego_stereo_ox.py`. Two AR0235 uses the AR0235 live page, which serves `/cal` and `/focus`. |
 | `ego_imu_hud.py` | IMU samples on port 8083 |
 | `ego_record.py` | Recording |
 | `ego_led_status.py` | Lamp |

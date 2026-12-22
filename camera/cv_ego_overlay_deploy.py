@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import time
 
-from cv_ego_paths import adb_exe, boot_img, boot_ok, repo_root  # noqa: E402
+from cv_ego_paths import adb_exe, boot_img, boot_ok, first_file, repo_root  # noqa: E402
 
 ADB = adb_exe()
 ROOT = repo_root()
@@ -153,7 +153,80 @@ def assert_sc233_1920(src: Path) -> None:
             raise SystemExit(f"refusing {src}: not SC233 1920×1200")
 
 
+def _ar_overlay() -> Path | None:
+    for cand in (
+        ROOT / "sensors" / "ar0235-stereo" / "restore" / "CameVision-EGO-AR0235" / "overlay",
+        ROOT / "restore" / "CameVision-EGO-AR0235" / "overlay",
+    ):
+        if (cand / "ego_stereo.py").is_file():
+            return cand
+    return None
+
+
+def deploy_ar0235(s: str) -> None:
+    """Copy the Two AR0235 live page, calibration page, and focus files. USB stays ADB."""
+    ov = _ar_overlay()
+    stereo_cands = [Path(__file__).resolve().parent / "ego_stereo_ar0235.py", ROOT / "tools" / "ego_stereo_ar0235.py"]
+    if ov is not None:
+        stereo_cands.insert(0, ov / "ego_stereo.py")
+    stereo = first_file(*stereo_cands)
+    if stereo is None:
+        raise SystemExit("missing AR0235 ego_stereo.py")
+    text = stereo.read_text(encoding="utf-8", errors="replace")
+    if "AR0235" not in text or "/focus/start" not in text:
+        raise SystemExit(f"refusing {stereo}: not the AR0235 page with the focus test")
+    def pick(name: str) -> Path | None:
+        cands = [ROOT / "tools" / name, Path(__file__).resolve().parent / name]
+        if ov is not None:
+            cands.insert(0, ov / name)
+        return first_file(*cands)
+
+    calib = pick("ego_calib.html")
+    mtf = pick("ego_mtf.py")
+    chart = pick("iso12233.png")
+    if calib is None or mtf is None or chart is None:
+        raise SystemExit("missing AR0235 calibration page, ego_mtf.py, or iso12233.png")
+    for src, dst in (
+        (stereo, "/userdata/ego_stereo.py"),
+        (calib, "/userdata/ego_calib.html"),
+        (mtf, "/userdata/ego_mtf.py"),
+        (chart, "/userdata/iso12233.png"),
+    ):
+        push(s, src, dst, timeout=60)
+    adb(
+        s,
+        "shell",
+        "sed -i 's/\\r$//' /userdata/ego_stereo.py /userdata/ego_calib.html /userdata/ego_mtf.py; "
+        "kill $(ps | awk '/ego_stereo.py/ && !/awk/ {print $1}') 2>/dev/null; "
+        "sleep 1; sh /userdata/camevision-stereo.sh",
+        timeout=40,
+    )
+    check = subprocess.run(
+        [
+            ADB, "-s", s, "shell",
+            "n=0; while [ $n -lt 30 ]; do "
+            "st=$(wget -q -O - http://127.0.0.1:8081/stat 2>/dev/null || true); "
+            "echo \"$st\"; "
+            "echo \"$st\" | grep -q '\"sensor\":\"AR0235\"' && exit 0; "
+            "n=$((n+1)); sleep 1; done; exit 1",
+        ],
+        capture_output=True,
+        timeout=45,
+    )
+    out = ((check.stdout or b"") + (check.stderr or b"")).decode("utf-8", "replace")
+    if out.strip():
+        print(out, end="" if out.endswith("\n") else "\n", flush=True)
+    if check.returncode != 0:
+        raise SystemExit("AR0235 live page did not return after the overlay copy")
+    print("OVERLAY_OK", flush=True)
+
+
 def deploy(s: str, pylib: bool = True) -> None:
+    names = _module_names(s)
+    if names.count("camevision-ar0235") >= 2:
+        print("camera-module-name", names.replace("\n", " ").strip(), flush=True)
+        deploy_ar0235(s)
+        return
     s = ensure_camevision_dtb(s)
     stereo = first_file(ROOT / "tools" / "ego_stereo.py", OV / "ego_stereo.py")
     if not stereo.is_file():

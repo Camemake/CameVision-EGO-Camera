@@ -7,7 +7,7 @@ the flange so the sheet moves across both images, then tilt. The camera
 keeps facing the sheet — it does not orbit around it. Manual calibration
 on the same tab is unchanged.
 
-Intrinsics use the fisheye model, because the SC233HGS lens is wide and the
+Intrinsics use the fisheye model, because the lens is wide and the
 corner distortion is large. Stereo extrinsics are solved from the same
 paired views. A result is written only after that solve finishes.
 """
@@ -80,6 +80,7 @@ CONFIG_JOINT_TOL_DEG = 55.0
 IDEAL_SEED_JOINTS = [-45.0, -70.0, 80.0, -40.0, 90.0, 0.0]
 SUGGEST_MAX_STEP_MM = 120.0
 APPROX_FX_PX = 597.0
+APPROX_FX_AR0235_PX = 639.0
 
 lock = threading.Lock()
 state = {
@@ -544,6 +545,18 @@ def joint_comfort(joints: list[float], limits: list[tuple[float, float]]) -> flo
     return score
 
 
+def approx_fx_px() -> float:
+    """Starting focal length. AR0235 is 2.80 µm, so 1.79 mm is about 639 px."""
+    try:
+        raw = urllib.request.urlopen(PAGE + "/stat", timeout=2).read()
+        sensor = json.loads(raw.decode("utf-8")).get("sensor")
+    except Exception:
+        sensor = None
+    if sensor == "AR0235":
+        return APPROX_FX_AR0235_PX
+    return APPROX_FX_PX
+
+
 def _lens_model(eye_key: str, w: float, h: float) -> tuple[np.ndarray, np.ndarray | None]:
     """Saved fisheye lens if this board already has one, otherwise the start pinhole."""
     result = state.get("result") if isinstance(state.get("result"), dict) else None
@@ -554,8 +567,9 @@ def _lens_model(eye_key: str, w: float, h: float) -> tuple[np.ndarray, np.ndarra
             k = np.asarray(result[key_k], dtype=np.float64).reshape(3, 3)
             d = np.asarray(result[key_d], dtype=np.float64).reshape(4, 1)
             return k, d
+    fx = approx_fx_px()
     k = np.array(
-        [[APPROX_FX_PX, 0.0, w * 0.5], [0.0, APPROX_FX_PX, h * 0.5], [0.0, 0.0, 1.0]],
+        [[fx, 0.0, w * 0.5], [0.0, fx, h * 0.5], [0.0, 0.0, 1.0]],
         dtype=np.float64,
     )
     return k, None
@@ -1154,8 +1168,9 @@ def solve_fisheye(samples: list[dict]) -> dict:
         if len(obj) < MIN_SAMPLES:
             raise RuntimeError("%s has only %d usable views" % (key, len(obj)))
         k0 = np.eye(3, dtype=np.float64)
-        k0[0, 0] = APPROX_FX_PX
-        k0[1, 1] = APPROX_FX_PX
+        fx = approx_fx_px()
+        k0[0, 0] = fx
+        k0[1, 1] = fx
         k0[0, 2] = w * 0.5
         k0[1, 2] = h * 0.5
         d0 = np.zeros((4, 1), dtype=np.float64)

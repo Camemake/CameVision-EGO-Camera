@@ -1269,7 +1269,7 @@ const ESSAY={
 en:`<h2>Calibration method</h2>
 <h3>What is calibrated</h3>
 <p>Each eye has its own intrinsic calibration: focal length, principal point, and lens distortion. The pair then has an extrinsic calibration: the rotation and translation from the right camera to the left camera. The mechanical eye distance of this camera is 73 mm. The stereo solve measures that distance from the images. The saved result keeps both the measured baseline and the 73 mm eye distance.</p>
-<p>The image size is 1920×1200. The SC233HGS pixel is 3.00 µm. The lens focal length is 1.79 mm, so the starting focal length is about 597 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model.</p>
+<p id="sensorOptics">The image size is 1920×1200. The SC233HGS pixel is 3.00 µm. The lens focal length is 1.79 mm, so the starting focal length is about 597 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model.</p>
 <h3>The ChArUco board</h3>
 <p>The board is a ChArUco board: black and white checker squares, with a coded marker inside the white squares. The current board is 15×11 squares, 50 mm square, 37.5 mm marker, dictionary DICT_4X4_100. The sheet is 750×550 mm.</p>
 <h3>Chart size and camera distance</h3>
@@ -1304,7 +1304,7 @@ en:`<h2>Calibration method</h2>
 zh:`<h2>标定方法</h2>
 <h3>标定什么</h3>
 <p>每只眼睛单独做内参标定：焦距、主点、镜头畸变。然后做这一对相机的外参标定：从右相机到左相机的旋转和平移。本机两眼的机械间距是 73 mm。立体求解从图像测出这个距离。保存的结果同时保留测得的基线和 73 mm 眼距。</p>
-<p>图像尺寸是 1920×1200。SC233HGS 像素是 3.00 µm。镜头焦距是 1.79 mm，因此起始焦距约为 597 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。</p>
+<p id="sensorOpticsZh">图像尺寸是 1920×1200。SC233HGS 像素是 3.00 µm。镜头焦距是 1.79 mm，因此起始焦距约为 597 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。</p>
 <h3>ChArUco 标定板</h3>
 <p>标定板是 ChArUco 板：黑白棋盘格，白格内有编码标记。当前板为 15×11 格，方格 50 mm，标记 37.5 mm，字典 DICT_4X4_100。板面 750×550 mm。</p>
 <h3>板面尺寸和相机距离</h3>
@@ -1519,9 +1519,29 @@ function applyChrome(){
     ovStatus.textContent=zh?"先连接机器人，再从顶栏开始。":"Connect the robot, then start from the top bar.";
   }
 }
+let sensorName="";
+function fillSensorOptics(){
+  const ar=sensorName==="AR0235";
+  const en=document.getElementById("sensorOptics");
+  const zh=document.getElementById("sensorOpticsZh");
+  if(en) en.textContent=ar
+    ?"The image size is 1920×1200. The AR0235 pixel is 2.80 µm. The lens focal length is 1.79 mm, so the starting focal length is about 639 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model."
+    :"The image size is 1920×1200. The SC233HGS pixel is 3.00 µm. The lens focal length is 1.79 mm, so the starting focal length is about 597 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model.";
+  if(zh) zh.textContent=ar
+    ?"图像尺寸是 1920×1200。AR0235 像素是 2.80 µm。镜头焦距是 1.79 mm，因此起始焦距约为 639 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。"
+    :"图像尺寸是 1920×1200。SC233HGS 像素是 3.00 µm。镜头焦距是 1.79 mm，因此起始焦距约为 597 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。";
+}
+async function loadSensorName(){
+  try{
+    const st=await (await fetch("/stat",{cache:"no-store"})).json();
+    sensorName=st.sensor||"";
+  }catch(e){ sensorName=""; }
+  fillSensorOptics();
+}
 function setCalLang(lang){
   calLang=lang==="zh"?"zh":"en";
   calEssay.innerHTML=ESSAY[calLang]||ESSAY.en;
+  fillSensorOptics();
   applyChrome();
   fillBoard(cobot&&cobot.board);
   if(mode==="focus" && focus) renderFocus(focus);
@@ -1544,6 +1564,7 @@ async function loadMainLang(){
   }
 }
 loadMainLang();
+loadSensorName();
 setInterval(loadMainLang, 1500);
 tick();
 pulse();

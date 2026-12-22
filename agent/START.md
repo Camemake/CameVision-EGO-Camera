@@ -13,7 +13,7 @@ CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is th
 - A program that runs on the camera, in `/userdata`.
 - A rebuilt camera library: `libego_stereo.so`, `libego_scale.so`, `libego_trig.so`, `libego_wb.so`.
 
-Cobot control for Two SC233HGS is in [`camera/COBOT.md`](../camera/COBOT.md). The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
+Cobot control for Two SC233HGS and Two AR0235 is in [`camera/COBOT.md`](../camera/COBOT.md). The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
 
 The live control surface is HTTP on the camera. After USB is connected, the same routes are on the PC at `http://127.0.0.1:8081/`. The route list is [API.md](API.md).
 

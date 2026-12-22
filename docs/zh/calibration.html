@@ -38,10 +38,10 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">双 SC233HGS · 版本 1.3.6</div>
+      <div class="kicker">双 SC233HGS 与双 AR0235 · 版本 1.3.6</div>
       <h1>标定</h1>
       <p class="lead">CameVision EGO 在同一页上有两条标定路径。手动标定测量 NPU 深度图用的视差。协作臂标定从 ChArUco 板测量鱼眼内参和立体位姿。同一页还做鱼眼对焦测试。两条标定路径写入不同的文件。</p>
-      <p class="note">本版本的协作臂标定和对焦测试用于双 SC233HGS 镜像。标定页跟随现场页所选的语言。</p>
+      <p class="note">本版本的协作臂标定和对焦测试用于双 SC233HGS 镜像和双 AR0235 镜像。标定页跟随现场页所选的语言。</p>
     </div>
   </div>
 
@@ -69,7 +69,8 @@
       </table>
       <p>协作臂主机把 <code>/snap0</code> 读进名为 left 的求解字段，把 <code>/snap1</code> 读进名为 right 的求解字段。这两个名字与标定页一致，与现场页的左右画面不一致。现场页的交换会对调画面，IMU 仍跟着自己的画面。协作臂检测仍读取 <code>/snap0</code> 和 <code>/snap1</code>。</p>
       <p>手动 NPU 求解使用相同的相机编号：JSON 字段 <code>left</code> 是 <code>cam0</code>，字段 <code>right</code> 是 <code>cam1</code>。</p>
-      <p>开始出流后，两只已安装的传感器读数为 <code>horizontal_flip=1</code> 和 <code>vertical_flip=1</code>。<code>/proc/rkisp-vir0</code> 和 <code>/proc/rkisp-vir2</code> 显示 <code>AWBGAIN ON</code>。两只眼睛的 3A prepare 都完成之后，才开始任一只眼睛的出流。如果一只眼睛先出流，这只眼睛会停在偏蓝的 IQ 白平衡，两幅画面不再一致。</p>
+      <p>双 SC233HGS 开始出流后，两只已安装的传感器读数为 <code>horizontal_flip=1</code> 和 <code>vertical_flip=1</code>。<code>/proc/rkisp-vir0</code> 和 <code>/proc/rkisp-vir2</code> 显示 <code>AWBGAIN ON</code>。两只眼睛的 3A prepare 都完成之后，才开始任一只眼睛的出流。如果一只眼睛先出流，这只眼睛会停在偏蓝的 IQ 白平衡，两幅画面不再一致。</p>
+      <p>双 AR0235 由 <code>camevision-stereo.sh</code> 启动 AR0235 现场页。<code>GET /stat</code> 含有 <code>sensor</code> 字段 <code>AR0235</code>。标定页读取该字段，并显示 AR0235 像素和 639 px 起始焦距。</p>
     </div>
   </section>
 
@@ -89,7 +90,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>手动标定</h2>
       <p>手动标定板是 11×8 内角点。竖直手持，正对相机，距离 1.00 m。整块格子要占满标定页两幅画面的大部分。等到角点锁定，再把板移到标出的格子。覆盖中心和四个角，然后按 Stop &amp; save。</p>
       <p>Stop 至少需要 3 幅被接受的画面。求解取水平视差的中位数和垂直偏差的中位数。1 m 处的视差必须大于 1 px。像素焦距等于视差 × 1000 mm / 73.0 mm。NPU 文件保存该焦距、视差、垂直偏差、73.0 mm 基线、1000 mm 距离，以及观察到的深度范围。</p>
-      <p>相机上的手动路径是 <code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code> 和 <code>/cal/reset</code>。Reset 删除 <code>/userdata/ego_calib.json</code>。深度视图读取的是完成的手动标定所写入的 <code>npu_depth.json</code>。</p>
+      <p>相机上的手动路径是 <code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code> 和 <code>/cal/reset</code>。双 SC233HGS 的 Reset 删除 <code>/userdata/ego_calib.json</code>。双 AR0235 的 Reset 删除 <code>/userdata/camevision/ar0235-calib.json</code>。深度视图读取的是完成的手动标定所写入的 <code>npu_depth.json</code>。</p>
     </div>
   </section>
 
@@ -98,7 +99,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>ChArUco 板</h2>
       <table>
         <tr><th>项目</th><th>数值</th></tr>
-        <tr><td>图像</td><td>双 SC233HGS，1920×1200</td></tr>
+        <tr><td>图像</td><td>双 SC233HGS 或双 AR0235，1920×1200</td></tr>
         <tr><td>方格</td><td>15 × 11</td></tr>
         <tr><td>方格边长</td><td>50 mm</td></tr>
         <tr><td>标记边长</td><td>37.5 mm</td></tr>
@@ -106,7 +107,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>板面</td><td>750 × 550 mm</td></tr>
         <tr><td>板中心距离</td><td>镜头前端到板面 50 cm</td></tr>
         <tr><td>文件中保存的眼距</td><td>73.0 mm</td></tr>
-        <tr><td>起始焦距</td><td>597 px。像素 3.00 µm，镜头焦距 1.79 mm。求解会测出实际数值</td></tr>
+        <tr><td>起始焦距</td><td>双 SC233HGS：597 px。像素 3.00 µm，镜头焦距 1.79 mm。双 AR0235：639 px。像素 2.80 µm，镜头焦距 1.79 mm。求解会测出实际数值</td></tr>
         <tr><td>这支镜头的最近对焦</td><td>20 cm。协作臂标定使用 50 cm</td></tr>
       </table>
       <p>在 50 cm 处，750×550 mm 的板盖住这支广角镜头的中部，到不了画面的四个角。手臂移动相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格仍是 50 mm。</p>
@@ -265,6 +266,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>板中心关节，度</td><td>−61.040，−110.224，83.281，26.183，115.185，−0.122</td></tr>
       </table>
       <p>规格书上的板级立体基线是 75.0 mm。求解把 73.0 mm 存为眼距。文件里的基线是求解平移的长度。上面的休息点和板中心关节是那一个工位的位姿。新工位从自己的休息点和自己的板面重新示教。</p>
+      <p>双 AR0235 使用相同的 50 个位姿、相同的角格和相同的文件。该镜像的起始焦距是 639 px。完成的 AR0235 求解写入该板上测得的数字。不要把 SC233HGS 文件拷到 AR0235 板上。</p>
     </div>
   </section>
 
@@ -278,7 +280,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <img src="../assets/focus-fisheye.png" alt="对焦测试在每只眼睛上标出 15 个斜方格和两条上升刻度">
         <figcaption>鱼眼图卡上的对焦测试。每只眼睛标出 15 个斜方格、线读数和两条上升刻度。页面上的数字是那一次现场读数，不是保存的标定文件。</figcaption>
       </figure>
-      <p>相机路径是 <code>/focus/start</code>、<code>/focus/stat</code> 和 <code>/focus/stop</code>。图卡图片是 <code>/iso12233.png</code>。测量程序是 <code>tools/ego_mtf.py</code>。</p>
+      <p>相机路径是 <code>/focus/start</code>、<code>/focus/stat</code> 和 <code>/focus/stop</code>。图卡图片是 <code>/iso12233.png</code>。测量程序是 <code>tools/ego_mtf.py</code>。双 SC233HGS 和双 AR0235 都提供这些路径。上图是双 SC233HGS 页面。</p>
     </div>
   </section>
 

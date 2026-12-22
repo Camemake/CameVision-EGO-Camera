@@ -37,7 +37,7 @@ On the SC233HGS, OX05B1S, and AR0235 stereo images the right picture is CAM0 (`/
 
 | Folder | Contents |
 | --- | --- |
-| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ox_isp.c`, AR0235 viewer programs, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB), cobot programs (`ego_hitbot.py`, `ego_cobot_cal.py`, `COBOT.md`) and PC programs (`cv_ego_*.py`) |
+| `camera/` | Board programs (`ego_stereo.py`, `ego_stereo_ox.py`, `ego_stereo_ar0235.py`, `ox_isp.c`, AR0235 viewer programs, `ego_record.py`, `ego_cam_sync.py`, health, IMU, Wi-Fi, USB), cobot programs (`ego_hitbot.py`, `ego_cobot_cal.py`, `COBOT.md`) and PC programs (`cv_ego_*.py`) |
 | `sdk/` | Arm GNU Toolchain build scripts and C sources for `libego_stereo`, `libego_scale`, `libego_trig`, `libego_wb`, plus the flash tool source |
 | `flash-tool/` | `CameVisionFlash` source, release notes, image catalog |
 | `drivers/` | Linux sensor drivers (GPL-2.0) |
@@ -50,7 +50,8 @@ On the SC233HGS, OX05B1S, and AR0235 stereo images the right picture is CAM0 (`/
 - The calibration page has a Cobot path. The cobot holds the camera, faces a 15×11 ChArUco sheet at 50 cm, walks 50 poses, and writes `/userdata/camevision/charuco_calib.json` after both eyes cover the four corner cells.
 - The same page has a fisheye focus test. It reads the enhanced ISO 12233 chart at 50 cm: 15 slanted squares, the line wedges, and the two rising scales.
 - Cobot control is in [`camera/COBOT.md`](camera/COBOT.md). Manual calibration still writes `/userdata/camevision/npu_depth.json`. The procedure and the screenshots are on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
-- Two OX05B1S, Two AR0235, and One SC233HGS stay the images from package 1.3.5.
+- Two AR0235 carries the same calibration page, the 50-pose cobot path, and the fisheye focus test. The AR0235 starting focal length is 639 px.
+- Two OX05B1S and One SC233HGS stay the images from package 1.3.5.
 
 ## Release 1.3.5
 

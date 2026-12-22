@@ -351,6 +351,17 @@ def ensure_cobot_host() -> None:
     log("cobot service did not start" + (f" {tail}" if tail else ""))
 
 
+def board_is_ar0235(s: str) -> bool:
+    r = adb(
+        "-s",
+        s,
+        "shell",
+        "cat /proc/device-tree/i2c@21120000/ar0235@36/rockchip,camera-module-name 2>/dev/null; echo",
+        timeout=15,
+    )
+    return "camevision-ar0235" in (r.stdout or "")
+
+
 def page_has_record(s: str) -> bool:
     r = adb("-s", s, "shell", "grep -c phone-preview-eye /userdata/ego_stereo.py", timeout=15)
     count = (r.stdout or "").strip().split()
@@ -359,6 +370,8 @@ def page_has_record(s: str) -> bool:
 
 def install_web_record(s: str) -> bool:
     """Put the Record button on the camera page. Does not start a recording."""
+    if board_is_ar0235(s):
+        return False
     if not PAGE_SRC.is_file() or page_has_record(s):
         return False
     log(f"{s} adding the webpage Record button")
@@ -456,6 +469,8 @@ def phone_link_current(s: str) -> bool:
 
 def install_phone_link(s: str) -> None:
     """Update the phone USB sender. Does not start a recording or rebind USB."""
+    if board_is_ar0235(s):
+        return
     if not PHONE.is_file() or phone_link_current(s):
         return
     log(f"{s} updating the phone link")

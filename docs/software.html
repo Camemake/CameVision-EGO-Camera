@@ -586,7 +586,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>Live stereo</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td>
           <td><code>/userdata/ego_stereo.py</code> · port 8081</td>
-          <td>Reads <code>/dev/video24</code> (CAM0) and <code>/dev/video32</code> (CAM1). JPEG live page, depth overlay, calibration routes, record control. Loads <code>libego_stereo.so</code>.</td>
+          <td>Reads <code>/dev/video24</code> (CAM0) and <code>/dev/video32</code> (CAM1). JPEG live page, depth overlay, calibration routes, focus routes, record control. Loads <code>libego_stereo.so</code>. Two AR0235 uses the AR0235 live page in <code>restore/CameVision-EGO-AR0235/overlay/ego_stereo.py</code>, copied to <code>/userdata/ego_stereo.py</code>.</td>
         </tr>
         <tr>
           <td>Matcher</td>
@@ -628,7 +628,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>Focus / MTF</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td>
           <td>imported by the live page</td>
-          <td>Fisheye focus on the enhanced ISO 12233 chart at 50 cm. All 15 slanted squares, the line wedges, and the two rising scales. The page also reads the greyscale and the color patches. <code>/focus/start</code>, <code>/focus/stat</code>, <code>/focus/stop</code>. See <a href="calibration.html">Calibration</a>.</td>
+          <td>Fisheye focus on the enhanced ISO 12233 chart at 50 cm. All 15 slanted squares, the line wedges, and the two rising scales. The page also reads the greyscale and the color patches. <code>/focus/start</code>, <code>/focus/stat</code>, <code>/focus/stop</code>. Two SC233HGS and Two AR0235. See <a href="calibration.html">Calibration</a>.</td>
         </tr>
         <tr>
           <td>Record (board)</td>

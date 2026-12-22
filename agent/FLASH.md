@@ -43,7 +43,7 @@ Read back the product, the configuration, and the chip serial. The serial is the
 
 ## Overlay only
 
-`camera/cv_ego_overlay_deploy.py` copies the stereo programs over ADB. It does not flash partitions. USB stays ADB.
+`camera/cv_ego_overlay_deploy.py` copies the stereo programs over ADB. It does not flash partitions. USB stays ADB. On Two AR0235 it copies the AR0235 live page, `ego_calib.html`, `ego_mtf.py`, and `iso12233.png`.
 
 ## Stop
 

@@ -46,10 +46,10 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">Two SC233HGS · release 1.3.6</div>
+      <div class="kicker">Two SC233HGS and Two AR0235 · release 1.3.6</div>
       <h1>Calibration</h1>
       <p class="lead">CameVision EGO has two calibration paths on the same page. Manual calibration measures disparity for the NPU depth map. Cobot calibration measures fisheye intrinsics and the stereo pose from a ChArUco sheet. The same page also runs the fisheye focus test. The two calibration paths write different files.</p>
-      <p class="note">Cobot calibration and the focus test in this release are on the Two SC233HGS image. The calibration page follows the language selected on the live page.</p>
+      <p class="note">Cobot calibration and the focus test in this release are on the Two SC233HGS image and the Two AR0235 image. The calibration page follows the language selected on the live page.</p>
     </div>
   </div>
 
@@ -77,7 +77,8 @@
       </table>
       <p>The cobot host reads <code>/snap0</code> into the solve field named left, and <code>/snap1</code> into the solve field named right. Those names match the calibration page. They do not match the live-page left and right pictures. Swap on the live page exchanges the pictures and keeps each IMU with its picture. The cobot detector still reads <code>/snap0</code> and <code>/snap1</code>.</p>
       <p>The manual NPU solve uses the same camera numbers: its JSON field <code>left</code> is <code>cam0</code> and field <code>right</code> is <code>cam1</code>.</p>
-      <p>After a stream start, both mounted sensors read <code>horizontal_flip=1</code> and <code>vertical_flip=1</code>. <code>/proc/rkisp-vir0</code> and <code>/proc/rkisp-vir2</code> show <code>AWBGAIN ON</code>. The 3A prepare for both eyes finishes before either eye starts streaming. If one eye starts first, that eye can stay on the blue IQ white balance and the two pictures no longer match.</p>
+      <p>On Two SC233HGS, after a stream start, both mounted sensors read <code>horizontal_flip=1</code> and <code>vertical_flip=1</code>. <code>/proc/rkisp-vir0</code> and <code>/proc/rkisp-vir2</code> show <code>AWBGAIN ON</code>. The 3A prepare for both eyes finishes before either eye starts streaming. If one eye starts first, that eye can stay on the blue IQ white balance and the two pictures no longer match.</p>
+      <p>On Two AR0235, <code>camevision-stereo.sh</code> starts the AR0235 live page. <code>GET /stat</code> includes <code>sensor</code> <code>AR0235</code>. The calibration page reads that field and shows the AR0235 pixel and the 639 px starting focal length.</p>
     </div>
   </section>
 
@@ -97,7 +98,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>Manual calibration</h2>
       <p>The manual chart is 11×8 inner corners. Hold it upright, facing the cameras, at 1.00 m. The whole grid must fill most of both calibration-page images. Wait until the corners lock, then move the chart into the marked cell. Cover the center and the four corners, then press Stop &amp; save.</p>
       <p>Stop needs at least 3 accepted frames. The solve takes the median horizontal disparity and the median vertical offset. Disparity at 1 m must be greater than 1 px. Focal length in pixels is disparity × 1000 mm / 73.0 mm. The NPU file stores that focal length, the disparity, the vertical offset, the 73.0 mm baseline, the 1000 mm distance, and the observed depth range.</p>
-      <p>Manual routes on the camera are <code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>, and <code>/cal/reset</code>. Reset deletes <code>/userdata/ego_calib.json</code>. A finished manual calibration is what the depth view reads from <code>npu_depth.json</code>.</p>
+      <p>Manual routes on the camera are <code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>, and <code>/cal/reset</code>. On Two SC233HGS, reset deletes <code>/userdata/ego_calib.json</code>. On Two AR0235, reset deletes <code>/userdata/camevision/ar0235-calib.json</code>. A finished manual calibration is what the depth view reads from <code>npu_depth.json</code>.</p>
     </div>
   </section>
 
@@ -106,7 +107,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>ChArUco sheet</h2>
       <table>
         <tr><th>Item</th><th>Value</th></tr>
-        <tr><td>Image</td><td>Two SC233HGS, 1920×1200</td></tr>
+        <tr><td>Image</td><td>Two SC233HGS or Two AR0235, 1920×1200</td></tr>
         <tr><td>Squares</td><td>15 × 11</td></tr>
         <tr><td>Square</td><td>50 mm</td></tr>
         <tr><td>Marker</td><td>37.5 mm</td></tr>
@@ -114,7 +115,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>Sheet</td><td>750 × 550 mm</td></tr>
         <tr><td>Distance at board center</td><td>50 cm from the front of the lens to the face of the sheet</td></tr>
         <tr><td>Eye distance stored in the file</td><td>73.0 mm</td></tr>
-        <tr><td>Starting focal length</td><td>597 px. The pixel is 3.00 µm and the lens focal length is 1.79 mm. The solve measures the real values</td></tr>
+        <tr><td>Starting focal length</td><td>Two SC233HGS: 597 px. The pixel is 3.00 µm and the lens focal length is 1.79 mm. Two AR0235: 639 px. The pixel is 2.80 µm and the lens focal length is 1.79 mm. The solve measures the real values</td></tr>
         <tr><td>Closest focus of this lens</td><td>20 cm. The cobot run uses 50 cm</td></tr>
       </table>
       <p>At 50 cm the 750×550 mm sheet covers the middle of this wide lens. It does not reach the four corners of the picture. The arm moves the camera so the same sheet lands in the edges and corners of both eyes. The square stays 50 mm at every pose.</p>
@@ -273,6 +274,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>Board-center joints, degrees</td><td>−61.040, −110.224, 83.281, 26.183, 115.185, −0.122</td></tr>
       </table>
       <p>The datasheet stereo baseline of the board is 75.0 mm. The solve uses 73.0 mm as the stored eye distance. The baseline in the file is the length of the solved translation. The rest and board-center joints above are the poses of that one cell. Teach a new cell from its own rest point and its own sheet.</p>
+      <p>Two AR0235 uses the same 50-pose path, the same corner cells, and the same files. The starting focal length on that image is 639 px. A finished AR0235 solve writes the numbers measured on that board. Do not copy the SC233HGS file onto an AR0235 board.</p>
     </div>
   </section>
 
@@ -286,7 +288,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <img src="assets/focus-fisheye.png" alt="Focus test with 15 slanted squares and both rising scales marked on each eye">
         <figcaption>Focus test on the fisheye chart. Each eye marks the 15 slanted squares, the line reading, and both rising scales. The numbers on the page are that live reading. They are not a stored calibration file.</figcaption>
       </figure>
-      <p>The camera routes are <code>/focus/start</code>, <code>/focus/stat</code>, and <code>/focus/stop</code>. The chart picture is <code>/iso12233.png</code>. The measurement program is <code>tools/ego_mtf.py</code>.</p>
+      <p>The camera routes are <code>/focus/start</code>, <code>/focus/stat</code>, and <code>/focus/stop</code>. The chart picture is <code>/iso12233.png</code>. The measurement program is <code>tools/ego_mtf.py</code>. Two SC233HGS and Two AR0235 both serve these routes. The picture above is the Two SC233HGS page.</p>
     </div>
   </section>
 
