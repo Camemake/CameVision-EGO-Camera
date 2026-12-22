@@ -200,8 +200,8 @@ adb forward tcp:8083 tcp:8083</pre>
       <p>Each eye is divided into a 5×5 grid. A detected corner marks the cell it falls in. A view is kept only when both eyes have at least 8 corners, and either a new grid cell was covered or the flange moved at least 15 mm or 3° from the last kept view. Before that check, the host waits until the CAM0 corner centroid moves less than 0.008 of the image width and height, or takes a fresh pair.</p>
       <p>The page draws the covered cells on both eyes. Coverage is recorded. After the path, cells 0, 4, 20, and 24 — the four corners of the 5×5 grid — must be covered on both eyes. If a corner cell is still empty, the host keeps the previous calibration file.</p>
       <figure class="board-fig">
-        <img src="assets/cobot-coverage.png" alt="Cobot calibration page with left coverage and right coverage each at 25 of 25">
-        <figcaption>Cobot page in 中文 after the coverage path. Left coverage and right coverage each read 25/25. The measured file saved on the board is the table below.</figcaption>
+        <img src="assets/cobot-coverage.png" alt="Cobot calibration page after the coverage path, both eyes at 25 of 25 and the solve written on the SoM">
+        <figcaption>Cobot page after the coverage path. Both eyes read 25/25 and 140 ChArUco corners. The page shows 50 paired views, left 0.200 px, right 0.224 px, stereo 0.319 px, baseline 72.82 mm, and the file written on the SoM.</figcaption>
       </figure>
     </div>
   </section>
