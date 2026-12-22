@@ -145,7 +145,7 @@ python tools/cv_ego_overlay_deploy_am.py</pre>
   <section>
     <div class="wrap">
       <h2>版本 1.3.6</h2>
-      <p>本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 50 cm 处朝向 15×11 的 ChArUco 板，并写入 /userdata/camevision/charuco_calib.json。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 OX05B1S、双 AR0235 和单 SC233HGS 仍是 1.3.5 软件包里的镜像。标定步骤见 <a href="calibration.html">标定</a> 页。</p>
+      <p>本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 50 cm 处朝向 15×11 的 ChArUco 板，走 50 个位姿，并在两只眼睛都覆盖四个角格之后写入 /userdata/camevision/charuco_calib.json。同一页有鱼眼对焦测试。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 OX05B1S、双 AR0235 和单 SC233HGS 仍是 1.3.5 软件包里的镜像。标定步骤和截图见 <a href="calibration.html">标定</a> 页。</p>
       <h2>版本 1.3.5</h2>
       <p>这个版本替换 1.3.4。单 SC233HGS 是 CameVision Ego 单传感器的完整镜像。它是 1920×1200，帧率 15、24、30、60，一路相机和一路 IMU。该镜像的深度使用这一路画面和 IMU。双 SC233HGS、双 OX05B1S 和双 AR0235 仍是双目镜像。单传感器固件名称是 1.3.5。</p>
       <h2>版本 1.3.4</h2>

@@ -506,7 +506,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td>标定界面</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td><td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td><td>浏览器界面。手动标定写入 <code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code>。协作臂标定在电脑主机的 8082 端口运行，写入 <code>/userdata/camevision/charuco_calib.json</code>。见 <a href="calibration.html">标定</a>。</td></tr>
         <tr><td>协作臂客户端</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_hitbot.py"><code>tools/ego_hitbot.py</code></a></td><td>电脑，XML-RPC <code>192.168.58.2:20003</code></td><td>Hitbot / Fairino 客户端。读取关节、移动、释放、保持和停止。见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/COBOT.md">camera/COBOT.md</a>。</td></tr>
         <tr><td>协作臂标定主机</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_cal.py"><code>tools/ego_cobot_cal.py</code></a></td><td>电脑，<code>127.0.0.1:8082</code></td><td>ChArUco 检测、位姿表、鱼眼求解和 SoM 写入。<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_example.py"><code>tools/ego_cobot_example.py</code></a> 读取手臂，不移动手臂。</td></tr>
-        <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>1920×1200 Y 平面上的 ISO 12233 斜边 MTF50。<code>/focus/start</code>、<code>/focus/stop</code>。</td></tr>
+        <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>50 cm 处增强 ISO 12233 图卡上的鱼眼对焦。测量全部 15 个斜方格、线楔和两条上升刻度。同一页还读灰阶和色块。<code>/focus/start</code>、<code>/focus/stat</code>、<code>/focus/stop</code>。见 <a href="calibration.html">标定</a>。</td></tr>
         <tr><td>录像（板）</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a></td><td>由现场页启动</td><td>把现场 NV12 的 HEVC 送到电脑 8091。<code>/record/start</code>、<code>/record/stat</code>。</td></tr>
         <tr><td>Wi-Fi STA</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>tools/camevision-wifi.sh</code></a></td><td><code>/userdata/camevision-wifi.sh</code></td><td>VS6621 模块 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
         <tr><td>IQ</td><td><code>overlay/iqfiles/…default.json</code></td><td><code>/userdata/iqfiles/</code> → <code>/oem/usr/share/iqfiles/</code></td><td>所烧录传感器的 3A / ISP 调参，供 <code>rkaiq_3A_server</code> 使用。</td></tr>
@@ -530,7 +530,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC 状态</td></tr>
         <tr><td><code>/cal</code></td><td>标定界面。协作臂主机路径在 <code>127.0.0.1:8082</code></td></tr>
         <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>标定会话</td></tr>
-        <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
+        <tr><td><code>/focus/start</code> · <code>/focus/stat</code> · <code>/focus/stop</code></td><td>鱼眼对焦测试</td></tr>
         <tr><td><code>/align</code></td><td>立体对齐</td></tr>
         <tr><td><code>/record/start</code> · <code>/record/stat</code></td><td>会话录像</td></tr>
       </table>

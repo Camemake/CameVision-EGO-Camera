@@ -628,7 +628,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>Focus / MTF</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td>
           <td>imported by the live page</td>
-          <td>ISO 12233 slanted-edge MTF50 on the 1920×1200 Y plane. <code>/focus/start</code>, <code>/focus/stop</code>.</td>
+          <td>Fisheye focus on the enhanced ISO 12233 chart at 50 cm. All 15 slanted squares, the line wedges, and the two rising scales. The page also reads the greyscale and the color patches. <code>/focus/start</code>, <code>/focus/stat</code>, <code>/focus/stop</code>. See <a href="calibration.html">Calibration</a>.</td>
         </tr>
         <tr>
           <td>Record (board)</td>
@@ -674,7 +674,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
         <tr><td><code>/trig</code></td><td>FSYNC / EFSYNC status</td></tr>
         <tr><td><code>/cal</code></td><td>Calibration UI. Cobot host routes are on <code>127.0.0.1:8082</code></td></tr>
         <tr><td><code>/cal/stat</code> · <code>/cal/start</code> · <code>/cal/sample</code> · <code>/cal/stop</code> · <code>/cal/reset</code></td><td>Calibration session</td></tr>
-        <tr><td><code>/focus/start</code> · <code>/focus/stop</code></td><td>MTF</td></tr>
+        <tr><td><code>/focus/start</code> · <code>/focus/stat</code> · <code>/focus/stop</code></td><td>Fisheye focus test</td></tr>
         <tr><td><code>/align</code></td><td>Stereo align</td></tr>
         <tr><td><code>/record/start</code> · <code>/record/stat</code></td><td>Session record</td></tr>
       </table>

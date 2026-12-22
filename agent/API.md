@@ -101,6 +101,8 @@ Manual stop writes `/userdata/ego_calib.json` and `/userdata/camevision/npu_dept
 
 Cobot calibration runs on the PC at `127.0.0.1:8082`. The procedure and the host routes are on the Calibration page and in `camera/COBOT.md`. A finished cobot solve writes `/userdata/charuco_calib.json` and `/userdata/camevision/charuco_calib.json`.
 
+The focus test is on the same calibration page. `POST /focus/start` starts it, `GET /focus/stat` reads the fisheye field, and `POST /focus/stop` stops it. The chart is `/iso12233.png`.
+
 ## IMU port 8083
 
 | Path | Result |

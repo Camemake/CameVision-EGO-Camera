@@ -47,8 +47,9 @@ On the SC233HGS, OX05B1S, and AR0235 stereo images the right picture is CAM0 (`/
 ## Release 1.3.6
 
 - Two SC233HGS is the new image. The firmware name is `1.3.6`.
-- The calibration page has a Cobot path. The cobot holds the camera, faces a 15×11 ChArUco sheet at 50 cm, and writes `/userdata/camevision/charuco_calib.json`.
-- Cobot control is in [`camera/COBOT.md`](camera/COBOT.md). Manual calibration still writes `/userdata/camevision/npu_depth.json`.
+- The calibration page has a Cobot path. The cobot holds the camera, faces a 15×11 ChArUco sheet at 50 cm, walks 50 poses, and writes `/userdata/camevision/charuco_calib.json` after both eyes cover the four corner cells.
+- The same page has a fisheye focus test. It reads the enhanced ISO 12233 chart at 50 cm: 15 slanted squares, the line wedges, and the two rising scales.
+- Cobot control is in [`camera/COBOT.md`](camera/COBOT.md). Manual calibration still writes `/userdata/camevision/npu_depth.json`. The procedure and the screenshots are on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
 - Two OX05B1S, Two AR0235, and One SC233HGS stay the images from package 1.3.5.
 
 ## Release 1.3.5

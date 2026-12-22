@@ -1608,6 +1608,22 @@ def load_logo() -> bytes:
 LOGO = load_logo()
 
 
+def load_iso_chart() -> bytes:
+    for path in ("/userdata/iso12233.png", os.path.join(os.path.dirname(__file__), "iso12233.png")):
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+            if data:
+                return data
+        except OSError:
+            continue
+    return b""
+
+
+ISO_CHART = load_iso_chart()
+FOCUS = None
+
+
 def load_cal_page() -> bytes:
     for path in (CAL_HTML, os.path.join(os.path.dirname(__file__), "ego_calib.html")):
         try:
@@ -2095,6 +2111,36 @@ def find_board_np(img, cols: int, rows: int):
     # scale back to 1920
     out = [(p[0] * 2.0 + r, p[1] * 2.0 + r) for p in pts[: max(cols * rows, 24)]]
     return out
+
+
+def focus_meter():
+    global FOCUS
+    if FOCUS is None:
+        import ego_mtf
+
+        FOCUS = ego_mtf.FocusMeter()
+    return FOCUS
+
+
+def focus_loop() -> None:
+    """ISO 12233 measurement runs on the live 1920 NV12 frame while the focus test is open."""
+    while True:
+        meter = FOCUS
+        if meter is None or not meter.running:
+            time.sleep(0.08)
+            continue
+        shared["want_raw"] = time.monotonic()
+        left, right = eyes()
+        need = CAM_FRAME
+        if not left or not right or len(left) < need or len(right) < need:
+            time.sleep(0.03)
+            continue
+        # Copy the NV12 frame. Color needs the chroma plane, and the grab ring
+        # can reuse the slot during the measurement.
+        yl = bytes(left[:need])
+        yr = bytes(right[:need])
+        meter.update(yl, yr)
+        time.sleep(0.04)
 
 
 def cal_loop() -> None:
@@ -3066,6 +3112,36 @@ def _wb_apply(buf, w: int, h: int):
     return buf
 
 
+def _preview_for_jpg(eye: str, frame):
+    """Same chroma match as the fast preview. ov1 is the reference eye."""
+    if frame is None:
+        return None
+    w, h = _live_wh()
+    n = w * h * 3 // 2
+    if len(frame) < n:
+        if len(frame) >= CAM_FRAME:
+            w, h, n = CAM_W, CAM_H, CAM_FRAME
+        else:
+            return frame
+    if eye == "ov1":
+        try:
+            _wb_note(frame, w, h)
+        except Exception:
+            pass
+        return frame
+    key = "_wb_live_" + eye
+    scratch = shared.get(key)
+    if not isinstance(scratch, bytearray) or len(scratch) != n:
+        scratch = bytearray(n)
+        shared[key] = scratch
+    scratch[:] = memoryview(frame)[:n]
+    try:
+        _wb_apply(scratch, w, h)
+    except Exception:
+        pass
+    return scratch
+
+
 def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
     """Read the camera by mapping its buffers. A pipe between v4l2-ctl and
     Python could not carry two 1920x1200 streams at 60."""
@@ -3557,7 +3633,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                     shared[key] = ring[slot]
                     preview_src = ring[slot]
                 try:
-                    if not showing_depth:
+                    # Calibration keeps the camera picture. Depth view does not.
+                    if shared.get("view") != "depth":
                         if (lw, lh) == (CAM_W, CAM_H):
                             shared[key + "_pv"] = ring[slot]
                         else:
@@ -5350,7 +5427,20 @@ def color_loop(e0, e1, er0, er1) -> None:
         if shared.get("rec_on") or (shared.get("view") == "depth" and not _uvc_on()):
             time.sleep(0.02)
             continue
-        full_fast = shared.get("fast_jpg") and _live_wh() == (CAM_W, CAM_H)
+        raw_live = (
+            cal.get("running")
+            or shared.get("rec_on")
+            or (time.monotonic() - float(shared.get("want_raw") or 0.0) < 5.0)
+        )
+        pump_fresh = (time.monotonic() - float(shared.get("live_t_ov0") or 0.0)) < 0.30
+        # The DMA pump owns the full-size JPEG only while it is still publishing.
+        # Opening calibration or focus asks for raw frames and stops that pump.
+        full_fast = (
+            shared.get("fast_jpg")
+            and _live_wh() == (CAM_W, CAM_H)
+            and not raw_live
+            and pump_fresh
+        )
         a, b = eyes()
         pa = shared.get("cam0_pv")
         pb = shared.get("cam1_pv")
@@ -5363,10 +5453,14 @@ def color_loop(e0, e1, er0, er1) -> None:
             if full_fast:
                 pass
             elif w0 and w1:
-                if new_a and w0.done.is_set() and w0.submit(pa):
-                    seen = (pa, seen[1])
-                if new_b and w1.done.is_set() and w1.submit(pb):
-                    seen = (seen[0], pb)
+                if new_a and w0.done.is_set():
+                    fa = _preview_for_jpg("ov0", pa)
+                    if fa is not None and w0.submit(fa):
+                        seen = (pa, seen[1])
+                if new_b and w1.done.is_set():
+                    fb = _preview_for_jpg("ov1", pb)
+                    if fb is not None and w1.submit(fb):
+                        seen = (seen[0], pb)
             else:
                 if new_a:
                     e0.push(scale_nv12_live(a))
@@ -7013,6 +7107,23 @@ def handle(conn: socket.socket) -> None:
         if path in (b"/brand.png", b"/logo.png"):
             _send(conn, b"image/png", LOGO)
             return
+        if path == b"/iso12233.png":
+            if ISO_CHART:
+                _send(conn, b"image/png", ISO_CHART)
+            else:
+                conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            return
+        if path == b"/focus/stat":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().status()).encode())
+            return
+        if path == b"/focus/start":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().start()).encode())
+            return
+        if path == b"/focus/stop":
+            _send(conn, b"application/json", json.dumps(focus_meter().stop()).encode())
+            return
         if path in (b"/cal", b"/cal/", b"/calib"):
             shared["want_raw"] = time.monotonic()
             _send(conn, b"text/html; charset=utf-8", CAL_PAGE)
@@ -7738,6 +7849,7 @@ def main() -> int:
     threading.Thread(target=heat_loop, args=(ex,), daemon=True).start()
     threading.Thread(target=color_loop, args=(e0, e1, er0, er1), daemon=True).start()
     threading.Thread(target=cal_loop, daemon=True).start()
+    threading.Thread(target=focus_loop, daemon=True).start()
     threading.Thread(target=_ae_loop, daemon=True).start()
     if not isinstance(e0, (TurboEnc, MppEnc, dict)):
         threading.Thread(target=pump_ff, args=(e0, "ov0"), daemon=True).start()

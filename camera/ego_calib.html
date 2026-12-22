@@ -4,7 +4,7 @@
 <style>
  :root{--came:#1a6f7c;--pink:#e84b8a;--bg:#f4efe8;--ink:#222;--muted:#5c5c5c;--line:#e4ddd4}
  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-  font-family:Segoe UI,Helvetica Neue,Arial,sans-serif;overflow:hidden}
+  font-family:Segoe UI,Microsoft YaHei,Helvetica Neue,Arial,sans-serif;overflow:hidden}
  .bar{height:72px;display:flex;align-items:center;gap:12px;padding:0 18px;
       background:#fff;border-bottom:1px solid var(--line)}
  .plate{background:transparent;padding:0;flex:0 0 auto}
@@ -149,18 +149,18 @@
  .eyes span{font-size:11px;color:var(--muted)}
 </style></head><body>
 <div class="bar">
-  <a class="back" href="/">← Live</a>
+  <a class="back" id="backLive" href="/">← Live</a>
   <div class="plate"><img src="/brand.png" alt="Camemake"></div>
   <div class="titles"><b>CameVision Ego</b><span id="modeTitle">Sensor calibration · NPU</span></div>
   <button class="btn cal-only manual-only" id="go" onclick="startCal()">Start</button>
   <button class="btn stop cal-only manual-only" id="stop" onclick="stopCal()" disabled>Stop &amp; save</button>
-  <button class="btn reset cal-only manual-only" onclick="resetCal()">Reset</button>
+  <button class="btn reset cal-only manual-only" id="resetBtn" onclick="resetCal()">Reset</button>
   <button class="btn focus" id="fg" onclick="toggleFocus()">Focus test</button>
   <button class="btn reset cobot-only methodbtn" id="methodBtn" onclick="toggleEssay()">Method</button>
   <button class="btn reset cal-only" id="cobotBtn" onclick="toggleCobot()">Cobot</button>
-  <label class="cal-only manual-only">inner <input id="cols" value="11"> × <input id="rows" value="8"></label>
-  <label class="cal-only manual-only">square mm <input id="sq" value="25"></label>
-  <label class="cal-only manual-only">distance mm <input id="dist" value="1000"></label>
+  <label class="cal-only manual-only"><span id="lblInner">inner</span> <input id="cols" value="11"> × <input id="rows" value="8"></label>
+  <label class="cal-only manual-only"><span id="lblSquare">square mm</span> <input id="sq" value="25"></label>
+  <label class="cal-only manual-only"><span id="lblDist">distance mm</span> <input id="dist" value="1000"></label>
 </div>
 <div class="cobot-banner" id="cobotBanner">
   <div class="cobot-steps" id="cobotSteps">
@@ -170,10 +170,10 @@
     <span id="step4"><em>4</em>Capture → solve</span>
   </div>
   <div class="cobot-progress" id="cobotProgress">
-    <div class="stage" id="stageCapture"><strong>Capture</strong><em id="stageCaptureState">Waiting</em><small id="stageCaptureDetail">paired views</small></div>
-    <div class="stage" id="stageIntrinsic"><strong>Intrinsic</strong><em id="stageIntrinsicState">Waiting</em><small id="stageIntrinsicDetail">left · right</small></div>
-    <div class="stage" id="stageExtrinsic"><strong>Extrinsic</strong><em id="stageExtrinsicState">Waiting</em><small id="stageExtrinsicDetail">stereo R, T</small></div>
-    <div class="stage" id="stageDone"><strong>Result</strong><em id="stageDoneState">Waiting</em><small id="stageDoneDetail">file not written</small></div>
+    <div class="stage" id="stageCapture"><strong id="stageCaptureTitle">Capture</strong><em id="stageCaptureState">Waiting</em><small id="stageCaptureDetail">paired views</small></div>
+    <div class="stage" id="stageIntrinsic"><strong id="stageIntrinsicTitle">Intrinsic</strong><em id="stageIntrinsicState">Waiting</em><small id="stageIntrinsicDetail">left · right</small></div>
+    <div class="stage" id="stageExtrinsic"><strong id="stageExtrinsicTitle">Extrinsic</strong><em id="stageExtrinsicState">Waiting</em><small id="stageExtrinsicDetail">stereo R, T</small></div>
+    <div class="stage" id="stageDone"><strong id="stageDoneTitle">Result</strong><em id="stageDoneState">Waiting</em><small id="stageDoneDetail">file not written</small></div>
   </div>
   <div class="cobot-actions" id="cobotActions">
     <button class="btn" id="cobotGo" onclick="cobotPost('/cobot/start')">Start calibration<small>Levels, then slide across the image and tilt</small></button>
@@ -204,17 +204,17 @@
 </div>
 <div class="body">
   <div class="side" id="calPanel">
-    <h2>Your board</h2>
-    <div>11 × 8 inner corners. Keep <b>1.00 m</b>.</div>
-    <h2>On the live image</h2>
-    <div>Pink = put the board there now. Red = still needed. Green = done. Magenta dots = corners the NPU page just locked.</div>
+    <h2 id="manBoardTitle">Your board</h2>
+    <div id="manBoardText">11 × 8 inner corners. Keep <b>1.00 m</b>.</div>
+    <h2 id="manLiveTitle">On the live image</h2>
+    <div id="manLiveText">Pink = put the board there now. Red = still needed. Green = done. Magenta dots = corners the NPU page just locked.</div>
     <div class="legend">
-      <div><i class="lg-need"></i>still to calibrate</div>
-      <div><i class="lg-next"></i>move here next</div>
-      <div><i class="lg-have"></i>already captured</div>
+      <div><i class="lg-need"></i><span id="manLegNeed">still to calibrate</span></div>
+      <div><i class="lg-next"></i><span id="manLegNext">move here next</span></div>
+      <div><i class="lg-have"></i><span id="manLegHave">already captured</span></div>
     </div>
-    <h2>While recording</h2>
-    <ol>
+    <h2 id="manRecTitle">While recording</h2>
+    <ol id="manRecList">
       <li>Hold the board <b>upright in your hands</b>, facing the glasses. Do not lean it on the floor.</li>
       <li>Stand ~1.00 m away. The whole 11×8 grid must fill most of <b>both</b> live images. The NPU searches the whole frame.</li>
       <li>Wait for magenta dots / LOCKED. Then slide the board into the pink cell.</li>
@@ -230,58 +230,58 @@
       <div class="ov-status" id="ovStatus">Connect the robot, then start from the top bar.</div>
       <p id="cobotLead">Camera on the flange · ChArUco image guides the poses · 50 cm chart distance · eye distance 73 mm</p>
       <div class="meta">
-        <div><span>Board</span><b id="ovBoard">15 × 11 · 50 mm</b></div>
-        <div><span>Sheet</span><b id="ovSheet">750 × 550 mm</b></div>
-        <div><span>Distance</span><b id="ovDist">50 cm</b></div>
-        <div><span>Phase</span><b id="ovPhase">idle</b></div>
-        <div><span>Left coverage</span><b id="ovCoverL">0 / 25</b></div>
-        <div><span>Right coverage</span><b id="ovCoverR">0 / 25</b></div>
-        <div><span>Left RMS</span><b id="ovRmsL">—</b></div>
-        <div><span>Right RMS</span><b id="ovRmsR">—</b></div>
-        <div><span>Stereo RMS</span><b id="ovRmsS">—</b></div>
-        <div><span>Baseline</span><b id="ovBase">—</b></div>
+        <div><span id="ovLblBoard">Board</span><b id="ovBoard">15 × 11 · 50 mm</b></div>
+        <div><span id="ovLblSheet">Sheet</span><b id="ovSheet">750 × 550 mm</b></div>
+        <div><span id="ovLblDist">Distance</span><b id="ovDist">50 cm</b></div>
+        <div><span id="ovLblPhase">Phase</span><b id="ovPhase">idle</b></div>
+        <div><span id="ovLblCoverL">Left coverage</span><b id="ovCoverL">0 / 25</b></div>
+        <div><span id="ovLblCoverR">Right coverage</span><b id="ovCoverR">0 / 25</b></div>
+        <div><span id="ovLblRmsL">Left RMS</span><b id="ovRmsL">—</b></div>
+        <div><span id="ovLblRmsR">Right RMS</span><b id="ovRmsR">—</b></div>
+        <div><span id="ovLblRmsS">Stereo RMS</span><b id="ovRmsS">—</b></div>
+        <div><span id="ovLblBase">Baseline</span><b id="ovBase">—</b></div>
       </div>
       <div class="eyes">
-        <div><span>Left · CAM0</span><b id="leftN">0</b><span>ChArUco corners</span></div>
-        <div><span>Right · CAM1</span><b id="rightN">0</b><span>ChArUco corners</span></div>
+        <div><span id="eyeLblL">Left · CAM0</span><b id="leftN">0</b><span id="eyeSubL">ChArUco corners</span></div>
+        <div><span id="eyeLblR">Right · CAM1</span><b id="rightN">0</b><span id="eyeSubR">ChArUco corners</span></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Robot</h2>
-      <p>Hitbot controller on the Ethernet cable. XML-RPC port 20003.</p>
+      <h2 id="robotTitle">Robot</h2>
+      <p id="robotLead">Hitbot controller on the Ethernet cable. XML-RPC port 20003.</p>
       <div class="iprow">
-        <label>Robot IP
+        <label><span id="robotIpLbl">Robot IP</span>
           <input id="robotIp" value="192.168.58.2" spellcheck="false">
         </label>
         <button class="btn" id="cobotConnect" onclick="connectRobot()">Connect</button>
       </div>
       <div class="meta">
-        <div><span>Link</span><b id="cobotLink"><i class="pill">not connected</i></b></div>
-        <div><span>Fault</span><b id="cobotFault">—</b></div>
-        <div><span>Controller</span><b id="cobotCtrl">—</b></div>
-        <div><span>Firmware</span><b id="cobotFw">—</b></div>
+        <div><span id="metaLblLink">Link</span><b id="cobotLink"><i class="pill">not connected</i></b></div>
+        <div><span id="metaLblFault">Fault</span><b id="cobotFault">—</b></div>
+        <div><span id="metaLblCtrl">Controller</span><b id="cobotCtrl">—</b></div>
+        <div><span id="metaLblFw">Firmware</span><b id="cobotFw">—</b></div>
       </div>
       <div class="act">
-        <button class="btn reset" onclick="cobotPost('/cobot/disconnect')">Disconnect<small>Drop the link. The robot stays where it is.</small></button>
+        <button class="btn reset" id="cobotDisconnect" onclick="cobotPost('/cobot/disconnect')">Disconnect<small>Drop the link. The robot stays where it is.</small></button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Live pose</h2>
-      <p>Current flange pose, tool 0. Millimetres and degrees.</p>
+      <h2 id="poseTitle">Live pose</h2>
+      <p id="poseLead">Current flange pose, tool 0. Millimetres and degrees.</p>
       <div class="posegrid" id="jointGrid"></div>
       <div class="posegrid" id="flangeGrid"></div>
     </div>
 
     <div class="card">
-      <h2>Horizontal check</h2>
-      <p>Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.</p>
+      <h2 id="levelTitle">Horizontal check</h2>
+      <p id="levelLead">Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.</p>
       <div class="meta">
-        <div><span>Camera</span><b id="levelState">—</b></div>
-        <div><span>Roll</span><b id="levelRoll">—</b></div>
-        <div><span>Joint 6</span><b id="levelJ6">—</b></div>
-        <div><span>Limit</span><b>3°</b></div>
+        <div><span id="lvlLblCam">Camera</span><b id="levelState">—</b></div>
+        <div><span id="lvlLblRoll">Roll</span><b id="levelRoll">—</b></div>
+        <div><span id="lvlLblJ6">Joint 6</span><b id="levelJ6">—</b></div>
+        <div><span id="lvlLblLimit">Limit</span><b>3°</b></div>
       </div>
       <div class="act">
         <button class="btn reset" id="levelBtn" onclick="cobotPost('/cobot/level')">Level now<small>Optional. Start and Move to board center already level the camera first.</small></button>
@@ -289,56 +289,56 @@
     </div>
 
     <div class="card">
-      <h2>Rest point</h2>
-      <p>Load and unload the camera here. The run returns to this pose when it finishes. Use <b>Release cobot</b> in the top bar to hand-guide, then Save.</p>
+      <h2 id="restTitle">Rest point</h2>
+      <p id="restLead">Load and unload the camera here. The run returns to this pose when it finishes. Use <b>Release cobot</b> in the top bar to hand-guide, then Save.</p>
       <div class="posegrid" id="restGrid"></div>
       <div class="act">
-        <button class="btn reset" onclick="cobotPost('/cobot/save-rest')">Save current pose as rest<small>Stores the joints and flange pose the robot is holding now. Return to rest is in the top bar.</small></button>
+        <button class="btn reset" id="saveRestBtn" onclick="cobotPost('/cobot/save-rest')">Save current pose as rest<small>Stores the joints and flange pose the robot is holding now. Return to rest is in the top bar.</small></button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Board center</h2>
-      <p>Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.</p>
+      <h2 id="centerTitle">Board center</h2>
+      <p id="centerLead">Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.</p>
       <div class="posegrid" id="centerGrid"></div>
       <div class="act">
-        <button class="btn" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small></button>
-        <button class="btn reset" onclick="cobotPost('/cobot/save-center')">Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small></button>
-        <button class="btn reset" onclick="cobotPost('/cobot/goto-center')">Move to board center<small>Joint move to the saved sheet-center pose.</small></button>
+        <button class="btn" id="suggestSideBtn" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small></button>
+        <button class="btn reset" id="saveCenterBtn" onclick="cobotPost('/cobot/save-center')">Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small></button>
+        <button class="btn reset" id="gotoCenterBtn" onclick="cobotPost('/cobot/goto-center')">Move to board center<small>Joint move to the saved sheet-center pose.</small></button>
       </div>
     </div>
 
     <div class="card">
-      <h2>ChArUco board</h2>
+      <h2 id="charucoTitle">ChArUco board</h2>
       <p id="boardText">15 × 11 squares, 50 mm square, 37.5 mm marker, DICT_4X4_100. Sheet 750 × 550 mm.</p>
       <p id="boardDist"><b>50 cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.</p>
       <div class="meta">
-        <div><span>Paired views</span><b id="viewN">0</b></div>
-        <div><span>Next target</span><b id="nextTarget">—</b></div>
-        <div><span>Left coverage</span><b id="leftCover">0 / 25 cells</b></div>
-        <div><span>Right coverage</span><b id="rightCover">0 / 25 cells</b></div>
+        <div><span id="boardLblViews">Paired views</span><b id="viewN">0</b></div>
+        <div><span id="boardLblNext">Next target</span><b id="nextTarget">—</b></div>
+        <div><span id="boardLblCoverL">Left coverage</span><b id="leftCover">0 / 25 cells</b></div>
+        <div><span id="boardLblCoverR">Right coverage</span><b id="rightCover">0 / 25 cells</b></div>
       </div>
     </div>
 
     <div class="hint" id="cobotHint" hidden>Start the cobot service on this computer, then connect to the robot IP.</div>
   </div>
   <div class="side" id="focusPanel">
-    <h2>Use this chart</h2>
+    <h2 id="focusChartTitle">Use this chart</h2>
     <div class="chart-card">
       <img src="/iso12233.png" alt="ISO 12233 resolution chart">
-      <p>ISO 12233 · hold at 50 cm · fill both views</p>
+      <p id="focusChartCap">ISO 12233 · hold at 50 cm · fill both views</p>
     </div>
-    <div>The checkerboard is not used here. Print or mount <b>this</b> resolution chart (black frame, slanted squares, circles in the center).</div>
-    <h2>Set the lens</h2>
-    <ol>
+    <div id="focusChartLead">The checkerboard is not used here. Print or mount <b>this</b> resolution chart (black frame, line wedges, the two rising scales, greyscale, color patches, slanted squares). This fisheye is confirmed across the chart field.</div>
+    <h2 id="focusLensTitle">Set the lens</h2>
+    <ol id="focusLensList">
       <li>Hold the chart upright, parallel to the glasses, at <b>50 cm</b>.</li>
       <li>Fill most of both live images with the black frame.</li>
-      <li>When the chart is seen, the overlay says ISO 12233 and a sharpness number appears.</li>
-      <li>Loosen the M12 lock ring. Turn the lens until that number peaks, then lock.</li>
+      <li>This lens is a fisheye. The reading uses all 15 slanted squares and the two rising scales, with the chart scale.</li>
+      <li>Loosen the M12 lock ring. Turn the lens until the center peaks, then check the field reading.</li>
       <li>Repeat for the other eye.</li>
     </ol>
-    <div class="mtf" id="mtfL"><div>LEFT · CAM0</div><b id="nL">—</b><div class="sub" id="sL">waiting for the ISO 12233 chart</div></div>
-    <div class="mtf" id="mtfR"><div>RIGHT · CAM1</div><b id="nR">—</b><div class="sub" id="sR">waiting for the ISO 12233 chart</div></div>
+    <div class="mtf" id="mtfL"><div id="mtfLblL">LEFT · CAM0</div><b id="nL">—</b><div class="sub" id="sL">waiting for the ISO 12233 chart</div></div>
+    <div class="mtf" id="mtfR"><div id="mtfLblR">RIGHT · CAM1</div><b id="nR">—</b><div class="sub" id="sR">waiting for the ISO 12233 chart</div></div>
     <div class="hint" id="fhint">Hold the chart shown above at 50 cm.</div>
   </div>
   <div class="views">
@@ -347,10 +347,10 @@
       <canvas class="ov" id="ol"></canvas>
       <div class="need" id="needL">
         <img src="/iso12233.png" alt="ISO 12233">
-        <b>Hold this chart</b>
-        <span>ISO 12233 resolution chart at 50 cm. Fill the frame. Not the checkerboard.</span>
+        <b id="needTitleL">Hold this chart</b>
+        <span id="needTextL">ISO 12233 chart at 50 cm: line wedges, the two rising scales, greyscale, colors, slanted squares. Fill the frame. Not the checkerboard.</span>
       </div>
-      <div class="tag">LEFT · CAM0 · IMU0</div>
+      <div class="tag" id="tagL">LEFT · CAM0 · IMU0</div>
       <div class="lock off" id="ll">searching</div>
     </div>
     <div class="pane">
@@ -358,10 +358,10 @@
       <canvas class="ov" id="or"></canvas>
       <div class="need" id="needR">
         <img src="/iso12233.png" alt="ISO 12233">
-        <b>Hold this chart</b>
-        <span>ISO 12233 resolution chart at 50 cm. Fill the frame. Not the checkerboard.</span>
+        <b id="needTitleR">Hold this chart</b>
+        <span id="needTextR">ISO 12233 chart at 50 cm: line wedges, the two rising scales, greyscale, colors, slanted squares. Fill the frame. Not the checkerboard.</span>
       </div>
-      <div class="tag">RIGHT · CAM1 · IMU1</div>
+      <div class="tag" id="tagR">RIGHT · CAM1 · IMU1</div>
       <div class="lock off" id="lr">searching</div>
     </div>
   </div>
@@ -370,8 +370,276 @@
 const NAMES=[["TL","TC","TR"],["ML","C","MR"],["BL","BC","BR"]];
 const NEED={C:1,TL:1,TR:1,BL:1,BR:1};
 let last=null, focus=null, cobot=null, mode="cal", t0=performance.now();
+let calLang="en";
 const COBOT="http://127.0.0.1:8082";
 function n(v,d){return (v===undefined||Number.isNaN(+v))?"-":Number(v).toFixed(d)}
+function zhOn(){return calLang==="zh";}
+function T(en, cn){return zhOn()?cn:en;}
+function setTxt(id, text){const el=document.getElementById(id); if(el) el.textContent=text;}
+function setHtml(id, html){const el=document.getElementById(id); if(el) el.innerHTML=html;}
+const POSE_ZH={
+  "center":"板中心",
+  "slide sheet left":"平移 · 板向左",
+  "slide sheet right short":"平移 · 板向右（短）",
+  "slide sheet left far":"平移 · 板向左（远）",
+  "slide sheet left farther":"平移 · 板向左（更远）",
+  "slide sheet up":"平移 · 板向上",
+  "slide sheet down":"平移 · 板向下",
+  "slide sheet up far":"平移 · 板向上（远）",
+  "slide sheet down far":"平移 · 板向下（远）",
+  "slide corner up-left":"平移 · 左上角",
+  "slide corner down-left":"平移 · 左下角",
+  "slide corner up-right":"平移 · 右上角",
+  "slide corner down-right":"平移 · 右下角",
+  "Z closer":"靠近 · 1",
+  "Z closer 2":"靠近 · 2",
+  "Z corner depth":"靠近 · 四角距离",
+  "slide close down-left":"靠近 · 左下",
+  "slide close down-right":"靠近 · 右下",
+  "slide close right":"靠近 · 右侧",
+  "slide close up-right":"靠近 · 右上",
+  "slide close lower-right":"靠近 · 右下侧",
+  "slide close corner lower-right":"靠近 · 右下角",
+  "slide close corner lower-right far":"靠近 · 右下角（远）",
+  "slide close corner upper-right":"靠近 · 右上角",
+  "slide close lower-left":"靠近 · 左下侧",
+  "slide close down":"靠近 · 向下",
+  "slide close left":"靠近 · 左侧",
+  "close corner upper-right tilt":"靠近 · 右上角倾斜",
+  "Z farther":"稍远",
+  "Z nearer":"稍近"
+};
+const PHASE_ZH={
+  idle:"空闲", setup:"准备", capture:"采集", capture_done:"采集完成",
+  intrinsic_left:"左眼内参", intrinsic_right:"右眼内参", intrinsic_done:"内参完成",
+  extrinsic:"外参", extrinsic_done:"外参完成", saving:"保存", done:"完成",
+  stopped:"已停止", error:"错误"
+};
+function poseLabel(label){
+  if(!zhOn() || label==null || label==="") return label;
+  if(POSE_ZH[label]) return POSE_ZH[label];
+  const close=String(label).match(/^close tilt Rx([+-]?\d+) Ry([+-]?\d+)$/);
+  if(close) return "靠近倾斜 · 俯仰 "+close[1]+"° · 偏航 "+close[2]+"°";
+  const tilt=String(label).match(/^tilt Rx([+-]?\d+) Ry([+-]?\d+)$/);
+  if(tilt) return "倾斜 · 俯仰 "+tilt[1]+"° · 偏航 "+tilt[2]+"°";
+  return String(label);
+}
+function phaseLabel(phase){
+  if(!zhOn()) return phase||"idle";
+  return PHASE_ZH[phase]||phase||"空闲";
+}
+function zhMsg(text){
+  if(!zhOn() || text==null || text==="") return text||"";
+  let s=String(text);
+  const exact={
+    "Enter the robot IP, then connect. Save the rest point and the board center before a run.":"输入机器人 IP，然后连接。运行前先保存休息位和板中心。",
+    "Cobot released. Hand-guide it, then Save rest or Save board center. Press Hold when done.":"机器人已松开。用手引导后，保存休息位或板中心。完成后按锁住。",
+    "Cobot held. Servos on. Ready for programmed moves.":"机器人已锁住。伺服已开，可以按程序运动。",
+    "At the rest point.":"已到达休息位。",
+    "Leveling the camera with joint 6, then moving to the board center.":"先用第 6 轴把相机调平，再移到板中心。",
+    "Cobot held. Starting calibration.":"机器人已锁住。开始标定。",
+    "Stop requested.":"已请求停止。",
+    "Stopped. Holding this pose.":"已停止。机器人保持当前位置。",
+    "Disconnected from the Hitbot.":"已断开与 Hitbot 的连接。",
+    "Preparing the arm…":"正在准备手臂…",
+    "Checking camera level…":"正在检查相机水平…",
+    "Checking that both eyes see the ChArUco sheet at board center…":"正在确认板中心时两只眼睛都能看到 ChArUco 板…",
+    "Starting calibration: the cobot levels the camera first…":"开始标定：协作臂先把相机调平…",
+    "Calculation finished. Saving the calibration file…":"计算完成。正在保存标定文件…",
+    "connect the Hitbot first":"请先连接 Hitbot。",
+    "save the rest point and the board center first":"请先保存休息位和板中心。",
+    "save the rest point first":"请先保存休息位。",
+    "save the board center first":"请先保存板中心。",
+    "stop the calibration before disconnecting":"断开前请先停止标定。",
+    "stop the calibration before releasing the cobot":"松开协作臂前请先停止标定。",
+    "stop the calibration first":"请先停止标定。",
+    "hold the cobot first":"请先锁住协作臂。",
+    "calibration is already running":"标定正在进行。",
+    "could not estimate board pose from the left eye":"无法从左眼估计标定板位姿。",
+    "could not measure the chart distance at board center":"无法在板中心测量标定板距离。",
+    "stereoCalibrate returned unexpected result":"立体标定返回了意外结果。",
+    "stereo point counts still unequal after ID intersection":"按编号求交后，立体角点数量仍不一致。",
+    "no camera on ADB":"ADB 上看不到相机。",
+    "more than one camera on ADB; set CAMEVISION_SERIAL":"ADB 上有多台相机，请设置 CAMEVISION_SERIAL。",
+    "stopped":"已停止",
+    "unknown":"未知请求",
+    "robot fault":"机器人故障",
+    "no fault":"无故障",
+    "forward kinematics failed":"正运动学失败。",
+    "MoveJ did not finish":"关节运动没有完成。",
+    "move stopped before the target":"运动在到达目标前停止。",
+    "MoveJ stopped on a fault signal (185)":"关节运动因故障信号停止（185）。",
+    "Hold the 11×8 board upright in your hands, facing both cameras, at 1.00 m.\nFill most of both images. Do not put it on the floor. Press Start.":"双手竖直拿着 11×8 标定板，正对两台相机，距离 1.00 m。\n板要占满两幅画面的大部分。不要放在地上。按开始。",
+    "RECORDING — NPU is searching the whole frame.\nHold the board upright at 1.00 m so the 11×8 grid fills both images. Floor / steep angle will not lock.":"正在采集 — NPU 正在搜索整幅画面。\n在 1.00 m 处竖直拿板，让 11×8 格子占满两幅画面。放在地上或倾角过大无法锁定。",
+    "Board not complete in both eyes. Fill more of the frame, keep 1.00 m.":"两只眼睛都还没看全标定板。让板多占一些画面，保持 1.00 m。",
+    "Board found, but stereo disparity is too small. Hold at 1.00 m.":"已找到标定板，但立体视差太小。请保持 1.00 m。",
+    "All five zones have a sample. Press Stop & save, or keep moving.":"五个区域都已有样本。按停止并保存，或继续移动。",
+    "Calibration saved on the NPU. You can go back to live stereo.":"标定已保存在 NPU。可以回到实时立体画面。",
+    "Live preview is on. Press Start, then move the device around the board.":"实时预览已开。按开始，再拿着设备绕标定板移动。",
+    "live preview is on — press Start, then move the device":"实时预览已开 — 按开始，再移动设备",
+    "Waiting for both cameras…":"正在等待两台相机…",
+    "NPU is searching the whole frame. Hold the 11×8 board upright, facing both cameras, at 1.00 m, filling most of both images — not on the floor.":"NPU 正在搜索整幅画面。竖直拿着 11×8 标定板，正对两台相机，距离 1.00 m，板要占满两幅画面的大部分，不要放在地上。",
+    "Cleared. Live preview stays on. Press Start when the 11×8 board is at 1.00 m.":"已清除。实时预览保持开启。11×8 标定板在 1.00 m 处时按开始。",
+    "recording — move the device, keep 1.00 m":"正在采集 — 移动设备，保持 1.00 m",
+    "cleared":"已清除",
+    "Move so the board sits in the CENTER of both live images.":"移动设备，让标定板位于两幅实时画面的中央。",
+    "Move the device so the board is in the TOP-LEFT of the live frame.":"移动设备，让标定板位于实时画面的左上。",
+    "Move the device so the board is in the TOP-RIGHT of the live frame.":"移动设备，让标定板位于实时画面的右上。",
+    "Move the device so the board is in the BOTTOM-LEFT of the live frame.":"移动设备，让标定板位于实时画面的左下。",
+    "Move the device so the board is in the BOTTOM-RIGHT of the live frame.":"移动设备，让标定板位于实时画面的右下。",
+    "Raise the board toward the TOP edge, still at 1.00 m.":"把标定板抬向画面上沿，距离仍为 1.00 m。",
+    "Lower the board toward the BOTTOM edge, still at 1.00 m.":"把标定板降向画面下沿，距离仍为 1.00 m。",
+    "Slide toward the LEFT edge of the live frame.":"向实时画面左沿移动。",
+    "Slide toward the RIGHT edge of the live frame.":"向实时画面右沿移动。",
+    "Hold the ISO 12233 chart at 50 cm. It looks like the picture on the left: black frame, line wedges, the two rising scales, greyscale, color patches, slanted squares.":"把 ISO 12233 图卡放在 50 cm 处。样子如左侧图片：黑框、线楔、两条上升刻度、灰阶、色块、斜方格。",
+    "This test needs the ISO 12233 resolution chart (black frame, line wedges, the two rising scales, greyscale, color patches, slanted squares). Hold that printed chart at 50 cm so it fills both views.":"这项测试需要 ISO 12233 分辨率图卡（黑框、线楔、两条上升刻度、灰阶、色块、斜方格）。把印好的图卡放在 50 cm 处，并占满两幅画面。",
+    "Chart seen. Center a slanted black square so an edge fills the teal box, then turn the lens.":"已看到图卡。把一个斜的黑方格放到中间，让一条边填满青色框，然后转动镜头。",
+    "Chart seen. The spiral squares are visible, but the slanted edges are not measurable yet. Fill both views and hold still.":"已看到图卡。斜方格已经看到，但斜边还不能测量。请占满两幅画面并保持不动。",
+    "Soft. Loosen the lock ring and turn the M12 lens slowly. Watch the number climb, then lock at the peak.":"画面偏软。松开锁环，慢慢转动 M12 镜头。看数值上升，到峰值后锁紧。",
+    "Keep turning slowly. Stop when both numbers stop rising, then lock.":"继续慢慢转动。两个数值都不再上升时停下，然后锁紧。",
+    "Hold the chart shown above at 50 cm.":"把上面这张图卡放在 50 cm 处。",
+    "Cobot service is down. Waiting for the camera watcher to start it.":"协作臂服务未启动。正在等待相机守护进程把它拉起。",
+    "Cobot service is up. Connect the robot IP.":"协作臂服务已启动。请连接机器人 IP。",
+    "Connect the robot, then start from here.":"先连接机器人，再从这里开始。",
+    "Connect the robot, then start from the top bar.":"先连接机器人，再从顶栏开始。",
+    "Opening Cobot. Checking the local service…":"正在打开协作臂标定。正在检查本机服务…",
+    "Start the cobot service on this computer, then connect to the robot IP.":"先在这台电脑上启动协作臂服务，再连接机器人 IP。",
+    "Loading checkerboard detector…":"正在加载棋盘检测…",
+    "NPU detector: …":"NPU 检测：…",
+    "NPU detector: OpenCV ready":"NPU 检测：OpenCV 已就绪",
+    "NPU detector: on (numpy). Hold the board upright, filling both views.":"NPU 检测：已开（numpy）。竖直拿板，占满两幅画面。",
+    "NPU detector: missing — lock cannot work":"NPU 检测：缺失 — 无法锁定",
+    "PTP past soft limit — Release, drag joint inside ±175°, then Hold":"点到点运动超出软限位 — 先松开，把关节拖回 ±175° 内，再锁住",
+    "Release cobot to clear, then Hold":"先松开协作臂以清除，再锁住",
+    "SoM file not confirmed":"SoM 文件未确认",
+    "Back at the rest point.":"已回到休息位。"
+  };
+  if(exact[s]) return exact[s];
+  const rules=[
+    [/^Connected to Hitbot at ([^,]+), XML-RPC port 20003\. Cobot is released — hand-guide, then Hold\.$/, "已连接到 Hitbot $1，XML-RPC 端口 20003。协作臂已松开 — 用手引导后，再锁住。"],
+    [/^Connected to Hitbot at ([^,]+), XML-RPC port 20003\.$/, "已连接到 Hitbot $1，XML-RPC 端口 20003。"],
+    [/^Hitbot at ([^:]+):(\d+) did not answer in time\. Use one program only on the controller, keep the Ethernet link, then Connect again\.$/, "Hitbot $1:$2 没有及时应答。控制器上只开一个程序，保持以太网连接，然后再次连接。"],
+    [/^Hitbot at ([^:]+):(\d+) refused the link\. Check the controller power and the IP\.$/, "Hitbot $1:$2 拒绝连接。请检查控制器电源和 IP。"],
+    [/^Ideal board center applied \(was ~(\d+) mm from sheet, target (\d+) mm\)\.(.*)$/, function(_, a, b, rest){return "已应用理想板中心（原先约 "+a+" mm，目标 "+b+" mm）。"+zhMsg(rest);}],
+    [/^Ideal pose ready: sheet ~(\d+) mm now → (\d+) mm, reach (\d+)\/(\d+), comfort ([0-9.]+)\. Call again with move, or press Suggest ideal pose\.$/, "理想位姿已就绪：板距现在约 $1 mm → $2 mm，可达 $3/$4，舒适度 $5。再按一次移动，或按建议理想位姿。"],
+    [/^Board center saved\. Chart distance (\d+) mm \(left (\d+), right (\d+)\)\.(.*)$/, function(_, a, b, c, rest){return "板中心已保存。标定板距离 "+a+" mm（左 "+b+"，右 "+c+"）。"+zhMsg(rest);}],
+    [/^Rest point saved\.(.*)$/, function(_, rest){return "休息位已保存。"+zhMsg(rest);}],
+    [/^At the board center, camera horizontal\. Roll ([-0-9.]+) deg\.$/, "已在板中心，相机水平。滚转 $1°。"],
+    [/^Camera horizontal\. Roll ([-0-9.]+) deg\. Joint 6 is ([-0-9.]+) deg\.$/, "相机已水平。滚转 $1°。第 6 轴为 $2°。"],
+    [/^Camera leveled \(roll ([-0-9.]+) deg\)\. Moving to the board center\.$/, "相机已调平（滚转 $1°）。正在移到板中心。"],
+    [/^Chart distance (\d+) mm \(left (\d+), right (\d+)\)\. Starting the coverage path\.$/, "标定板距离 $1 mm（左 $2，右 $3）。开始覆盖路径。"],
+    [/^Method path: (\d+) poses — slide sheet across the image, then tilt\. Facing the board\.$/, "方法路径：$1 个位姿 — 先在画面中平移标定板，再倾斜。相机朝向标定板。"],
+    [/^Pose (\d+) \/ (\d+) · (.+) · (\d+) views$/, function(_, a, b, label, views){return "位姿 "+a+" / "+b+" · "+poseLabel(label)+" · "+views+" 组画面";}],
+    [/^Pose (.+) not reachable\. Skipping\.$/, function(_, label){return "位姿 "+poseLabel(label)+" 不可达。跳过。";}],
+    [/^Board weak at (.+) \(L (\S+) R (\S+)\)\. Skipping\.$/, function(_, label, l, r){return "位姿 "+poseLabel(label)+" 标定板太弱（左 "+l+"，右 "+r+"）。跳过。";}],
+    [/^Move skipped: (.*)$/, function(_, rest){return "移动已跳过："+zhMsg(rest);}],
+    [/^Capture finished: (\d+) angled views\. Robot holds still\. Calculation starting…$/, "采集完成：$1 组画面。机器人保持不动。开始计算…"],
+    [/^Capture finished \((\d+) views\)\. Calculating left-eye intrinsic…$/, "采集完成（$1 组画面）。正在计算左眼内参…"],
+    [/^Left intrinsic done \(RMS ([0-9.]+) px\)\. Calculating right-eye intrinsic…$/, "左眼内参完成（误差 $1 px）。正在计算右眼内参…"],
+    [/^Both intrinsics done\. Left RMS ([0-9.]+) px, right RMS ([0-9.]+) px\. Starting extrinsic…$/, "两眼内参完成。左眼误差 $1 px，右眼误差 $2 px。开始计算外参…"],
+    [/^Intrinsics done\. Calculating stereo extrinsic from (\d+) paired views \((\d+) shared corners\)…$/, "内参完成。正在用 $1 组成对画面计算立体外参（共用角点 $2）…"],
+    [/^Extrinsic done\. Stereo RMS ([0-9.]+) px, baseline ([0-9.]+) mm\. Saving…$/, "外参完成。立体误差 $1 px，基线 $2 mm。正在保存…"],
+    [/^Calibration complete\. Left RMS ([0-9.]+) px · right RMS ([0-9.]+) px · stereo RMS ([0-9.]+) px · baseline ([0-9.]+) mm\. Saved on SoM (.+)\. Back at the rest point\.$/, "标定完成。左眼误差 $1 px · 右眼误差 $2 px · 立体误差 $3 px · 基线 $4 mm。已保存在 SoM $5。已回到休息位。"],
+    [/^Calibration complete\. Left RMS ([0-9.]+) px · right RMS ([0-9.]+) px · stereo RMS ([0-9.]+) px · baseline ([0-9.]+) mm\. Saved on SoM (.+)\.$/, "标定完成。左眼误差 $1 px · 右眼误差 $2 px · 立体误差 $3 px · 基线 $4 mm。已保存在 SoM $5。"],
+    [/^Calibration complete\. Left RMS ([0-9.]+) px · right RMS ([0-9.]+) px · stereo RMS ([0-9.]+) px · baseline ([0-9.]+) mm\. SoM write not verified$/, "标定完成。左眼误差 $1 px · 右眼误差 $2 px · 立体误差 $3 px · 基线 $4 mm。SoM 写入未确认。"],
+    [/^corner cells still empty after the path: (.+)\. Left coverage (\d+)\/25, right coverage (\d+)\/25\. The previous calibration file was kept\.$/, function(_, miss, l, r){return "路径走完后角格仍空："+zhMsg(miss)+"。左覆盖 "+l+"/25，右覆盖 "+r+"/25。先前的标定文件已保留。";}],
+    [/^need at least (\d+) paired views, have (\d+) \((\d+) poses unreachable, (\d+) with no board\)\. Re-save board center with the sheet filling both eyes at 50 cm, then Start\.$/, "至少需要 $1 组成对画面，现在有 $2 组（$3 个位姿不可达，$4 个没有标定板）。请在 50 cm 处让板占满两眼后重新保存板中心，再开始。"],
+    [/^need at least (\d+) paired views, have (\d+)$/, "至少需要 $1 组成对画面，现在有 $2 组。"],
+    [/^ChArUco sheet not detected at board center \(left (\S+), right (\S+)\)\. Release cobot, aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start\.$/, "板中心没有检测到 ChArUco 板（左 $1，右 $2）。请松开协作臂，在 50 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
+    [/^chart distance is (\d+) mm, not 500 mm\. Release, set the lens face 50 cm from the sheet, Save board center, then Start\.$/, "标定板距离是 $1 mm，不是 500 mm。请松开，把镜头前端放到距板 50 cm，保存板中心，再开始。"],
+    [/^both eyes must see the ChArUco sheet before board center is saved \(left (\d+), right (\d+)\)\.$/, "保存板中心前，两只眼睛都必须看到 ChArUco 板（左 $1，右 $2）。"],
+    [/^Suggest ideal pose needs the ChArUco sheet in the left eye\. Release, point the cameras at the sheet, Hold, then Suggest again\.$/, "建议理想位姿需要左眼看到 ChArUco 板。请松开，把相机对准标定板，锁住，再建议一次。"],
+    [/^no comfortable IK for an ideal board-center\. Release and drag closer to mid-reach in front of the sheet, then Suggest again\.$/, "理想板中心没有舒适的逆解。请松开，拖到标定板前方、接近行程中段，再建议一次。"],
+    [/^(.*) Holding this pose\.$/, function(_, rest){return zhMsg(rest)+" 机器人保持当前位置。";}],
+    [/^(.*) Holding at board center — check the live eyes\.$/, function(_, rest){return zhMsg(rest)+" 停在板中心 — 请看实时画面。";}],
+    [/^Live image: (.*)$/, function(_, rest){return "实时画面："+zhMsg(rest);}],
+    [/^live image (.+): (.*)$/, function(_, path, rest){return "实时画面 "+path+"："+zhMsg(rest);}],
+    [/^joint 6 did not bring the camera horizontal\. Roll is ([-0-9.]+) deg\.$/, "第 6 轴没有把相机调到水平。滚转是 $1°。"],
+    [/^PTP joint command over the soft limit \(fault 1-17\)$/, "点到点关节指令超出软限位（故障 1-17）"],
+    [/^axis (\S+) soft limit \(fault 3-\1\)$/, "第 $1 轴软限位（故障 3-$1）"],
+    [/^end collision stop \(fault 4-7\)$/, "末端碰撞停止（故障 4-7）"],
+    [/^axis (\S+) collision stop \(fault 4-\1\)$/, "第 $1 轴碰撞停止（故障 4-$1）"],
+    [/^robot fault (\d+)-(\d+)$/, "机器人故障 $1-$2"],
+    [/^inverse kinematics failed for the requested pose \(code (\S+)\)$/, "请求位姿的逆运动学失败（代码 $1）"],
+    [/^joint (\d+) at ([-0-9.]+) deg is outside the (soft|mechanical) limit \[([-0-9.]+), ([-0-9.]+)\]$/, function(_, j, v, kind, lo, hi){return "第 "+j+" 轴在 "+v+"°，超出"+(kind==="soft"?"软":"机械")+"限位 ["+lo+", "+hi+"]";}],
+    [/^joint 6 would turn ([-0-9.]+) deg, from ([-0-9.]+) to ([-0-9.]+)\. That wrist wind trips the axis 6 collision stop\.$/, "第 6 轴将转动 $1°，从 $2° 到 $3°。这样缠绕手腕会触发第 6 轴碰撞停止。"],
+    [/^(.+) after reset$/, function(_, rest){return "复位后："+zhMsg(rest);}],
+    [/^(.+) during the move$/, function(_, rest){return "运动中："+zhMsg(rest);}],
+    [/^Mode\(0\) returned (.+)$/, "Mode(0) 返回 $1"],
+    [/^RobotEnable\(1\) returned (.+)$/, "RobotEnable(1) 返回 $1"],
+    [/^Mode\(1\) returned (.+)$/, "Mode(1) 返回 $1"],
+    [/^DragTeachSwitch\(1\) returned (.+)$/, "DragTeachSwitch(1) 返回 $1"],
+    [/^MoveJ returned (.+)$/, "MoveJ 返回 $1"],
+    [/^(.+) has only (\d+) usable views$/, function(_, key, n){return (key==="left"?"左眼":(key==="right"?"右眼":key))+" 只有 "+n+" 组可用画面";}],
+    [/^(.+) intrinsic failed after (\d+) views: (.*)$/, function(_, key, n, rest){return (key==="left"?"左眼":(key==="right"?"右眼":key))+" 内参在 "+n+" 组画面后失败："+zhMsg(rest);}],
+    [/^right intrinsic failed: (.*)$/, function(_, rest){return "右眼内参失败："+zhMsg(rest);}],
+    [/^stereo solve has only (\d+) shared views$/, "立体求解只有 $1 组共用画面。"],
+    [/^stereo solve needs ≥(\d+) corners shared by ≥(\d+) views \(best intersection too small\)$/, "立体求解需要至少 $2 组画面共用不少于 $1 个角点（当前交集太小）。"],
+    [/^stereo solve has only (\d+) equal-count views$/, "立体求解只有 $1 组角点数一致的画面。"],
+    [/^stereo extrinsic failed: (.*)$/, function(_, rest){return "立体外参失败："+zhMsg(rest);}],
+    [/^calibration stayed on this PC, but SoM write failed: (.*)$/, function(_, rest){return "标定留在这台电脑上，但 SoM 写入失败："+zhMsg(rest);}],
+    [/^locked (\S+)  d=([-0-9.]+) px  (\d+) frames  (\d+)\/5 zones$/, "已锁定 $1  视差 $2 px  $3 帧  $4/5 区域"],
+    [/^compute failed: (.*)$/, function(_, rest){return "计算失败："+zhMsg(rest);}],
+    [/^saved f=([-0-9.]+) px  d@1m=([-0-9.]+)  dy=([-0-9.]+)$/, "已保存 焦距 $1 px  1 m 视差 $2  垂直差 $3"],
+    [/^stopped — need 3 good frames, have (\d+)$/, "已停止 — 需要 3 帧有效画面，现在有 $1 帧"],
+    [/^stop failed: (.*)$/, function(_, rest){return "停止失败："+zhMsg(rest);}],
+    [/^MTF error: (.*)$/, function(_, rest){return "清晰度误差："+zhMsg(rest);}],
+    [/^One side of the fisheye field is softer\. Square the chart to the glasses\. (.*)$/, function(_, rest){return "鱼眼视场有一侧偏软。把图卡摆正，与镜片平行。"+zhMsg(rest);}],
+    [/^LEFT CAM0 and RIGHT CAM1 fisheye fields are soft after the chart scale\. Keep turning both lenses\. (.*)$/, function(_, rest){return "左眼 CAM0 和右眼 CAM1 的鱼眼视场在计入图卡比例后仍然偏软。两只镜头都继续转动。"+zhMsg(rest);}],
+    [/^LEFT CAM0 fisheye field is soft after the chart scale\. Keep turning that lens\. (.*)$/, function(_, rest){return "左眼 CAM0 的鱼眼视场在计入图卡比例后仍然偏软。继续转动这只镜头。"+zhMsg(rest);}],
+    [/^RIGHT CAM1 fisheye field is soft after the chart scale\. Keep turning that lens\. (.*)$/, function(_, rest){return "右眼 CAM1 的鱼眼视场在计入图卡比例后仍然偏软。继续转动这只镜头。"+zhMsg(rest);}],
+    [/^Center is readable\. The fisheye field still needs the mid and outer squares\. (.*)$/, function(_, rest){return "中心可以读。鱼眼视场还需要中场和外场的方格。"+zhMsg(rest);}],
+    [/^Center is readable\. Confirm the line wedges, the two rising scales, the greyscale, and the color patches\. (.*)$/, function(_, rest){return "中心可以读。请确认线楔、两条上升刻度、灰阶和色块。"+zhMsg(rest);}],
+    [/^Peak focus across the fisheye field\. Lock the lens ring on both eyes\. MTF50 L ([0-9.]+)  R ([0-9.]+) cy\/px\. (.*)$/, function(_, l, r, rest){return "鱼眼视场对焦已到峰值。锁紧两眼镜头环。清晰度 左 "+l+"  右 "+r+" cy/px。"+zhMsg(rest);}],
+    [/^Peak focus\. Lock the lens ring on both eyes\. MTF50 L ([0-9.]+)  R ([0-9.]+) cy\/px\. (.*)$/, function(_, l, r, rest){return "对焦已到峰值。锁紧两眼镜头环。清晰度 左 "+l+"  右 "+r+" cy/px。"+zhMsg(rest);}],
+    [/^Peak focus\. Lock the lens ring on both eyes\. MTF50 L ([0-9.]+)  R ([0-9.]+) cy\/px\.$/, "对焦已到峰值。锁紧两眼镜头环。清晰度 左 $1  右 $2 cy/px。"],
+    [/^Softer than the peak on (.+)\. Turn the lens back a little\. (.*)$/, function(_, which, rest){return zhMsg(which.replace(/left/g,"左眼").replace(/right/g,"右眼").replace(/ and /g,"和"))+"比峰值更软。把镜头往回转一点。"+zhMsg(rest);}],
+    [/^Softer than the peak on (.+)\. Turn the lens back a little\.$/, function(_, which){return zhMsg(which.replace(/left/g,"左眼").replace(/right/g,"右眼").replace(/ and /g,"和"))+"比峰值更软。把镜头往回转一点。";}],
+    [/^Soft\. Loosen the lock ring and turn the M12 lens slowly\. Watch the number climb, then lock at the peak\. (.*)$/, function(_, rest){return "画面偏软。松开锁环，慢慢转动 M12 镜头。看数值上升，到峰值后锁紧。"+zhMsg(rest);}],
+    [/^Keep turning slowly\. Stop when both numbers stop rising, then lock\. (.*)$/, function(_, rest){return "继续慢慢转动。两个数值都不再上升时停下，然后锁紧。"+zhMsg(rest);}],
+    [/^LEFT CAM0 center ([0-9.]+)(?: mid ([0-9.]+))?(?: outer ([0-9.]+))?(?: field ([0-9.]+))?(?: scale ([0-9.]+))?\. RIGHT CAM1 center ([0-9.]+)(?: mid ([0-9.]+))?(?: outer ([0-9.]+))?(?: field ([0-9.]+))?(?: scale ([0-9.]+))? cy\/px\.(?: (.*))?$/, function(_, lc, lm, lo, lf, ls, rc, rm, ro, rf, rs, rest){return "左眼 CAM0 中心 "+lc+(lm?" 中场 "+lm:"")+(lo?" 外场 "+lo:"")+(lf?" 视场 "+lf:"")+(ls?" 比例 "+ls:"")+"。右眼 CAM1 中心 "+rc+(rm?" 中场 "+rm:"")+(ro?" 外场 "+ro:"")+(rf?" 视场 "+rf:"")+(rs?" 比例 "+rs:"")+" cy/px。"+(rest?(" "+zhMsg(rest)):"");}],
+    [/^L squares (\d+)\/15 line (\S+) rise (\S+) grey (\S+) color (\S+)\. R squares (\d+)\/15 line (\S+) rise (\S+) grey (\S+) color (\S+)\.$/, "左眼 方格 $1/15 线 $2 升线 $3 灰阶 $4 颜色 $5。右眼 方格 $6/15 线 $7 升线 $8 灰阶 $9 颜色 $10。"],
+    [/^Chart seen on one eye only\. Center it so both cameras see the same slanted edge \((left|right) missing\)\.$/, function(_, miss){return "只有一只眼睛看到图卡。把图卡放正，让两台相机看到同一条斜边（"+(miss==="left"?"左眼":"右眼")+"没有看到）。";}],
+    [/^left (\[.*\]|ok), right (\[.*\]|ok)$/, function(_, l, r){return "左眼 "+(l==="ok"?"已齐":l)+"，右眼 "+(r==="ok"?"已齐":r);}]
+  ];
+  for(let i=0;i<rules.length;i++){
+    const re=rules[i][0], out=rules[i][1];
+    if(re.test(s)){
+      s=s.replace(re, out);
+      break;
+    }
+  }
+  const phrases=[
+    [" Cobot still released — press Hold when finished teaching."," 协作臂仍处于松开状态，示教完成后请按锁住。"],
+    [" Measured chart distance is "," 测得标定板距离为 "],
+    [" mm, not 500 mm. Move the lens face to 50 cm before Start."," mm，不是 500 mm。开始前把镜头前端放到 50 cm。"],
+    [" Reach check "," 可达检查 "],
+    [" sample slides+tilts — the arm cannot move enough from this board center. Unfold the arm, keep joint 1 away from ±175, camera facing the sheet at 50 cm, Save again."," 组平移和倾斜样本 — 从这个板中心手臂移动不够。请展开手臂，让第 1 轴离开 ±175，相机在 50 cm 处正对标定板，再保存一次。"],
+    [" sample poses OK."," 组样本位姿可达。"],
+    [" Arm pose looks cramped: "," 手臂姿态偏紧："],
+    [" Press Suggest ideal pose (sheet must be visible), or Release and re-teach with the arm more open."," 请按建议理想位姿（必须能看到标定板），或松开后用更展开的手臂重新示教。"],
+    ["joint 1 at ","第 1 轴在 "],
+    [" deg is near ±175 (unfold / turn the base toward the sheet)","°，接近 ±175（请展开，或把底座转向标定板）"],
+    ["joint 2 at ","第 2 轴在 "],
+    [" deg looks folded — open the shoulder so the elbow has room","°，看起来是折叠的 — 请打开肩部，给肘部留出空间"],
+    ["joint 3 at ","第 3 轴在 "],
+    [" deg is near its stop — open the elbow","°，接近限位 — 请打开肘部"],
+    [" Joint "," 第 "],
+    [" is at "," 轴在 "],
+    [" deg, past the controller soft limit [","°，超出控制器软限位 ["],
+    ["]. Prefer a pose inside that range so MoveJ can return here."," ]。请选这个范围内的位姿，关节运动才能回到这里。"],
+    ["Board center leaves too little stroke. ","板中心留给后续移动的行程太小。"],
+    ["Reach check ","可达检查 "],
+    [". Release, unfold the arm (joint 1 away from ±175, elbow open), aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start.", "。请松开，展开手臂（第 1 轴离开 ±175，肘部打开），在 50 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
+    ["Saved on SoM ","已保存在 SoM "],
+    ["SoM write not verified","SoM 写入未确认"],
+    [" Back at the rest point."," 已回到休息位。"],
+    ["Fault ","故障 "]
+  ];
+  for(let i=0;i<phrases.length;i++) s=s.split(phrases[i][0]).join(phrases[i][1]);
+  if(s.indexOf("\n")>=0) s=s.split("\n").map(line=>line===text?line:zhMsg(line)).join("\n");
+  return s;
+}
 async function api(path, body){
   const opt=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
   return await (await fetch(path,opt)).json();
@@ -421,23 +689,56 @@ function drawFocus(cnv, img, s, eye){
     ctx.fillStyle="#fff";
     ctx.font="700 13px Segoe UI,sans-serif";
     ctx.textAlign="left"; ctx.textBaseline="middle";
-    ctx.fillText("ISO 12233  50 cm", chb.x+8, chb.y+13);
+    ctx.fillText(T("ISO 12233  50 cm","ISO 12233 · 50 cm"), chb.x+8, chb.y+13);
   }
-  const rois=[data.center].concat(data.corners||[]).filter(Boolean);
-  rois.forEach(r=>{
-    const rb=mapBox(s, box, r.box);
+  const sites=(data.field_sites&&data.field_sites.length)?data.field_sites:[data.center].concat(data.corners||[]).filter(Boolean);
+  let midX=0, midY=0, midN=0;
+  sites.forEach(site=>{ if(site.box){ midX+=site.box.x+site.box.w/2; midY+=site.box.y+site.box.h/2; midN++; } });
+  if(midN){ midX/=midN; midY/=midN; }
+  let centerSite=null, centerD=1e18;
+  sites.forEach(site=>{
+    if(!site.box) return;
+    const dx=site.box.x+site.box.w/2-midX, dy=site.box.y+site.box.h/2-midY;
+    const d=dx*dx+dy*dy;
+    if(d<centerD){ centerD=d; centerSite=site; }
+  });
+  sites.forEach(site=>{
+    const rb=mapBox(s, box, site.box);
     if(!rb) return;
-    const center=r.name==="C";
-    ctx.strokeStyle=center?"#1a6f7c":"#e84b8a";
+    const center=site===centerSite || site.name==="C";
+    ctx.strokeStyle=center?"#1a6f7c":(site.zone==="outer"?"#3d7ea6":"#e84b8a");
     ctx.lineWidth=center?3:2;
     ctx.strokeRect(rb.x, rb.y, rb.w, rb.h);
-    const label=(center?"Center  ":"Corner  ")+n(r.mtf50_cy,2);
+    const val=site.mtf50_cy;
+    const label=(center?T("Center  ","中心  "):"")+(val==null?"—":n(val,2));
     ctx.fillStyle=center?"rgba(26,111,124,.9)":"rgba(232,75,138,.9)";
-    ctx.fillRect(rb.x, rb.y-20, Math.min(rb.w, 120), 20);
+    ctx.fillRect(rb.x, rb.y-16, Math.min(Math.max(rb.w, center?108:46), 140), 16);
     ctx.fillStyle="#fff";
-    ctx.font="700 12px Segoe UI,sans-serif";
+    ctx.font="700 11px Segoe UI,sans-serif";
     ctx.textBaseline="middle";
-    ctx.fillText(label, rb.x+6, rb.y-10);
+    ctx.fillText(label, rb.x+4, rb.y-8);
+  });
+  (data.wedges||[]).forEach(wdg=>{
+    const rb=mapBox(s, box, wdg.box);
+    if(!rb) return;
+    ctx.strokeStyle="#c47b12";
+    ctx.lineWidth=2;
+    ctx.strokeRect(rb.x, rb.y, rb.w, rb.h);
+  });
+  (data.rises||[]).forEach(rise=>{
+    const rb=mapBox(s, box, rise.box);
+    if(!rb) return;
+    ctx.strokeStyle="#1d6fd6";
+    ctx.lineWidth=3;
+    ctx.strokeRect(rb.x, rb.y, rb.w, rb.h);
+    const val=rise.lwph;
+    const label=T("Rise  ","升线  ")+(val==null?"—":((rise.limited?"≥":"")+val));
+    ctx.fillStyle="rgba(29,111,214,.92)";
+    ctx.fillRect(rb.x, rb.y-16, Math.min(Math.max(rb.w, 78), 120), 16);
+    ctx.fillStyle="#fff";
+    ctx.font="700 11px Segoe UI,sans-serif";
+    ctx.textBaseline="middle";
+    ctx.fillText(label, rb.x+4, rb.y-8);
   });
   ctx.restore();
 }
@@ -478,8 +779,8 @@ function draw(cnv, img, s){
       ctx.textAlign="center"; ctx.textBaseline="middle";
       let label=name;
       if(done) label=name+"  ✓";
-      else if(isNext) label="PUT BOARD HERE";
-      else if(req && s.running) label=name+"  still need";
+      else if(isNext) label=T("PUT BOARD HERE","把板放到这里");
+      else if(req && s.running) label=name+"  "+T("still need","仍需");
       ctx.fillText(label, x+cellW/2, y+cellH/2);
     }
   }
@@ -505,42 +806,55 @@ function render(s){
   last=s;
   const locked=!!s.last_ok;
   ll.className=lr.className="lock "+(locked?"on":"off");
-  ll.textContent=lr.textContent=locked?("LOCKED  d "+n(s.last_dx,1)+" px"):"searching on NPU";
+  ll.textContent=lr.textContent=locked?T("LOCKED  d ","已锁定  视差 ")+n(s.last_dx,1)+" px":T("searching on NPU","NPU 搜索中");
   draw(ol,l,s); draw(or,r,s);
   let t="";
-  if(!s.running && !s.result){
-    t="Hold the 11×8 board upright in your hands, facing both cameras, at 1.00 m.\nFill most of both images. Do not put it on the floor. Press Start.";
+  if(s.hint){
+    t=zhOn()?zhMsg(s.hint):s.hint;
+    hint.className="hint"+(s.running?(s.last_ok?" ok":" warn"):(s.result?" ok":""));
+  } else if(!s.running && !s.result){
+    t=T("Hold the 11×8 board upright in your hands, facing both cameras, at 1.00 m.\nFill most of both images. Do not put it on the floor. Press Start.",
+      "双手竖直拿着 11×8 标定板，正对两台相机，距离 1.00 m。\n板要占满两幅画面的大部分。不要放在地上。按开始。");
     hint.className="hint";
   } else if(s.running && !s.last_ok){
-    t="RECORDING — NPU is searching the whole frame.\nHold the board upright at 1.00 m so the 11×8 grid fills both images. Floor / steep angle will not lock.";
+    t=T("RECORDING — NPU is searching the whole frame.\nHold the board upright at 1.00 m so the 11×8 grid fills both images. Floor / steep angle will not lock.",
+      "正在采集 — NPU 正在搜索整幅画面。\n在 1.00 m 处竖直拿板，让 11×8 格子占满两幅画面。放在地上或倾角过大无法锁定。");
     hint.className="hint warn";
   } else if(s.running){
-    t="LOCKED. Move into the pink cell: "+(s.next_zone||"done")+".\n"+
-      "frames "+(s.good||0)+" / "+(s.need||15)+"   required zones "+(s.zone_n||0)+"/5";
+    t=T("LOCKED. Move into the pink cell: ","已锁定。移到粉色格子：")+(s.next_zone||T("done","完成"))+".";
     hint.className="hint ok";
   } else if(s.result){
     const r=s.result;
-    t="Saved on NPU   f "+n(r.f_px,1)+" px   d@1m "+n(r.d_at_1m,2)+" px   dy "+n(r.dy,2)+" px";
+    t=T("Saved on NPU   f ","已保存在 NPU   焦距 ")+n(r.f_px,1)+" px   "+T("d@1m ","1 m 视差 ")+n(r.d_at_1m,2)+" px   "+T("dy ","垂直差 ")+n(r.dy,2)+" px";
     hint.className="hint ok";
   }
-  if(s.msg && s.running) t+="\n"+s.msg;
+  if(s.running && s.last_ok){
+    t+=(t?"\n":"")+T("frames ","帧 ")+(s.good||0)+" / "+(s.need||15)+T("   required zones ","   必采区域 ")+(s.zone_n||0)+"/5";
+  }
+  if(s.result && !s.running){
+    const r=s.result;
+    const saved=T("Saved on NPU   f ","已保存在 NPU   焦距 ")+n(r.f_px,1)+" px   "+T("d@1m ","1 m 视差 ")+n(r.d_at_1m,2)+" px   "+T("dy ","垂直差 ")+n(r.dy,2)+" px";
+    if(t.indexOf(saved)<0) t=saved+(t?"\n"+t:"");
+    hint.className="hint ok";
+  }
+  if(s.msg) t+=(t?"\n":"")+(zhOn()?zhMsg(s.msg):s.msg);
   hint.textContent=t;
-  det.textContent = s.cv ? "NPU detector: OpenCV ready"
-    : (s.np ? "NPU detector: on (numpy). Hold the board upright, filling both views."
-    : "NPU detector: missing — lock cannot work");
+  det.textContent = s.cv ? T("NPU detector: OpenCV ready","NPU 检测：OpenCV 已就绪")
+    : (s.np ? T("NPU detector: on (numpy). Hold the board upright, filling both views.","NPU 检测：已开（numpy）。竖直拿板，占满两幅画面。")
+    : T("NPU detector: missing — lock cannot work","NPU 检测：缺失 — 无法锁定"));
   go.disabled=!!s.running;
-  stop.disabled=!s.running;
+  document.getElementById("stop").disabled=!s.running;
 }
 function setMode(m){
   mode=m;
   document.body.classList.toggle("focus-mode", m==="focus");
-  modeTitle.textContent=m==="focus"?"Focus test · ISO 12233":"Sensor calibration · NPU";
+  modeTitle.textContent=m==="focus"?T("Focus test · ISO 12233","对焦测试 · ISO 12233"):T("Sensor calibration · NPU","传感器标定 · NPU");
   fg.classList.toggle("on", m==="focus");
-  fg.textContent=m==="focus"?"Stop focus":"Focus test";
+  fg.textContent=m==="focus"?T("Stop focus","停止对焦"):T("Focus test","对焦测试");
   if(m==="focus"){
     needL.classList.add("show");
     needR.classList.add("show");
-    ll.textContent=lr.textContent="need ISO 12233";
+    ll.textContent=lr.textContent=T("need ISO 12233","需要 ISO 12233");
     ll.className=lr.className="lock off";
     [ol,or].forEach(cnv=>{
       const ctx=cnv.getContext("2d");
@@ -555,14 +869,26 @@ function setMode(m){
 function fillEye(el, sub, box, eye){
   const cy=eye&&eye.mtf50_cy;
   const seen=!!(eye&&eye.chart);
-  el.textContent=cy==null?"—":n(cy,2)+" cy/px";
+  el.textContent=cy==null?"—":((eye&&eye.limited?"≥ ":"")+n(cy,2)+" cy/px");
   const lw=eye&&eye.mtf50_lwph, pk=eye&&eye.peak_cy, g=eye&&eye.grade;
   let t;
-  if(!seen) t="waiting for the ISO 12233 chart";
-  else if(cy==null) t="chart seen — looking for a slanted square";
+  if(!seen) t=T("waiting for the ISO 12233 chart","等待 ISO 12233 图卡");
+  else if(cy==null) t=T("chart seen — looking for a slanted square","已看到图卡 — 正在找斜方格");
   else{
-    t="LW/PH "+lw+"   peak "+n(pk,2);
-    if(eye.corner_cy!=null) t+="   corners "+n(eye.corner_cy,2);
+    t=T("LW/PH ","线宽 ")+lw+T("   peak ","   峰值 ")+n(pk,2);
+    if(eye.mid_cy!=null) t+=T("   mid ","   中场 ")+n(eye.mid_cy,2);
+    if(eye.outer_cy!=null) t+=T("   outer ","   外场 ")+n(eye.outer_cy,2);
+    if(eye.field!=null) t+=T("   field ","   视场 ")+n(eye.field,2);
+    if(eye.scale!=null) t+=T("   scale ","   比例 ")+n(eye.scale,2);
+    if(eye.mtf40!=null) t+=T("   MTF40 ","   MTF40 ")+n(eye.mtf40,2)+T(" cy/px"," cy/px");
+    if(eye.rise_px!=null) t+=T("   rise ","   上升 ")+n(eye.rise_px,2)+T(" px"," px");
+    if(eye.n_edges) t+=T("   edges ","   边 ")+eye.n_edges;
+    if(eye.limited) t+=T("   at the sampling ceiling","   已到采样上限");
+    if(eye.field_sites&&eye.field_sites.length) t+=T("   squares ","   方格 ")+eye.field_sites.length+"/15";
+    if(eye.line_lwph!=null) t+=T("   line ","   线 ")+(eye.line_limited?"≥":"")+eye.line_lwph+T(" LW/PH"," LW/PH");
+    if(eye.rise_n) t+=T("   rise ","   升线 ")+eye.rise_n+"/2"+(eye.rise_lwph!=null?("  "+(eye.rise_limited?"≥":"")+eye.rise_lwph):"");
+    if(eye.grey&&eye.grey.ok) t+=T("   grey ","   灰阶 ")+eye.grey.resolved+"/20";
+    if(eye.color&&eye.color.patches) t+=T("   color ","   颜色 ")+eye.color.patches;
   }
   sub.textContent=t;
   box.className="mtf "+(g||"");
@@ -575,17 +901,19 @@ function renderFocus(s){
   needR.classList.toggle("show", !seenR);
   fillEye(nL,sL,mtfL,s.left||{});
   fillEye(nR,sR,mtfR,s.right||{});
-  fhint.textContent=s.hint||"";
+  fhint.textContent=zhOn()?zhMsg(s.hint||""):(s.hint||"");
   fhint.className="hint "+(s.verdict==="in_focus"?"ok":(s.verdict==="no_chart"||s.verdict==="no_edge"||s.verdict==="soft"||s.verdict==="turn_back"?"warn":""));
   ll.className=lr.className="lock "+(s.verdict==="in_focus"?"on":"off");
-  ll.textContent=seenL?(s.left.mtf50_cy!=null?("MTF50 "+n(s.left.mtf50_cy,2)):"chart seen"):"need ISO 12233";
-  lr.textContent=seenR?(s.right.mtf50_cy!=null?("MTF50 "+n(s.right.mtf50_cy,2)):"chart seen"):"need ISO 12233";
+  ll.textContent=seenL?(s.left.mtf50_cy!=null?(T("MTF50 ","清晰度 ")+n(s.left.mtf50_cy,2)):T("chart seen","已看到图卡")):T("need ISO 12233","需要 ISO 12233");
+  lr.textContent=seenR?(s.right.mtf50_cy!=null?(T("MTF50 ","清晰度 ")+n(s.right.mtf50_cy,2)):T("chart seen","已看到图卡")):T("need ISO 12233","需要 ISO 12233");
   drawFocus(ol,l,s,"L"); drawFocus(or,r,s,"R");
   go.disabled=true;
-  stop.disabled=true;
+  document.getElementById("stop").disabled=true;
 }
 async function startCal(){
-  if(mode==="focus") await api("/focus/stop",{});
+  if(mode==="focus"){
+    try{ await api("/focus/stop",{}); }catch(e){}
+  }
   setMode("cal");
   render(await api("/cal/start",{cols:+cols.value,rows:+rows.value,square_mm:+sq.value,distance_mm:+dist.value}));
 }
@@ -593,21 +921,30 @@ async function stopCal(){ render(await api("/cal/stop",{})); }
 async function resetCal(){ render(await api("/cal/reset",{})); }
 async function toggleFocus(){
   if(mode==="focus"){
-    const s=await api("/focus/stop",{});
-    renderFocus(s);
+    try{
+      const s=await api("/focus/stop",{});
+      renderFocus(s);
+    }catch(e){}
     setMode("cal");
     try{ render(await api("/cal/stat")); }catch(e){}
     return;
   }
-  setMode("focus");
-  renderFocus(await api("/focus/start",{}));
+  try{
+    const s=await api("/focus/start",{});
+    setMode("focus");
+    renderFocus(s);
+  }catch(e){
+    setMode("cal");
+    hint.textContent=T("Focus test is not available on this image.","这台设备上没有对焦测试。");
+    hint.className="hint warn";
+  }
 }
 async function cobotApi(path, body){
   const opt=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
   return await (await fetch(COBOT+path,opt)).json();
 }
 function setCobotTop(msg, kind){
-  const text=msg||"";
+  const text=zhOn()?zhMsg(msg||""):(msg||"");
   const oneLine=text.replace(/\s+/g," ").trim();
   cobotStatusTop.textContent=oneLine;
   cobotStatusTop.className="cobot-line"+(kind?" "+kind:"");
@@ -703,7 +1040,7 @@ function renderProgress(s){
 async function cobotPost(path, body){
   try{ renderCobot(await cobotApi(path, body||{})); }
   catch(e){
-    topService.textContent="down";
+    topService.textContent=T("down","未启动");
     topLink.textContent="—";
     setCobotTop("Cobot service is down. Waiting for the camera watcher to start it.", "warn");
     setCobotSteps(1, new Set());
@@ -760,26 +1097,26 @@ function renderCobot(s){
   if(document.activeElement!==robotIp && s.host) robotIp.value=s.host;
   const fault=s.fault;
   const faultText=!s.connected?"—":(!fault||(!fault[1]&&!fault[2])?"none":(fault[1]+"-"+fault[2]));
-  const faultHint=faultText==="1-17"?"PTP past soft limit — Release, drag joint inside ±175°, then Hold":(faultText!=="none"&&faultText!=="—"?"Release cobot to clear, then Hold":"");
+  const faultHint=faultText==="1-17"?T("PTP past soft limit — Release, drag joint inside ±175°, then Hold","点到点运动超出软限位 — 先松开，把关节拖回 ±175° 内，再锁住"):(faultText!=="none"&&faultText!=="—"?T("Release cobot to clear, then Hold","先松开协作臂以清除，再锁住"):"");
   cobotLink.innerHTML=s.connected
-    ? '<i class="pill on">connected · '+(s.host||"")+'</i>'
-    : '<i class="pill'+(s.host?"":"")+'">not connected</i>';
-  cobotFault.innerHTML=faultText==="none"?'<i class="pill on">none</i>':(faultText==="—"?"—":'<i class="pill bad" title="'+faultHint+'">'+faultText+"</i>");
+    ? '<i class="pill on">'+T("connected · ","已连接 · ")+(s.host||"")+'</i>'
+    : '<i class="pill'+(s.host?"":"")+'">'+T("not connected","未连接")+'</i>';
+  cobotFault.innerHTML=faultText==="none"?'<i class="pill on">'+T("none","无")+'</i>':(faultText==="—"?"—":'<i class="pill bad" title="'+faultHint+'">'+faultText+"</i>");
   cobotCtrl.textContent=s.controller||"—";
   cobotFw.textContent=s.firmware||"—";
-  fillGrid(jointGrid, ["J1 °","J2 °","J3 °","J4 °","J5 °","J6 °"], s.joints, 2);
+  fillGrid(jointGrid, zhOn()?["关节1 °","关节2 °","关节3 °","关节4 °","关节5 °","关节6 °"]:["J1 °","J2 °","J3 °","J4 °","J5 °","J6 °"], s.joints, 2);
   const level=s.level;
   if(!level){
-    levelState.textContent="IMU not read";
+    levelState.textContent=T("IMU not read","未读到 IMU");
     levelRoll.textContent="—";
   } else if(level.horizontal){
-    levelState.innerHTML='<i class="pill on">horizontal</i>';
+    levelState.innerHTML='<i class="pill on">'+T("horizontal","水平")+'</i>';
     levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   } else if(Math.abs(Math.abs(level.roll_deg)-90)<15){
-    levelState.innerHTML='<i class="pill bad">vertical</i>';
+    levelState.innerHTML='<i class="pill bad">'+T("vertical","竖直")+'</i>';
     levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   } else {
-    levelState.innerHTML='<i class="pill bad">tilted</i>';
+    levelState.innerHTML='<i class="pill bad">'+T("tilted","倾斜")+'</i>';
     levelRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   }
   levelJ6.textContent=s.joints?Number(s.joints[5]).toFixed(2)+"°":"—";
@@ -791,15 +1128,15 @@ function renderCobot(s){
   const coverL=(s.cover_l||[]).length, coverR=(s.cover_r||[]).length;
   leftN.textContent=leftCount;
   rightN.textContent=rightCount;
-  leftCover.textContent=coverL+" / 25 cells";
-  rightCover.textContent=coverR+" / 25 cells";
+  leftCover.textContent=coverL+T(" / 25 cells"," / 25 格");
+  rightCover.textContent=coverR+T(" / 25 cells"," / 25 格");
   viewN.textContent=s.samples||0;
-  nextTarget.textContent=s.running?(s.target==null?"seeking":String(s.target)):"idle";
+  nextTarget.textContent=s.running?(s.target==null?T("seeking","寻找中"):poseLabel(String(s.target))):T("idle","空闲");
   const b=s.board||{};
   ovBoard.textContent=(b.squares_x||15)+" × "+(b.squares_y||11)+" · "+(b.square_mm||50)+" mm";
   ovSheet.textContent=((b.squares_x||15)*(b.square_mm||50))+" × "+((b.squares_y||11)*(b.square_mm||50))+" mm";
   ovDist.textContent=((b.distance_mm||500)/10)+" cm";
-  ovPhase.textContent=s.phase||"idle";
+  ovPhase.textContent=phaseLabel(s.phase||"idle");
   ovCoverL.textContent=coverL+" / 25";
   ovCoverR.textContent=coverR+" / 25";
   const prog=s.progress||{};
@@ -808,7 +1145,7 @@ function renderCobot(s){
   ovRmsS.textContent=prog.rms_stereo!=null?Number(prog.rms_stereo).toFixed(3)+" px":"—";
   ovBase.textContent=prog.baseline_mm!=null?Number(prog.baseline_mm).toFixed(2)+" mm":"—";
   let msg=((s.detect_msg?s.detect_msg+"\n":"")+(s.msg||"")).trim();
-  if(faultHint && s.connected && !(msg||"").includes(faultText)) msg=(msg?msg+"\n":"")+"Fault "+faultText+": "+faultHint;
+  if(faultHint && s.connected && !(msg||"").includes(faultText)) msg=(msg?msg+"\n":"")+T("Fault ","故障 ")+faultText+": "+faultHint;
   const phase=s.phase||"idle";
   let kind="";
   if(phase==="done" || s.result) kind="ok";
@@ -816,22 +1153,22 @@ function renderCobot(s){
   else if(s.running || phase==="capture_done" || phase.indexOf("intrinsic")===0 || phase.indexOf("extrinsic")===0 || phase==="saving") kind="warn";
   setCobotTop(msg||"Cobot service is up. Connect the robot IP.", kind);
   renderProgress(s);
-  topService.textContent="up";
-  topLink.textContent=s.connected?(s.host||"connected"):"not connected";
+  topService.textContent=T("up","正常");
+  topLink.textContent=s.connected?(s.host||T("connected","已连接")):T("not connected","未连接");
   if(!level){
     topLevel.textContent="IMU —";
     topRoll.textContent="—";
   } else if(level.horizontal){
-    topLevel.innerHTML='<i class="pill on">horizontal</i>';
+    topLevel.innerHTML='<i class="pill on">'+T("horizontal","水平")+'</i>';
     topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   } else if(Math.abs(Math.abs(level.roll_deg)-90)<15){
-    topLevel.innerHTML='<i class="pill bad">vertical</i>';
+    topLevel.innerHTML='<i class="pill bad">'+T("vertical","竖直")+'</i>';
     topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   } else {
-    topLevel.innerHTML='<i class="pill bad">tilted</i>';
+    topLevel.innerHTML='<i class="pill bad">'+T("tilted","倾斜")+'</i>';
     topRoll.textContent=Number(level.roll_deg).toFixed(1)+"°";
   }
-  topTarget.textContent=s.running?(s.target==null?"seeking":String(s.target)):"idle";
+  topTarget.textContent=s.running?(s.target==null?T("seeking","寻找中"):poseLabel(String(s.target))):T("idle","空闲");
   topViews.textContent=String((s.progress&&s.progress.views!=null)?s.progress.views:(s.samples||0));
   const showRes=!!s.result && !s.running;
   cobotLive.classList.toggle("hide", showRes);
@@ -845,7 +1182,7 @@ function renderCobot(s){
     resSom.innerHTML=st.on_som
       ?('<i class="pill on">'+(zhR?"已写入":"written")+"</i>")
       :('<i class="pill bad">'+(zhR?"未确认":"missing")+"</i>");
-    resSom.title=st.on_som?(st.som_path||"/userdata/camevision/charuco_calib.json"):(st.error||"SoM file not confirmed");
+    resSom.title=st.on_som?(st.som_path||"/userdata/camevision/charuco_calib.json"):(st.error||T("SoM file not confirmed","SoM 文件未确认"));
     resViews.textContent=String(r.samples||s.samples||0);
   }
   const done=new Set();
@@ -861,8 +1198,8 @@ function renderCobot(s){
   else active=3;
   setCobotSteps(active, done);
   ll.className=lr.className="lock "+((leftCount&&rightCount)?"on":"off");
-  ll.textContent=leftCount?("ChArUco "+leftCount):"searching ChArUco";
-  lr.textContent=rightCount?("ChArUco "+rightCount):"searching ChArUco";
+  ll.textContent=leftCount?("ChArUco "+leftCount):T("searching ChArUco","正在搜索 ChArUco");
+  lr.textContent=rightCount?("ChArUco "+rightCount):T("searching ChArUco","正在搜索 ChArUco");
   drawCobot(ol,l,s,"L"); drawCobot(or,r,s,"R");
   cobotGo.classList.toggle("hide", !!s.running);
   cobotStop.classList.toggle("hide", !s.running);
@@ -881,15 +1218,15 @@ function toggleCobot(){
   if(mode==="cobot"){
     document.body.classList.remove("cobot-mode");
     mode="cal";
-    modeTitle.textContent="Sensor calibration · NPU";
-    cobotBtn.textContent="Cobot";
+    modeTitle.textContent=T("Sensor calibration · NPU","传感器标定 · NPU");
+    cobotBtn.textContent=T("Cobot","协作臂");
     return;
   }
   if(mode==="focus") toggleFocus();
   document.body.classList.add("cobot-mode");
   mode="cobot";
-  modeTitle.textContent="Cobot calibration · ChArUco";
-  cobotBtn.textContent="Manual";
+  modeTitle.textContent=T("Cobot calibration · ChArUco","协作臂标定 · ChArUco");
+  cobotBtn.textContent=T("Manual","手动");
   setCobotTop("Opening Cobot. Checking the local service…", "");
   setCobotSteps(1, new Set());
   topService.textContent="…";
@@ -901,8 +1238,12 @@ async function tick(){
     else if(mode==="cobot") renderCobot(await cobotApi("/cobot/stat"));
     else render(await api("/cal/stat"));
   }catch(e){
-    if(mode==="cobot"){
-      topService.textContent="down";
+    if(mode==="focus"){
+      setMode("cal");
+      hint.textContent=T("Focus test is not available on this image.","这台设备上没有对焦测试。");
+      hint.className="hint warn";
+    } else if(mode==="cobot"){
+      topService.textContent=T("down","未启动");
       topLink.textContent="—";
       setCobotTop("Cobot service is down. Waiting for the camera watcher to start it.", "warn");
       setCobotSteps(1, new Set());
@@ -945,11 +1286,11 @@ en:`<h2>Calibration method</h2>
 <p>The intrinsic and extrinsic solves fit the checker corners. The markers identify the board and those checker corners. A view with markers and too few checker corners is not used.</p>
 <h3>Where the work runs</h3>
 <p>The camera is mounted on the robot flange. The Hitbot controller is on the Ethernet cable. The calibration page shows the live eyes, the coverage, and this method.</p>
-<p>During the run, the RV1126B takes one left frame and one right frame from the same trigger. It detects the markers and the checker corners, and it stores the corner IDs, the pixel positions, the board positions, the two pictures, and the flange pose. After the robot returns to the rest pose, the RV1126B reads those stored views and solves the intrinsics and the extrinsics. The board OpenCV library includes the ChArUco detector and the fisheye solver.</p>
+<p>During the run, the camera serves one snap from each eye. The PC host detects the ChArUco corners, moves the cobot, and solves the fisheye intrinsics and the stereo extrinsics. The board does not run that solve.</p>
 <h3>How the views are gathered</h3>
 <p>The robot first checks the horizontal position. Joint 6 rolls the camera. The two IMUs measure roll. The picture must be level within 3°. A roll near 90° means the camera is vertical, and joint 6 turns until the picture is horizontal.</p>
-<p>The run starts at the saved board-center pose, with both eyes seeing the sheet. That pose must leave stroke: joint 1 away from ±175°, elbow open, arm not folded against the base, camera about 50 cm from the sheet. The robot then walks a fixed Method path while still facing the sheet: slide the flange left/right/up/down (±70 mm) so the board moves into the edges and corners of both images, change distance a little, then tilt pitch and yaw. That is translation in front of the chart, not an orbit around it. A reach check runs when you Save board center and again at Start.</p>
-<p>A view is kept only when both eyes see at least 8 identified checker corners and the camera is still. The run needs at least 16 paired views, and prefers solid coverage of both 5×5 grids.</p>
+<p>The run starts at the saved board-center pose, with both eyes seeing the sheet. Save board center only when both eyes see the sheet. The host measures the board-center distance and Start stops unless that distance is between 450 mm and 550 mm. The robot then slides in the camera image plane, not in the robot base X/Y, because on this mount base Y is the viewing direction. At about 50 cm the sheet covers the middle of both images. The path then moves closer, to about 30 cm, so the same sheet reaches the image corners. After that it returns near 50 cm and tilts pitch and yaw. The camera keeps facing the sheet. The path has 50 poses. Capture does not stop early. A new file is written only when both eyes have all four corner cells. A reach check runs when you Save board center and again at Start.</p>
+<p>A view is kept only when both eyes see at least 8 identified checker corners and the camera is still. The run needs at least 16 paired views. Coverage is the union of the kept views on each 5×5 grid.</p>
 <h3>How the intrinsics are calculated</h3>
 <p>For one eye, every kept view gives a set of board points and a set of pixel points. The fisheye solver estimates the camera matrix and four distortion coefficients so that the projected board points land on the detected checker corners. The same calculation runs separately for the left eye and the right eye. The result of each eye is the reprojection error in pixels. A large error means the views, the board size, or the detections are not good enough.</p>
 <h3>How the extrinsics are calculated</h3>
@@ -980,11 +1321,11 @@ zh:`<h2>标定方法</h2>
 <p>内参和外参求解拟合的是棋盘角点。标记用来识别标定板和这些棋盘角点。只有标记、棋盘角点太少的画面不采用。</p>
 <h3>在哪里运行</h3>
 <p>相机装在机器人法兰上。Hitbot 控制器接在以太网线上。标定页显示实时画面、覆盖情况和本方法。</p>
-<p>运行过程中，RV1126B 在同一次触发里取左眼一帧和右眼一帧。它检测标记和棋盘角点，并保存角点编号、像素位置、板面位置、两张图和法兰位姿。机器人回到休息位之后，RV1126B 读取这些保存的画面，求解内参和外参。板上的 OpenCV 库带有 ChArUco 检测和鱼眼求解。</p>
+<p>运行过程中，相机提供每只眼睛的一张抓图。电脑主机检测 ChArUco 角点，移动协作臂，并求解鱼眼内参和立体外参。板上不跑这次求解。</p>
 <h3>怎样采集画面</h3>
 <p>机器人先检查水平位置。第 6 轴让相机滚转。两个 IMU 测量滚转角。画面水平误差必须在 3° 以内。滚转接近 90° 表示相机是竖的，第 6 轴转到画面水平为止。</p>
-<p>运行从已保存的板中心位姿开始，两只眼睛都要看到标定板。随后按固定方法路径运动，并始终朝向标定板：左右上下平移，使板移到两幅画面的边缘和四角；略改距离；再做俯仰和偏航。这是在板前方平移，不是绕板环绕。覆盖由这些画面记录。</p>
-<p>只有两只眼睛都看到至少 12 个已编号棋盘角点、并且相机停稳时，这一幅才保留。运行要求两只眼睛都覆盖四个角格，25 格中至少覆盖 16 格，并且至少有 16 组成对画面。</p>
+<p>运行从已保存的板中心位姿开始，两只眼睛都要看到标定板。只有两只眼睛都看到标定板时，才保存板中心。主机测量板中心距离，距离不在 450 mm 到 550 mm 之间时，开始会停止。随后在相机画面平面内平移，不按机器人基座的 X/Y 平移，因为这个安装上基座 Y 是观察方向。约 50 cm 处，标定板只盖住两幅画面的中部。路径再靠近到约 30 cm，让同一块板到达画面四角。然后回到 50 cm 附近，做俯仰和偏航。相机始终朝向标定板。路径有 50 个位姿，采集不提前结束。只有两只眼睛的四个角格都有角点时，才写入新文件。保存板中心时做一次可达检查，开始时再做一次。</p>
+<p>只有两只眼睛都看到至少 8 个已编号棋盘角点、并且相机停稳时，这一幅才保留。运行至少需要 16 组成对画面。覆盖是各保留画面在每只眼睛 5×5 格子上的并集。</p>
 <h3>内参怎样计算</h3>
 <p>对一只眼睛，每一幅保留的画面给出一组板面点和一组像素点。鱼眼求解估计相机矩阵和四个畸变系数，使投影后的板面点落在检出的棋盘角点上。左眼和右眼分开计算。每只眼睛的结果是像素重投影误差。误差大，说明画面、板尺寸或检测还不够好。</p>
 <h3>外参怎样计算</h3>
@@ -996,7 +1337,6 @@ zh:`<h2>标定方法</h2>
 <p>同一组关节位姿可以重复。休息位是装卸位置。板中心位姿是运行起点。中间位姿由图像决定。手持标定板会改变距离、清晰度和两张图的时刻。立体外参求解要求两只眼睛在同一帧看到相同的棋盘角点，并且这对相机保持刚性。协作机器人在每个停点把这对相机停稳，再移到镜头上下一块未覆盖的区域。</p>
 <p>6 轴路径也让相机离开机器人本体。每次移动前读取法兰位姿、关节限位和水平检查。运行结束回到休息位，在那里装卸相机。</p>`
 };
-let calLang="en";
 function fillBoard(b){
   b=b||{};
   const sx=b.squares_x||15, sy=b.squares_y||11, sq=b.square_mm||50, mk=b.marker_mm||37.5;
@@ -1011,18 +1351,123 @@ function fillBoard(b){
     boardDist.innerHTML="<b>"+cm+" cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.";
   }
 }
-function setCalLang(lang){
-  calLang=lang==="zh"?"zh":"en";
-  document.documentElement.lang=calLang==="zh"?"zh-CN":"en";
-  calEssay.innerHTML=ESSAY[calLang]||ESSAY.en;
-  cobotLead.textContent=calLang==="zh"
-    ?"法兰相机 · 板中心俯仰/偏航扫角 · 标定距离 50 cm · 眼距 73 mm"
-    :"Camera on the flange · pitch/yaw sweep at board center · 50 cm · eye distance 73 mm";
-  overviewTitle.textContent=calLang==="zh"?"总览":"Overview";
-  methodBtn.textContent=calEssay.classList.contains("open")
-    ?(calLang==="zh"?"收起方法":"Hide method")
-    :(calLang==="zh"?"方法":"Method");
-  if(calLang==="zh"){
+function applyChrome(){
+  const zh=zhOn();
+  document.title=zh?"Camemake | CameVision Ego — 标定":"Camemake | CameVision Ego — Calibrate";
+  document.documentElement.lang=zh?"zh-CN":"en";
+  setTxt("backLive", zh?"← 实时":"← Live");
+  go.textContent=zh?"开始":"Start";
+  document.getElementById("stop").textContent=zh?"停止并保存":"Stop & save";
+  setTxt("resetBtn", zh?"重置":"Reset");
+  fg.textContent=mode==="focus"?(zh?"停止对焦":"Stop focus"):(zh?"对焦测试":"Focus test");
+  methodBtn.textContent=calEssay.classList.contains("open")?(zh?"收起方法":"Hide method"):(zh?"方法":"Method");
+  cobotBtn.textContent=mode==="cobot"?(zh?"手动":"Manual"):(zh?"协作臂":"Cobot");
+  setTxt("lblInner", zh?"内角点":"inner");
+  setTxt("lblSquare", zh?"方格 mm":"square mm");
+  setTxt("lblDist", zh?"距离 mm":"distance mm");
+  if(mode==="focus") modeTitle.textContent=zh?"对焦测试 · ISO 12233":"Focus test · ISO 12233";
+  else if(mode==="cobot") modeTitle.textContent=zh?"协作臂标定 · ChArUco":"Cobot calibration · ChArUco";
+  else modeTitle.textContent=zh?"传感器标定 · NPU":"Sensor calibration · NPU";
+  setTxt("manBoardTitle", zh?"标定板":"Your board");
+  setHtml("manBoardText", zh?"11 × 8 内角点。保持 <b>1.00 m</b>。":"11 × 8 inner corners. Keep <b>1.00 m</b>.");
+  setTxt("manLiveTitle", zh?"实时画面上":"On the live image");
+  setTxt("manLiveText", zh?"粉色 = 现在把板放到这里。红色 = 仍需要。绿色 = 已完成。品红点 = NPU 刚刚锁定的角点。":"Pink = put the board there now. Red = still needed. Green = done. Magenta dots = corners the NPU page just locked.");
+  setTxt("manLegNeed", zh?"仍待标定":"still to calibrate");
+  setTxt("manLegNext", zh?"下一步移到这里":"move here next");
+  setTxt("manLegHave", zh?"已经采集":"already captured");
+  setTxt("manRecTitle", zh?"采集时":"While recording");
+  setHtml("manRecList", zh
+    ?"<li>双手<b>竖直拿着标定板</b>，正对眼镜。不要把板靠在地上。</li><li>站在约 1.00 m 处。整块 11×8 格子必须占满<b>两幅</b>实时画面的大部分。NPU 会搜索整幅画面。</li><li>等到出现品红点 / 已锁定。然后把板移进粉色格子。</li><li>稍微倾斜可以。避免方格上有窗户反光。</li><li>中央和四个角都变绿后，按<b>停止并保存</b>。这会写入 NPU 深度文件，深度画面会使用它。</li>"
+    :"<li>Hold the board <b>upright in your hands</b>, facing the glasses. Do not lean it on the floor.</li><li>Stand ~1.00 m away. The whole 11×8 grid must fill most of <b>both</b> live images. The NPU searches the whole frame.</li><li>Wait for magenta dots / LOCKED. Then slide the board into the pink cell.</li><li>A little tilt is good. Avoid window glare on the squares.</li><li>When center + 4 corners are green, press <b>Stop &amp; save</b>. That writes the NPU depth file, and the depth view uses it.</li>");
+  if(!last && hint && (hint.textContent.indexOf("Loading")===0 || hint.textContent.indexOf("正在加载")===0)) hint.textContent=zh?"正在加载棋盘检测…":"Loading checkerboard detector…";
+  if(det && (det.textContent.indexOf("NPU detector")===0 || det.textContent.indexOf("NPU 检测")===0) && !last) det.textContent=zh?"NPU 检测：…":"NPU detector: …";
+  if(!last && mode==="cal"){
+    ll.textContent=lr.textContent=zh?"搜索中":"searching";
+  }
+  if(!cobot){
+    setTxt("stageCaptureState", zh?"等待":"Waiting");
+    setTxt("stageIntrinsicState", zh?"等待":"Waiting");
+    setTxt("stageExtrinsicState", zh?"等待":"Waiting");
+    setTxt("stageDoneState", zh?"等待":"Waiting");
+    setTxt("stageCaptureDetail", zh?"成对画面":"paired views");
+    setTxt("stageIntrinsicDetail", zh?"左眼 · 右眼":"left · right");
+    setTxt("stageExtrinsicDetail", zh?"立体旋转与平移":"stereo R, T");
+    setTxt("stageDoneDetail", zh?"尚未写入文件":"file not written");
+  }
+  overviewTitle.textContent=zh?"总览":"Overview";
+  cobotLead.textContent=zh
+    ?"法兰上的相机 · ChArUco 图像引导位姿 · 标定距离 50 cm · 眼距 73 mm"
+    :"Camera on the flange · ChArUco image guides the poses · 50 cm chart distance · eye distance 73 mm";
+  setTxt("ovLblBoard", zh?"标定板":"Board");
+  setTxt("ovLblSheet", zh?"板面":"Sheet");
+  setTxt("ovLblDist", zh?"距离":"Distance");
+  setTxt("ovLblPhase", zh?"阶段":"Phase");
+  setTxt("ovLblCoverL", zh?"左眼覆盖":"Left coverage");
+  setTxt("ovLblCoverR", zh?"右眼覆盖":"Right coverage");
+  setTxt("ovLblRmsL", zh?"左眼误差":"Left RMS");
+  setTxt("ovLblRmsR", zh?"右眼误差":"Right RMS");
+  setTxt("ovLblRmsS", zh?"立体误差":"Stereo RMS");
+  setTxt("ovLblBase", zh?"基线":"Baseline");
+  setTxt("eyeLblL", zh?"左 · CAM0":"Left · CAM0");
+  setTxt("eyeLblR", zh?"右 · CAM1":"Right · CAM1");
+  setTxt("eyeSubL", zh?"ChArUco 角点":"ChArUco corners");
+  setTxt("eyeSubR", zh?"ChArUco 角点":"ChArUco corners");
+  setTxt("robotTitle", zh?"机器人":"Robot");
+  setTxt("robotLead", zh?"Hitbot 控制器接在以太网线上。XML-RPC 端口 20003。":"Hitbot controller on the Ethernet cable. XML-RPC port 20003.");
+  setTxt("robotIpLbl", zh?"机器人 IP":"Robot IP");
+  cobotConnect.textContent=zh?"连接":"Connect";
+  setTxt("metaLblLink", zh?"连接":"Link");
+  setTxt("metaLblFault", zh?"故障":"Fault");
+  setTxt("metaLblCtrl", zh?"控制器":"Controller");
+  setTxt("metaLblFw", zh?"固件":"Firmware");
+  cobotDisconnect.innerHTML=zh?"断开<small>断开连接。机器人停在当前位置。</small>":"Disconnect<small>Drop the link. The robot stays where it is.</small>";
+  setTxt("poseTitle", zh?"实时位姿":"Live pose");
+  setTxt("poseLead", zh?"当前法兰位姿，工具 0。单位是毫米和度。":"Current flange pose, tool 0. Millimetres and degrees.");
+  setTxt("levelTitle", zh?"水平检查":"Horizontal check");
+  setTxt("levelLead", zh?"第 6 轴让相机滚转。两个 IMU 测量滚转。水平表示画面在 3° 以内持平。按开始标定，以及移到板中心时，协作臂都会先自动调平。":"Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.");
+  setTxt("lvlLblCam", zh?"相机":"Camera");
+  setTxt("lvlLblRoll", zh?"滚转":"Roll");
+  setTxt("lvlLblJ6", zh?"第 6 轴":"Joint 6");
+  setTxt("lvlLblLimit", zh?"限值":"Limit");
+  levelBtn.innerHTML=zh?"立即调平<small>可选。开始和移到板中心时，已经会先把相机调平。</small>":"Level now<small>Optional. Start and Move to board center already level the camera first.</small>";
+  setTxt("restTitle", zh?"休息位":"Rest point");
+  setHtml("restLead", zh?"在这里装卸相机。运行结束会回到这个位姿。用顶栏的<b>松开机器人</b>用手引导，然后保存。":"Load and unload the camera here. The run returns to this pose when it finishes. Use <b>Release cobot</b> in the top bar to hand-guide, then Save.");
+  saveRestBtn.innerHTML=zh?"把当前位姿存为休息位<small>保存机器人此刻的关节和法兰位姿。回到休息位在顶栏。</small>":"Save current pose as rest<small>Stores the joints and flange pose the robot is holding now. Return to rest is in the top bar.</small>";
+  setTxt("centerTitle", zh?"板中心":"Board center");
+  setHtml("centerLead", zh?"ChArUco 板前方 50 cm 的起始位姿，两只眼睛都要看到板。优先用顶栏的<b>建议理想位姿</b>：它把板放在光轴上、距离 50 cm，并选一组展开的关节。也可以松开、用手引导、再保存。保存时会做可达检查。":"Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.");
+  suggestSideBtn.innerHTML=zh?"建议理想位姿<small>自动：50 cm · 居中 · 舒适关节 · 存为板中心</small>":"Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small>";
+  saveCenterBtn.innerHTML=zh?"把当前位姿存为板中心<small>相机在 50 cm 处正对板面中央。</small>":"Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small>";
+  gotoCenterBtn.innerHTML=zh?"移到板中心<small>关节运动到已保存的板中心位姿。</small>":"Move to board center<small>Joint move to the saved sheet-center pose.</small>";
+  setTxt("charucoTitle", zh?"ChArUco 标定板":"ChArUco board");
+  setTxt("boardLblViews", zh?"成对画面":"Paired views");
+  setTxt("boardLblNext", zh?"下一目标":"Next target");
+  setTxt("boardLblCoverL", zh?"左眼覆盖":"Left coverage");
+  setTxt("boardLblCoverR", zh?"右眼覆盖":"Right coverage");
+  setTxt("focusChartTitle", zh?"使用这张图卡":"Use this chart");
+  setTxt("focusChartCap", zh?"ISO 12233 · 放在 50 cm · 占满两幅画面":"ISO 12233 · hold at 50 cm · fill both views");
+  setHtml("focusChartLead", zh?"这里不用棋盘格。请打印或固定<b>这张</b>分辨率图卡（黑框、线楔、两条上升刻度、灰阶、色块、斜方格）。这支鱼眼镜头要在图卡视场上确认对焦。":"The checkerboard is not used here. Print or mount <b>this</b> resolution chart (black frame, line wedges, the two rising scales, greyscale, color patches, slanted squares). This fisheye is confirmed across the chart field.");
+  setTxt("focusLensTitle", zh?"调节镜头":"Set the lens");
+  setHtml("focusLensList", zh
+    ?"<li>竖直拿着图卡，与眼镜平行，距离 <b>50 cm</b>。</li><li>让黑框占满两幅实时画面的大部分。</li><li>这是鱼眼镜头。读数使用全部 15 个斜方格和两条上升刻度，并计入图卡比例。</li><li>松开 M12 锁环。转动镜头，直到中心到峰值，再看视场读数。</li><li>另一只眼睛重复同样步骤。</li>"
+    :"<li>Hold the chart upright, parallel to the glasses, at <b>50 cm</b>.</li><li>Fill most of both live images with the black frame.</li><li>This lens is a fisheye. The reading uses all 15 slanted squares and the two rising scales, with the chart scale.</li><li>Loosen the M12 lock ring. Turn the lens until the center peaks, then check the field reading.</li><li>Repeat for the other eye.</li>");
+  setTxt("mtfLblL", zh?"左 · CAM0":"LEFT · CAM0");
+  setTxt("mtfLblR", zh?"右 · CAM1":"RIGHT · CAM1");
+  if(!focus){
+    setTxt("sL", zh?"等待 ISO 12233 图卡":"waiting for the ISO 12233 chart");
+    setTxt("sR", zh?"等待 ISO 12233 图卡":"waiting for the ISO 12233 chart");
+    setTxt("fhint", zh?"把上面这张图卡放在 50 cm 处。":"Hold the chart shown above at 50 cm.");
+  }
+  setTxt("needTitleL", zh?"拿着这张图卡":"Hold this chart");
+  setTxt("needTitleR", zh?"拿着这张图卡":"Hold this chart");
+  setTxt("needTextL", zh?"ISO 12233 图卡，距离 50 cm：线楔、两条上升刻度、灰阶、颜色、斜方格。占满画面。不要用棋盘格。":"ISO 12233 chart at 50 cm: line wedges, the two rising scales, greyscale, colors, slanted squares. Fill the frame. Not the checkerboard.");
+  setTxt("needTextR", zh?"ISO 12233 图卡，距离 50 cm：线楔、两条上升刻度、灰阶、颜色、斜方格。占满画面。不要用棋盘格。":"ISO 12233 chart at 50 cm: line wedges, the two rising scales, greyscale, colors, slanted squares. Fill the frame. Not the checkerboard.");
+  setTxt("tagL", zh?"左 · CAM0 · IMU0":"LEFT · CAM0 · IMU0");
+  setTxt("tagR", zh?"右 · CAM1 · IMU1":"RIGHT · CAM1 · IMU1");
+  setTxt("stageCaptureTitle", zh?"采集":"Capture");
+  setTxt("stageIntrinsicTitle", zh?"内参":"Intrinsic");
+  setTxt("stageExtrinsicTitle", zh?"外参":"Extrinsic");
+  setTxt("stageDoneTitle", zh?"结果":"Result");
+  if(zh){
     step1.innerHTML="<em>1</em>连接机器人";
     step2.innerHTML="<em>2</em>板中心 · 50 cm";
     step3.innerHTML="<em>3</em>开始 · 先自动水平";
@@ -1069,8 +1514,20 @@ function setCalLang(lang){
     resLblM.textContent="SoM memory";
     resLblV.textContent="Paired views";
   }
+  if(!cobot){
+    setCobotTop(zh?"先连接机器人，再从这里开始。":"Connect the robot, then start from here.", "");
+    ovStatus.textContent=zh?"先连接机器人，再从顶栏开始。":"Connect the robot, then start from the top bar.";
+  }
+}
+function setCalLang(lang){
+  calLang=lang==="zh"?"zh":"en";
+  calEssay.innerHTML=ESSAY[calLang]||ESSAY.en;
+  applyChrome();
   fillBoard(cobot&&cobot.board);
-  if(cobot) renderProgress(cobot);
+  if(mode==="focus" && focus) renderFocus(focus);
+  else if(mode==="cobot" && cobot) renderCobot(cobot);
+  else if(last) render(last);
+  else if(cobot) renderProgress(cobot);
 }
 function toggleEssay(){
   calEssay.classList.toggle("open");
@@ -1079,12 +1536,15 @@ function toggleEssay(){
 async function loadMainLang(){
   try{
     const cfg=await (await fetch("/cfg",{cache:"no-store"})).json();
-    setCalLang(cfg.lang==="zh"?"zh":"en");
+    const next=cfg.lang==="zh"?"zh":"en";
+    if(next!==calLang || !document.documentElement.lang) setCalLang(next);
   }catch(e){
-    setCalLang("en");
+    if(calLang!=="en") setCalLang("en");
+    else applyChrome();
   }
 }
 loadMainLang();
+setInterval(loadMainLang, 1500);
 tick();
 pulse();
 </script>

@@ -7,7 +7,8 @@ and the sdk folder with the compiler and the sources to rebuild the camera libra
 
 Release 1.3.6
   Two SC233HGS is the new image. The firmware name is 1.3.6.
-  The calibration page has a Cobot path for the ChArUco stereo solve.
+  The calibration page has a Cobot path for the ChArUco stereo solve. The path has 50 poses.
+  The same page has the fisheye focus test on the ISO 12233 chart.
   One SC233HGS stays the CameVision Ego Single Sensor image from 1.3.5.
   Two OX05B1S and Two AR0235 stay the images from package 1.3.5.
   The image carries no saved Wi-Fi network. Enter yours in the flash program.

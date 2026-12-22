@@ -62,11 +62,16 @@ SPEED_APPROACH = 35.0
 MOVE_ACC = 100.0
 LEVEL_TOL_DEG = 3.0
 EYE_DISTANCE_MM = 73.0
-# Reach box around the taught board-center pose. Large enough to slide the
-# sheet into the image corners; small enough that the camera still faces it.
-MAX_XY_MM = 90.0
-MAX_Z_MM = 40.0
+# Reach box in the camera frame around the taught board-center pose.
+# +Z is toward the sheet. Image-plane slides stay inside what this arm can
+# reach while facing the sheet. Corner cells are reached on the closer pass.
+MAX_XY_MM = 220.0
+MAX_Z_MM = 210.0
 MAX_TILT_DEG = 20.0
+CLOSER_DEPTH_MM = 320.0
+DEPTH_MIN_MM = 450.0
+DEPTH_MAX_MM = 550.0
+CORNER_CELLS = (0, 4, 20, 24)
 # Keep the taught elbow-up / head-on-top arm solution. Flipping J2/J3
 # puts the camera under the arm and kills corner reach.
 CONFIG_JOINT_TOL_DEG = 55.0
@@ -328,7 +333,7 @@ def store_status(result: dict | None, data: bytes | None, extra: dict | None = N
 def write_method_lock(result_sha: str | None = None) -> None:
     lock_doc = {
         "locked": True,
-        "method": "charuco fisheye · face sheet · XY slides · Z · Rx/Ry tilts · no orbit",
+        "method": "charuco fisheye · face sheet · camera-frame slides · closer corner pass · Rx/Ry tilts · no orbit",
         "board": state.get("board") or BOARD,
         "distance_mm": CHART_DISTANCE_MM,
         "eye_distance_mm": EYE_DISTANCE_MM,
@@ -336,7 +341,9 @@ def write_method_lock(result_sha: str | None = None) -> None:
         "speed_approach": SPEED_APPROACH,
         "move_acc": MOVE_ACC,
         "min_samples": MIN_SAMPLES,
-        "early_exit_views": 18,
+        "early_exit_views": 0,
+        "closer_depth_mm": CLOSER_DEPTH_MM,
+        "corner_cells": list(CORNER_CELLS),
         "rest": state.get("rest"),
         "center": state.get("center"),
         "result_sha256": result_sha,
@@ -496,7 +503,7 @@ def soft_limit_note(bot: Hitbot, joints: list[float]) -> str:
 
 
 def cramped_pose_note(joints: list[float]) -> str:
-    """Board center must leave stroke for ±70 mm slides. Folded / near-limit teaches fail."""
+    """Board center must leave stroke for image-plane slides. Folded / near-limit teaches fail."""
     problems = []
     j1, j2, j3 = float(joints[0]), float(joints[1]), float(joints[2])
     if abs(j1) >= 140.0:
@@ -537,24 +544,72 @@ def joint_comfort(joints: list[float], limits: list[tuple[float, float]]) -> flo
     return score
 
 
-def estimate_board_cam(eye: dict) -> tuple[np.ndarray, float] | None:
-    """Board origin in the camera frame (mm) and distance. Approximate pinhole K."""
+def _lens_model(eye_key: str, w: float, h: float) -> tuple[np.ndarray, np.ndarray | None]:
+    """Saved fisheye lens if this board already has one, otherwise the start pinhole."""
+    result = state.get("result") if isinstance(state.get("result"), dict) else None
+    if result and result.get("model") == "fisheye":
+        key_k = "K_left" if eye_key == "left" else "K_right"
+        key_d = "D_left" if eye_key == "left" else "D_right"
+        if key_k in result and key_d in result:
+            k = np.asarray(result[key_k], dtype=np.float64).reshape(3, 3)
+            d = np.asarray(result[key_d], dtype=np.float64).reshape(4, 1)
+            return k, d
+    k = np.array(
+        [[APPROX_FX_PX, 0.0, w * 0.5], [0.0, APPROX_FX_PX, h * 0.5], [0.0, 0.0, 1.0]],
+        dtype=np.float64,
+    )
+    return k, None
+
+
+def estimate_board_cam(eye: dict, eye_key: str = "left") -> tuple[np.ndarray, float] | None:
+    """Board-center point in the camera frame (mm) and its range.
+
+    The ChArUco origin is a corner, so the origin range is not the chart distance.
+    """
     obj = np.asarray(eye["obj"], dtype=np.float64).reshape(-1, 3)
     img = np.asarray(eye["img"], dtype=np.float64).reshape(-1, 2)
     if obj.shape[0] < 6:
         return None
     w = float(eye["w"])
     h = float(eye["h"])
-    k = np.array(
-        [[APPROX_FX_PX, 0.0, w * 0.5], [0.0, APPROX_FX_PX, h * 0.5], [0.0, 0.0, 1.0]],
-        dtype=np.float64,
-    )
-    ok, _rvec, tvec = cv2.solvePnP(obj, img, k, None, flags=cv2.SOLVEPNP_ITERATIVE)
+    k, d = _lens_model(eye_key, w, h)
+    if d is None:
+        ok, rvec, tvec = cv2.solvePnP(obj, img, k, None, flags=cv2.SOLVEPNP_ITERATIVE)
+    else:
+        und = cv2.fisheye.undistortPoints(img.reshape(-1, 1, 2), k, d)
+        ok, rvec, tvec = cv2.solvePnP(obj, und, np.eye(3), None, flags=cv2.SOLVEPNP_ITERATIVE)
     if not ok:
         return None
+    rot, _ = cv2.Rodrigues(rvec)
     t = np.asarray(tvec, dtype=np.float64).reshape(3)
-    dist = float(np.linalg.norm(t))
-    return t, dist
+    center = obj.mean(axis=0)
+    point = rot @ center + t
+    dist = float(np.linalg.norm(point))
+    return point, dist
+
+
+def measure_chart_depth() -> dict:
+    """Range from each lens to the board center, in millimetres."""
+    left, right = detect_pair()
+    with lock:
+        state["left"] = public_eye(left)
+        state["right"] = public_eye(right)
+    out = {"left_mm": None, "right_mm": None, "left_n": 0, "right_n": 0}
+    if left:
+        out["left_n"] = int(left["n"])
+        est = estimate_board_cam(left, "left")
+        if est:
+            out["left_mm"] = float(est[1])
+            out["left_depth_mm"] = float(est[0][2])
+    if right:
+        out["right_n"] = int(right["n"])
+        est = estimate_board_cam(right, "right")
+        if est:
+            out["right_mm"] = float(est[1])
+            out["right_depth_mm"] = float(est[0][2])
+    ranges = [v for v in (out["left_mm"], out["right_mm"]) if v is not None]
+    out["range_mm"] = float(sum(ranges) / len(ranges)) if ranges else None
+    return out
 
 
 def ideal_seed_for_flange(flange: list[float]) -> list[float]:
@@ -678,15 +733,15 @@ def reach_score(robot: Hitbot, center_pose: list[float], center_joints: list[flo
     """How many sample calibration offsets have a same-config IK solution (no motion)."""
     probes = [
         (0.0, 0.0, 0.0, 0.0, 0.0),
-        (-70.0, 0.0, 0.0, 0.0, 0.0),
-        (70.0, 0.0, 0.0, 0.0, 0.0),
-        (0.0, -70.0, 0.0, 0.0, 0.0),
-        (0.0, 70.0, 0.0, 0.0, 0.0),
-        (-70.0, -70.0, 0.0, 0.0, 0.0),
-        (70.0, 70.0, 0.0, 0.0, 0.0),
+        (-40.0, 0.0, 0.0, 0.0, 0.0),
+        (120.0, 0.0, 0.0, 0.0, 0.0),
+        (0.0, -100.0, 0.0, 0.0, 0.0),
+        (0.0, 80.0, 0.0, 0.0, 0.0),
+        (120.0, 80.0, 0.0, 0.0, 0.0),
+        (120.0, -100.0, 0.0, 0.0, 0.0),
         (0.0, 0.0, 0.0, 12.0, 0.0),
         (0.0, 0.0, 0.0, 0.0, 12.0),
-        (0.0, 0.0, -25.0, 0.0, 0.0),
+        (0.0, 0.0, 160.0, 0.0, 0.0),
     ]
     ok = 0
     for dx, dy, dz, drx, dry in probes:
@@ -1019,6 +1074,14 @@ def coverage_ok(cover: set[int]) -> bool:
     return corners.issubset(cover) and len(cover) >= 16
 
 
+def missing_corners(cover_l: set[int], cover_r: set[int]) -> str:
+    miss_l = [c for c in CORNER_CELLS if c not in cover_l]
+    miss_r = [c for c in CORNER_CELLS if c not in cover_r]
+    if not miss_l and not miss_r:
+        return ""
+    return "left %s, right %s" % (miss_l or "ok", miss_r or "ok")
+
+
 def next_cell(cover: set[int]) -> int | None:
     order = [0, GRID - 1, GRID * (GRID - 1), GRID * GRID - 1]
     order += [i for i in range(GRID * GRID) if i not in order]
@@ -1056,8 +1119,10 @@ def as_img_pts(arr) -> np.ndarray | None:
 def same_arm_config(joints: list[float], ref: list[float]) -> bool:
     """True when the solution stays on the taught head-on-top / elbow-up side."""
     return (
-        abs(float(joints[1]) - float(ref[1])) <= CONFIG_JOINT_TOL_DEG
+        abs(float(joints[0]) - float(ref[0])) <= 45.0
+        and abs(float(joints[1]) - float(ref[1])) <= CONFIG_JOINT_TOL_DEG
         and abs(float(joints[2]) - float(ref[2])) <= CONFIG_JOINT_TOL_DEG
+        and abs(float(joints[5]) - float(ref[5])) <= 40.0
     )
 
 
@@ -1297,10 +1362,22 @@ def wait_still(prev, eye_key: str, tries: int = 2):
 
 
 def clamp_pose(pose: list[float], center_pose: list[float]) -> list[float]:
+    """Keep the flange inside the camera-frame box. Base XYZ is not the image plane."""
     out = list(pose)
-    out[0] = float(np.clip(out[0], center_pose[0] - MAX_XY_MM, center_pose[0] + MAX_XY_MM))
-    out[1] = float(np.clip(out[1], center_pose[1] - MAX_XY_MM, center_pose[1] + MAX_XY_MM))
-    out[2] = float(np.clip(out[2], center_pose[2] - MAX_Z_MM, center_pose[2] + MAX_Z_MM))
+    rot = euler_zyx_to_R(center_pose[3], center_pose[4], center_pose[5])
+    delta = np.array(
+        [out[0] - center_pose[0], out[1] - center_pose[1], out[2] - center_pose[2]],
+        dtype=np.float64,
+    )
+    cam = rot.T @ delta
+    cam[0] = float(np.clip(cam[0], -MAX_XY_MM, MAX_XY_MM))
+    cam[1] = float(np.clip(cam[1], -MAX_XY_MM, MAX_XY_MM))
+    # +Z moves toward the sheet. Allow a short step back, and the closer pass.
+    cam[2] = float(np.clip(cam[2], -40.0, MAX_Z_MM))
+    base = rot @ cam
+    out[0] = float(center_pose[0] + base[0])
+    out[1] = float(center_pose[1] + base[1])
+    out[2] = float(center_pose[2] + base[2])
     return out
 
 
@@ -1362,10 +1439,14 @@ def _pose_at(
     drx: float,
     dry: float,
 ) -> list[float]:
+    # dx, dy, dz are camera-frame millimetres. +X and +Y slide in the image
+    # plane. +Z moves toward the sheet. Base X/Y is not that plane on this mount.
+    rot = euler_zyx_to_R(center_pose[3], center_pose[4], center_pose[5])
+    shift = rot @ np.array([dx, dy, dz], dtype=np.float64)
     pose = list(center_pose)
-    pose[0] = center_pose[0] + dx
-    pose[1] = center_pose[1] + dy
-    pose[2] = center_pose[2] + dz
+    pose[0] = center_pose[0] + float(shift[0])
+    pose[1] = center_pose[1] + float(shift[1])
+    pose[2] = center_pose[2] + float(shift[2])
     pose[3] = center_pose[3] + float(np.clip(drx, -MAX_TILT_DEG, MAX_TILT_DEG))
     pose[4] = center_pose[4] + float(np.clip(dry, -MAX_TILT_DEG, MAX_TILT_DEG))
     pose[5] = center_pose[5]  # keep taught roll / face the sheet
@@ -1389,32 +1470,53 @@ def calib_poses(center_pose: list[float]) -> list[tuple[str, list[float]]]:
         seen.add(key)
         poses.append((label, pose))
 
-    # 1) Head-on at board center.
+    # 1) Head-on at board center, about 50 cm.
     add("center", 0, 0, 0, 0, 0)
 
-    # 2) Translate so the sheet lands in image edges and corners (fixed facing).
-    slide = 70.0
+    # 2) Camera-frame slides. +X moves the sheet left in the image, +Y moves it up.
+    # One horizontal side of this cell has only a short stroke, so the far
+    # slides are asymmetric. move_near shortens a slide the arm cannot reach.
     for dx, dy, name in (
-        (-slide, 0.0, "left"),
-        (slide, 0.0, "right"),
-        (0.0, -slide, "down"),
-        (0.0, slide, "up"),
-        (-slide, -slide, "SW"),
-        (slide, -slide, "SE"),
-        (-slide, slide, "NW"),
-        (slide, slide, "NE"),
-        (-slide * 0.5, 0.0, "left mid"),
-        (slide * 0.5, 0.0, "right mid"),
-        (0.0, -slide * 0.5, "down mid"),
-        (0.0, slide * 0.5, "up mid"),
+        (40.0, 0.0, "sheet left"),
+        (-40.0, 0.0, "sheet right short"),
+        (120.0, 0.0, "sheet left far"),
+        (180.0, 0.0, "sheet left farther"),
+        (0.0, 80.0, "sheet up"),
+        (0.0, -100.0, "sheet down"),
+        (0.0, 110.0, "sheet up far"),
+        (0.0, -150.0, "sheet down far"),
+        (120.0, 80.0, "corner up-left"),
+        (120.0, -100.0, "corner down-left"),
+        (-40.0, 80.0, "corner up-right"),
+        (-40.0, -100.0, "corner down-right"),
     ):
         add("slide " + name, dx, dy, 0, 0, 0)
 
-    # 3) Working-distance nudges at center (closer / farther, still facing).
-    for dz, name in ((-25.0, "closer"), (25.0, "farther"), (-40.0, "closer 2"), (35.0, "farther 2")):
+    # 3) Closer pass, about 30 cm. Corner cells are collected across these poses.
+    # A single closer view still misses some corners; the union is what counts.
+    for dz, name in ((120.0, "closer"), (170.0, "closer 2"), (200.0, "corner depth")):
         add("Z " + name, 0, 0, dz, 0, 0)
+    for dx, dy, dz, name in (
+        (60.0, -50.0, 200.0, "close down-left"),
+        (-50.0, -50.0, 200.0, "close down-right"),
+        (-60.0, 0.0, 200.0, "close right"),
+        (-70.0, 60.0, 200.0, "close up-right"),
+        (-70.0, -70.0, 200.0, "close lower-right"),
+        (-100.0, -60.0, 200.0, "close corner lower-right"),
+        (-120.0, -60.0, 200.0, "close corner lower-right far"),
+        (-120.0, 60.0, 210.0, "close corner upper-right"),
+        (80.0, -70.0, 200.0, "close lower-left"),
+        (0.0, -70.0, 200.0, "close down"),
+        (80.0, 0.0, 200.0, "close left"),
+    ):
+        add("slide " + name, dx, dy, dz, 0, 0)
+    add("close corner upper-right tilt", -120.0, 60.0, 200.0, -12.0, 12.0)
+    for drx, dry in ((12.0, 0.0), (-12.0, 0.0), (0.0, 12.0), (0.0, -12.0)):
+        add("close tilt Rx%+.0f Ry%+.0f" % (drx, dry), 0, 0, 200.0, drx, dry)
 
-    # 4) Tilts at center — pitch/yaw only, still aimed at the sheet.
+    # 4) Back near 50 cm: short distance steps, then tilts. Facing stays on the sheet.
+    for dz, name in ((-30.0, "farther"), (40.0, "nearer")):
+        add("Z " + name, 0, 0, dz, 0, 0)
     for drx, dry in (
         (12.0, 0.0),
         (-12.0, 0.0),
@@ -1434,20 +1536,6 @@ def calib_poses(center_pose: list[float]) -> list[tuple[str, list[float]]]:
         (-18.0, -10.0),
     ):
         add("tilt Rx%+.0f Ry%+.0f" % (drx, dry), 0, 0, 0, drx, dry)
-
-    # 5) Slide into each image corner, then a matching tilt (board at the rim).
-    for dx, dy, corner in (
-        (-slide, -slide, "SW"),
-        (slide, -slide, "SE"),
-        (-slide, slide, "NW"),
-        (slide, slide, "NE"),
-    ):
-        add("corner %s" % corner, dx, dy, 0, 0, 0)
-        add("corner %s tilt" % corner, dx, dy, 0, 10.0 if dy >= 0 else -10.0, 10.0 if dx >= 0 else -10.0)
-
-    # 6) Mid slides with mild tilt for stereo diversity.
-    for dx, dy in ((-slide, 0.0), (slide, 0.0), (0.0, -slide), (0.0, slide)):
-        add("edge tilt", dx, dy, 0, 8.0 if abs(dy) > abs(dx) else 0.0, 8.0 if abs(dx) > abs(dy) else 0.0)
 
     return poses
 
@@ -1543,6 +1631,24 @@ def guided_run() -> None:
                     right0["n"] if right0 else 0,
                 )
             )
+        depth = measure_chart_depth()
+        if depth.get("range_mm") is None:
+            raise RuntimeError("could not measure the chart distance at board center")
+        if not (DEPTH_MIN_MM <= float(depth["range_mm"]) <= DEPTH_MAX_MM):
+            raise RuntimeError(
+                "chart distance is %.0f mm, not 500 mm. "
+                "Release, set the lens face 50 cm from the sheet, Save board center, then Start."
+                % float(depth["range_mm"])
+            )
+        set_phase(
+            "setup",
+            "Chart distance %.0f mm (left %.0f, right %.0f). Starting the coverage path."
+            % (
+                float(depth["range_mm"]),
+                float(depth["left_mm"] or 0.0),
+                float(depth["right_mm"] or 0.0),
+            ),
+        )
         keep_view(samples, cover_l, cover_r, left0, right0, center_pose)
         poses = calib_poses(center_pose)
         set_phase(
@@ -1602,10 +1708,8 @@ def guided_run() -> None:
                     "capture": "active",
                     "views": len(samples),
                 }
-            # Finish as soon as we have enough diverse views — do not crawl the full list.
-            if len(samples) >= max(MIN_SAMPLES, 18) and index >= 12:
-                set_msg("Enough views (%d). Solving." % len(samples))
-                break
+            # Keep the whole path. The old stop at 18 views ended on the slides
+            # and never reached the closer corner pass or the tilts.
         if stop_flag.is_set() or robot.stopped():
             robot.halt()
             set_phase("stopped", "Stopped. Holding this pose.", views=len(samples))
@@ -1624,7 +1728,17 @@ def guided_run() -> None:
                 % len(samples),
                 views=len(samples),
             )
+            missing = missing_corners(cover_l, cover_r)
+            if missing:
+                raise RuntimeError(
+                    "corner cells still empty after the path: %s. "
+                    "Left coverage %d/25, right coverage %d/25. "
+                    "The previous calibration file was kept."
+                    % (missing, len(cover_l), len(cover_r))
+                )
             result = solve_fisheye(samples)
+            result["cover_left"] = sorted(cover_l)
+            result["cover_right"] = sorted(cover_r)
             set_phase(
                 "saving",
                 "Calculation finished. Saving the calibration file…",
@@ -1875,13 +1989,37 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/cobot/save-center":
                 if robot is None:
                     raise RuntimeError("connect the Hitbot first")
+                depth = measure_chart_depth()
+                if depth["left_n"] < MIN_CORNERS or depth["right_n"] < MIN_CORNERS or depth.get("range_mm") is None:
+                    raise RuntimeError(
+                        "both eyes must see the ChArUco sheet before board center is saved "
+                        "(left %d, right %d)."
+                        % (depth["left_n"], depth["right_n"])
+                    )
                 joints = robot.joints()
                 flange = robot.flange()
                 state["center"] = {"joints": joints, "flange": flange}
                 save_points()
                 note = workspace_note(robot, flange, joints)
+                band = ""
+                if not (DEPTH_MIN_MM <= float(depth["range_mm"]) <= DEPTH_MAX_MM):
+                    band = (
+                        " Measured chart distance is %.0f mm, not 500 mm. "
+                        "Move the lens face to 50 cm before Start."
+                        % float(depth["range_mm"])
+                    )
                 tail = " Cobot still released — press Hold when finished teaching." if state.get("released") else ""
-                set_msg("Board center saved." + note + tail)
+                set_msg(
+                    "Board center saved. Chart distance %.0f mm (left %.0f, right %.0f).%s%s%s"
+                    % (
+                        float(depth["range_mm"]),
+                        float(depth["left_mm"] or 0.0),
+                        float(depth["right_mm"] or 0.0),
+                        band,
+                        note,
+                        tail,
+                    )
+                )
                 self._send(200, snapshot())
                 return
             if self.path == "/cobot/suggest-center":

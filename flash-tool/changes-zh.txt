@@ -1,6 +1,6 @@
 1.3.6
 
-本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 50 cm 处朝向 15×11 的 ChArUco 板，并写入 /userdata/camevision/charuco_calib.json。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 OX05B1S、双 AR0235 和单 SC233HGS 仍是 1.3.5 软件包里的镜像。
+本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 50 cm 处朝向 15×11 的 ChArUco 板，走 50 个位姿，并在两只眼睛都覆盖四个角格之后写入 /userdata/camevision/charuco_calib.json。同一页有鱼眼对焦测试，使用增强的 ISO 12233 图卡：15 个斜方格和两条上升刻度。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 OX05B1S、双 AR0235 和单 SC233HGS 仍是 1.3.5 软件包里的镜像。
 
 1.3.5
 

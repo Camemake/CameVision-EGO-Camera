@@ -5,7 +5,7 @@
   <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calibration · CameVision EGO · Camemake</title>
-  <meta name="description" content="CameVision EGO stereo calibration: manual NPU chart, cobot ChArUco fisheye solve, files, and Hitbot control.">
+  <meta name="description" content="CameVision EGO stereo calibration: manual NPU chart, cobot ChArUco fisheye solve with 50 poses, fisheye focus test, files, and Hitbot control.">
   <link rel="canonical" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html">
   <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/calibration.html">
   <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/calibration.html">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="CameVision EGO">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="Calibration · CameVision EGO · Camemake">
-  <meta property="og:description" content="CameVision EGO stereo calibration: manual NPU chart, cobot ChArUco fisheye solve, files, and Hitbot control.">
+  <meta property="og:description" content="CameVision EGO stereo calibration: manual NPU chart, cobot ChArUco fisheye solve with 50 poses, fisheye focus test, files, and Hitbot control.">
   <meta property="og:url" content="https://camemake.github.io/CameVision-EGO-Camera/calibration.html">
   <meta property="og:image" content="https://camemake.github.io/CameVision-EGO-Camera/assets/ego-pcb-cameras.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -48,8 +48,8 @@
     <div class="wrap">
       <div class="kicker">Two SC233HGS · release 1.3.6</div>
       <h1>Calibration</h1>
-      <p class="lead">CameVision EGO has two calibration paths on the same page. Manual calibration measures disparity for the NPU depth map. Cobot calibration measures fisheye intrinsics and the stereo pose from a ChArUco sheet. The two paths write different files.</p>
-      <p class="note">Cobot calibration in this release is on the Two SC233HGS image. The calibration page controls are labeled in English. The Method note on that page can be switched to 中文.</p>
+      <p class="lead">CameVision EGO has two calibration paths on the same page. Manual calibration measures disparity for the NPU depth map. Cobot calibration measures fisheye intrinsics and the stereo pose from a ChArUco sheet. The same page also runs the fisheye focus test. The two calibration paths write different files.</p>
+      <p class="note">Cobot calibration and the focus test in this release are on the Two SC233HGS image. The calibration page follows the language selected on the live page.</p>
     </div>
   </div>
 
@@ -164,8 +164,8 @@ adb forward tcp:8083 tcp:8083</pre>
         <li>The arm then walks the pose list at speed 28. The camera keeps facing the sheet. The path is a slide in front of the sheet, then a change of distance, then pitch and yaw. It is not an orbit around the chart.</li>
         <li>Stop holds the current pose. A finished run returns to the rest point. A collision holds the pose where the fault happened. Another failure tries to return to board center and then holds.</li>
       </ol>
-      <p>Board center is refused when the arm cannot reach enough of the sample slides. The cramped-pose check flags joint 1 at or beyond ±140°, joint 2 at or below −140° or at or above 60°, and joint 3 at or beyond ±130°. Joint 1 near ±175°, a folded shoulder, or an elbow near its stop leaves too little stroke for the ±70 mm slides.</p>
-      <p>The reach check asks inverse kinematics, without moving, for 10 poses: the center, the four ±70 mm slides, the SW and NE corners, two 12° tilts, and a 25 mm closer pose. A pose counts only when the solution keeps joint 2 and joint 3 within 55° of the taught board-center joints. Start stops when fewer than 5 of those 10 poses count.</p>
+      <p>Board center is refused when the arm cannot reach enough of the sample slides. The cramped-pose check flags joint 1 at or beyond ±140°, joint 2 at or below −140° or at or above 60°, and joint 3 at or beyond ±130°. Joint 1 near ±175°, a folded shoulder, or an elbow near its stop leaves too little stroke for the image-plane slides.</p>
+      <p>The reach check asks inverse kinematics, without moving, for 10 poses: the center, a 40 mm sheet-right slide, a 120 mm sheet-left slide, a 100 mm down slide, an 80 mm up slide, the up-left and down-left corners, two 12° tilts, and a 160 mm closer pose. A pose counts only when the solution keeps joint 2 and joint 3 within 55° of the taught board-center joints. Start stops when fewer than 5 of those 10 poses count.</p>
     </div>
   </section>
 
@@ -179,17 +179,18 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>Pose list</h2>
-      <p>The locked method is: face the sheet, slide in X and Y, change Z, tilt Rx and Ry, no orbit. Each commanded pose is kept inside 90 mm of board center in X and Y, 40 mm in Z, and 20° of tilt. Roll stays at the taught facing. The list has 41 unique poses.</p>
+      <p>The locked method is: face the sheet, slide in the camera frame, change distance, tilt Rx and Ry, no orbit. +X moves the sheet left in the image. +Y moves the sheet up. +Z moves the camera toward the sheet. Each commanded pose is kept inside 220 mm of board center in the image plane, from 40 mm farther to 210 mm closer, and 20° of tilt. Roll stays at the taught facing. One horizontal side of the cell has a short stroke, so the far slides are not symmetric. The list has 50 unique poses. The closer pass is about 30 cm, which stays outside the 20 cm closest focus.</p>
       <table>
         <tr><th>Order</th><th>Poses</th><th>Count</th></tr>
-        <tr><td>1</td><td>Board center, head-on</td><td>1</td></tr>
-        <tr><td>2</td><td>Slides of ±70 mm: left, right, down, up, and the four corners. Mid slides of ±35 mm</td><td>12</td></tr>
-        <tr><td>3</td><td>Distance: 25 mm closer, 25 mm farther, 40 mm closer, 35 mm farther</td><td>4</td></tr>
-        <tr><td>4</td><td>Tilts at center: pitch and yaw at ±12° and ±18°, the four 12° combinations, and the four combinations of 18° with 10°</td><td>16</td></tr>
-        <tr><td>5</td><td>The four corner slides again, each followed by a 10° tilt. The plain corner slides are already in the list, so only the four corner tilts are added</td><td>4</td></tr>
-        <tr><td>6</td><td>The four ±70 mm edge slides, each with an 8° tilt</td><td>4</td></tr>
+        <tr><td>1</td><td>Board center, head-on, about 50 cm</td><td>1</td></tr>
+        <tr><td>2</td><td>Camera-frame slides: sheet left 40 mm, sheet right 40 mm, sheet left 120 mm, sheet left 180 mm, up 80 mm, down 100 mm, up 110 mm, down 150 mm, and the four corners of those far slides</td><td>12</td></tr>
+        <tr><td>3</td><td>Closer: 120 mm, 170 mm, and 200 mm toward the sheet</td><td>3</td></tr>
+        <tr><td>4</td><td>Closer slides near 30 cm, including the lower-right and upper-right corners</td><td>11</td></tr>
+        <tr><td>5</td><td>One closer upper-right corner with a 12° tilt, then four 12° tilts at the closer distance</td><td>5</td></tr>
+        <tr><td>6</td><td>Back near 50 cm: 30 mm farther and 40 mm closer</td><td>2</td></tr>
+        <tr><td>7</td><td>Tilts at center: pitch and yaw at ±12° and ±18°, the four 12° combinations, and the four combinations of 18° with 10°</td><td>16</td></tr>
       </table>
-      <p>If a pose has no inverse-kinematics solution that keeps the taught elbow, the host tries the same direction at 0.75, 0.50, 0.33, and 0.20 of the offset, then skips the pose. A pose where either eye has fewer than 8 corners is skipped. Capture stops early when at least 18 views have been kept and the pose index is 12 or later. Pose index 12 is the last mid slide. The solve still needs at least 16 paired views.</p>
+      <p>If a pose has no inverse-kinematics solution that keeps the taught elbow, the host tries the same direction at 0.75, 0.50, 0.33, and 0.20 of the offset, then skips the pose. A pose where either eye has fewer than 8 corners is skipped. The host walks the whole list. It does not stop after 18 views. The solve still needs at least 16 paired views.</p>
     </div>
   </section>
 
@@ -197,7 +198,11 @@ adb forward tcp:8083 tcp:8083</pre>
     <div class="wrap">
       <h2>Which views are kept</h2>
       <p>Each eye is divided into a 5×5 grid. A detected corner marks the cell it falls in. A view is kept only when both eyes have at least 8 corners, and either a new grid cell was covered or the flange moved at least 15 mm or 3° from the last kept view. Before that check, the host waits until the CAM0 corner centroid moves less than 0.008 of the image width and height, or takes a fresh pair.</p>
-      <p>The page draws the covered cells on both eyes. Coverage is recorded. The early stop is the view count, not a requirement that every cell is green.</p>
+      <p>The page draws the covered cells on both eyes. Coverage is recorded. After the path, cells 0, 4, 20, and 24 — the four corners of the 5×5 grid — must be covered on both eyes. If a corner cell is still empty, the host keeps the previous calibration file.</p>
+      <figure class="board-fig">
+        <img src="assets/cobot-coverage.png" alt="Cobot calibration page with left coverage and right coverage each at 25 of 25">
+        <figcaption>Cobot page in 中文 after the coverage path. Left coverage and right coverage each read 25/25. The measured file saved on the board is the table below.</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -246,26 +251,42 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>Result on one SC233HGS board</h2>
-      <p>These numbers are the solve saved on the board used for release 1.3.6, after the wrist was set the right way up. They are the measured result of that solve. Another board and another sheet setup write their own numbers.</p>
+      <p>These numbers are the solve saved on the board used for this 1.3.6 update, after the 50-pose path. Both eyes covered 25 of 25 cells. They are the measured result of that solve. Another board and another sheet setup write their own numbers.</p>
       <table>
         <tr><th>Item</th><th>Measured</th></tr>
-        <tr><td>Paired views</td><td>18</td></tr>
+        <tr><td>Paired views</td><td>50</td></tr>
+        <tr><td>Left coverage</td><td>25/25</td></tr>
+        <tr><td>Right coverage</td><td>25/25</td></tr>
         <tr><td>Image</td><td>1920×1200</td></tr>
-        <tr><td>CAM0 reprojection</td><td>0.34376253041873245 px</td></tr>
-        <tr><td>CAM1 reprojection</td><td>0.24255071958463673 px</td></tr>
-        <tr><td>Stereo reprojection</td><td>0.3109924352724409 px</td></tr>
-        <tr><td>Baseline</td><td>73.28189494015592 mm</td></tr>
-        <tr><td><code>T_mm</code></td><td>73.26517849271251, −0.4385464202739085, 1.502472458413377</td></tr>
-        <tr><td>CAM0 <code>fx</code>, <code>fy</code>, <code>cx</code>, <code>cy</code></td><td>600.3358228306113, 599.4834548720642, 973.9520696330002, 592.6429487800245</td></tr>
-        <tr><td>CAM0 distortion</td><td>0.22263663109040516, 0.013367460090896224, −0.05804772545113458, 0.02221736227820807</td></tr>
-        <tr><td>CAM1 <code>fx</code>, <code>fy</code>, <code>cx</code>, <code>cy</code></td><td>602.8916878627194, 601.5879380480189, 971.7953282795944, 599.605038053574</td></tr>
-        <tr><td>CAM1 distortion</td><td>0.2135130281847224, 0.05711420004626063, −0.1420222972347838, 0.07538015520438895</td></tr>
-        <tr><td>SHA-256</td><td><code>9b603b8433529d042614bd6eb217e5505d0465ac40c2a186f05daeddb90a5112</code></td></tr>
-        <tr><td>File size</td><td>1669 bytes</td></tr>
+        <tr><td>CAM0 reprojection</td><td>0.2002059063835028 px</td></tr>
+        <tr><td>CAM1 reprojection</td><td>0.22376613074942706 px</td></tr>
+        <tr><td>Stereo reprojection</td><td>0.31850638876590115 px</td></tr>
+        <tr><td>Baseline</td><td>72.8163490733438 mm</td></tr>
+        <tr><td><code>T_mm</code></td><td>72.79396281049877, 0.33129068691106595, 1.77480060726412</td></tr>
+        <tr><td>CAM0 <code>fx</code>, <code>fy</code>, <code>cx</code>, <code>cy</code></td><td>600.4916847626575, 599.7142009500507, 973.5414405240713, 592.184078265067</td></tr>
+        <tr><td>CAM0 distortion</td><td>0.22533049176253309, 0.0007305124634822057, −0.03733201055292548, 0.011216127773800492</td></tr>
+        <tr><td>CAM1 <code>fx</code>, <code>fy</code>, <code>cx</code>, <code>cy</code></td><td>601.9118771419658, 600.9710048220584, 972.8948236372623, 598.2778708509136</td></tr>
+        <tr><td>CAM1 distortion</td><td>0.23066438986388438, −0.009651026795091111, −0.030519802401944462, 0.009562753738227528</td></tr>
+        <tr><td>SHA-256</td><td><code>92fd20df0794b4fbb6211a88c3dcf44f0418c8b54715cb094525cbfda91629c5</code></td></tr>
+        <tr><td>File size</td><td>2099 bytes</td></tr>
         <tr><td>Rest joints, degrees</td><td>8.112, −66.687, 50.675, 15.386, 92.683, −0.122</td></tr>
         <tr><td>Board-center joints, degrees</td><td>−61.040, −110.224, 83.281, 26.183, 115.185, −0.122</td></tr>
       </table>
       <p>The datasheet stereo baseline of the board is 75.0 mm. The solve uses 73.0 mm as the stored eye distance. The baseline in the file is the length of the solved translation. The rest and board-center joints above are the poses of that one cell. Teach a new cell from its own rest point and its own sheet.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Focus test</h2>
+      <p>Focus test is on the same calibration page. It uses the enhanced ISO 12233 chart, not the checkerboard and not the ChArUco sheet. Hold the chart upright, parallel to the glasses, at 50 cm, and fill most of both images with the black frame.</p>
+      <p>This lens is a fisheye. A center reading alone is not the focus of the picture. The test measures all 15 slanted squares, the line wedges, and the two rising scales. The same frame also reads the 20-step greyscale and the color patches. The overlay marks every square and both Rise boxes. The reading reports center, mid, outer, field, chart scale, and tilt, in cycles per pixel. MTF50 is limited to 0.50 cycles per pixel.</p>
+      <p>Loosen the M12 lock ring. Turn the lens until the center peaks, then check the field reading. Repeat for the other eye. Square the chart to the glasses if one side of the field is softer. A sheet is accepted only when both rising scales are measured.</p>
+      <figure class="board-fig">
+        <img src="assets/focus-fisheye.png" alt="Focus test with 15 slanted squares and both rising scales marked on each eye">
+        <figcaption>Focus test on the fisheye chart. Each eye marks the 15 slanted squares, the line reading, and both rising scales. The numbers on the page are that live reading. They are not a stored calibration file.</figcaption>
+      </figure>
+      <p>The camera routes are <code>/focus/start</code>, <code>/focus/stat</code>, and <code>/focus/stop</code>. The chart picture is <code>/iso12233.png</code>. The measurement program is <code>tools/ego_mtf.py</code>.</p>
     </div>
   </section>
 

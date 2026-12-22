@@ -2,6 +2,8 @@
 
 Release 1.3.6 adds cobot calibration on the Two SC233HGS image. The camera serves the pictures, the calibration page, and the IMU JSON. The cobot programs run on the PC.
 
+The pose list has 50 poses. The camera slides in the camera frame, moves closer so the sheet reaches the corner cells, then returns near 50 cm for the tilts. The host walks the whole list. After the path, corner cells 0, 4, 20, and 24 must be covered on both eyes. If a corner cell is still empty, the previous `charuco_calib.json` is kept. The focus test is on the same calibration page and is not part of the cobot solve.
+
 The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
 
 | File | Role |
