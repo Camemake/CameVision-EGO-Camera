@@ -8384,7 +8384,8 @@ def _ar_main(camera_type) -> int:
             luma = np.frombuffer(raw, dtype=np.uint8, count=CAM_W * CAM_H).reshape(CAM_H, CAM_W)
             shared["cam0_coarse"] = np.ascontiguousarray(luma[::12, ::12])
         if cal.get("running"):
-            shared["cal_" + key] = (timestamp, raw[:CAM_W * CAM_H])
+            # The ISP buffer is reused after this callback. Keep a Y copy.
+            shared["cal_" + key] = (timestamp, bytes(raw[:CAM_W * CAM_H]))
         meter = FOCUS
         if (meter is not None and meter.running) or (
             time.monotonic() - float(shared.get("want_raw") or 0.0) < 5.0
