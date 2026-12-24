@@ -43,6 +43,7 @@
         <a href="optics.html">光学</a>
         <a class="active" href="software.html">软件</a>
         <a href="calibration.html">标定</a>
+        <a href="npu.html">NPU</a>
         <a href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../software.html">EN</a><a class="on" href="software.html">中文</a></div>
@@ -130,7 +131,8 @@ sync</pre>
       <h2>录像、深度和运动</h2>
       <p>PC Record 写到这台电脑的 <code>My Recordings</code>。SD Record 写到 <code>/mnt/sdcard/recordings</code>。每次录像有 <code>cam_left.mp4</code>、<code>cam_right.mp4</code>、两份时间戳、两份 IMU 和 <code>manifest.json</code>。帧率是帧数除以时间戳跨度。</p>
       <p>做 SLAM、视觉惯性，或只录像时，用同一次录像里的时间戳和 IMU。把每一帧的时间配上那只眼睛的 IMU 样本。每个 IMU 跟它的画面在一起。交换画面时，IMU 仍跟自己的画面。</p>
-      <p>深度是页面上的一张图，不是拼图，旋转和彩色图相同。做完的标定写到 <code>/userdata/camevision/npu_depth.json</code>。</p>
+      <p>深度是页面上的一张图，不是拼图，旋转和彩色图相同。单 SC233HGS 上，一次完成的协作臂标定写入 <code>/userdata/camevision/charuco_calib.json</code>。精细深度随后运行 CAM0 的 NPU 模型，并使用这份鱼眼标定和 IMU0。每一点是毫米距离。深度页显示中心距离。五个固定毫米读数留在 <code>GET /stat</code> 的 <code>depth_points</code>。示例是 <code>camera-single/cv_ego_distance.py</code>。一次完成的手动标定写入 <code>/userdata/camevision/npu_depth.json</code>。</p>
+      <p>单 SC233HGS 的顶部菜单有姿态开关。姿态开始时是关。俯视是从手上方看：现场页在 NPU 上运行肘、腕、手和手指姿态，画面标出从肘到指尖的手臂。腕下是相机挂在腕关节下方：画面看到手指，抓取时手可能被部分挡住。<code>GET /pose</code> 返回同一组关节点和当前 <code>mode</code>。<code>POST /cfg</code> 用 <code>pose=1</code> 或 <code>pose=0</code> 设置这个开关。用 <code>pose_mode=top</code> 或 <code>pose_mode=wrist</code> 设置模式。代码见 <a href="npu.html">NPU 算法</a> 页。</p>
     </div>
   </section>
 
@@ -194,7 +196,7 @@ sync</pre>
         <tr><td>MIPI CSI-2 主机</td><td><code>mipi0_csi2</code> · <code>mipi1_csi2</code></td><td>DTB</td><td>桥接到 CIF</td></tr>
         <tr><td>CIF</td><td><code>rkcif</code> · <code>rkcif_mipi_lvds</code> · <code>rkcif_mipi_lvds1</code></td><td>DTB + Rockchip CIF</td><td>进入 ISP 的 RAW 通路</td></tr>
         <tr><td>ISP / VPSS</td><td><code>rkisp</code> · <code>rkisp_vir0/1</code> · <code>rkvpss_vir0/1</code> · <code>rkdvbm</code></td><td>DTB + Rockchip ISP</td><td>三个镜像都是 <code>/dev/video24</code> CAM0 · <code>/dev/video32</code> CAM1</td></tr>
-        <tr><td>3A / IQ</td><td><code>rkaiq_3A_server</code></td><td><code>/oem/usr/bin/</code> + overlay 中的 IQ JSON</td><td>两路 ISP 同一 AE / AWB。从模式 HDR 关闭。</td></tr>
+        <tr><td>3A / IQ</td><td><code>rkaiq_3A_server</code></td><td><code>/oem/usr/bin/</code> + overlay 中的 IQ JSON</td><td>ISP 上的 AE / AWB。双 SC233HGS 两只眼睛使用同一曝光和 AWB。单 SC233HGS 使用同一份 SC233HGS IQ 文件。从模式 HDR 关闭。</td></tr>
         <tr><td>IMU</td><td><code>st,lsm6dsv</code>（IIO）</td><td>Boot FIT · SPI0 / SPI1</td><td><code>/sys/bus/iio/devices/iio:device1…4</code>（陀螺 / 加速度 ×2）。步骤见 <a href="#imu-480">480 Hz</a>。精度见 <a href="hardware.html">硬件</a></td></tr>
         <tr><td>Wi-Fi / BLE</td><td>SDIO <code>1FFE:6621</code> · <code>skw_sdio_lite</code> · <code>swt6621s_wifi</code> · <code>skwbt</code></td><td>Overlay <code>swt6621-rt52/</code> + 固件 <code>swt6621_fw/</code></td><td><code>mmc2</code> · <code>wlan0</code> · <code>hci0</code></td></tr>
         <tr><td>Wi-Fi 协议栈</td><td><code>cfg80211</code> · <code>mac80211</code> · AES / CCM</td><td>由 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>camevision-wifi.sh</code></a> 加载</td><td>nl80211 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
@@ -351,11 +353,11 @@ done</pre>
         <tr><th>控件</th><th>选项</th><th>作用</th></tr>
         <tr><td>深度帧率</td><td>10、15、20</td><td>页面要达到的每秒深度画面数。</td></tr>
         <tr><td>颜色</td><td>彩虹、灰度、热力、白色</td><td>用来表示远近的颜色。</td></tr>
-        <tr><td>精度</td><td>快速、均衡、精细</td><td>深度计算的细致程度。精细更慢。</td></tr>
+        <tr><td>精度</td><td>快速、均衡、精细</td><td>深度计算的细致程度。精细更慢，并保留更多画面细节。</td></tr>
         <tr><td>分辨率</td><td>SC233HGS 和 AR0235：1920×1200、1280×800、960×600。OX05B1S：1296×972、864×648、648×486。</td><td>深度画面的像素尺寸。深度 JPEG 就是这个尺寸。</td></tr>
         <tr><td>提示</td><td>复选框</td><td>显示或隐藏“使用深度前请先标定”的提示。</td></tr>
       </table>
-      <p>标定在这条提示上，也在顶部。一次完成的手动标定写入 <code>/userdata/camevision/npu_depth.json</code>。深度视图使用这个文件。协作臂 ChArUco 求解写入 <code>/userdata/camevision/charuco_calib.json</code>。步骤见 <a href="calibration.html">标定</a> 页。</p>
+      <p>标定在这条提示上，也在顶部。一次完成的手动标定写入 <code>/userdata/camevision/npu_depth.json</code>。深度视图使用这个文件。协作臂 ChArUco 求解写入 <code>/userdata/camevision/charuco_calib.json</code>。步骤见 <a href="calibration.html">标定</a> 页。深度画面上固定五个点。第 3 点是中心。第 1、2、4、5 点是内缩角点。</p>
 
       <h3>连接</h3>
       <table>
@@ -499,14 +501,15 @@ python tools/cv_ego_overlay_deploy.py</pre>
       <h2>板上</h2>
       <table>
         <tr><th>模块</th><th>文件</th><th>板上路径</th><th>作用</th></tr>
-        <tr><td>现场立体</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td><td><code>/userdata/ego_stereo.py</code> · 端口 8081</td><td>读 <code>/dev/video24</code>（CAM0）与 <code>/dev/video32</code>（CAM1）。JPEG 现场页、深度叠加、标定路由、对焦路由、录像控制。加载 <code>libego_stereo.so</code>。双 AR0235 使用 <code>restore/CameVision-EGO-AR0235/overlay/ego_stereo.py</code>，复制到 <code>/userdata/ego_stereo.py</code>。</td></tr>
+        <tr><td>现场立体</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_stereo.py"><code>tools/ego_stereo.py</code></a></td><td><code>/userdata/ego_stereo.py</code> · 端口 8081</td><td>读 <code>/dev/video24</code>（CAM0）与 <code>/dev/video32</code>（CAM1）。JPEG 现场页、深度叠加、标定路由、对焦路由、录像控制。加载 <code>libego_stereo.so</code>。双 AR0235 使用 <code>restore/CameVision-EGO-AR0235/overlay/ego_stereo.py</code>，复制到 <code>/userdata/ego_stereo.py</code>。双 OX05B1S 使用 <code>restore/CameVision-EGO-OX05B1S/overlay/ego_stereo.py</code>，复制到 <code>/userdata/ego_stereo.py</code>。</td></tr>
         <tr><td>匹配器</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/sdk/src/camera/stereo_native.c"><code>tools/stereo_native.c</code></a></td><td><code>/userdata/libego_stereo.so</code></td><td>C 块匹配与 NV12 叠加。现场页加载的共享库。</td></tr>
         <tr><td>FSYNC / EFSYNC</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cam_sync.py"><code>tools/ego_cam_sync.py</code></a></td><td>现场页导入</td><td>GPIO4_A1/A0 + GPIO6_C2/C3，两眼同一节拍。RV1126B 直接控制。SC233HGS 使用页面上选择的帧率。OX05B1S 使用 10 或 20 fps。AR0235 使用 30 fps。</td></tr>
         <tr><td>IMU 抬头显示</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_imu_hud.py"><code>tools/ego_imu_hud.py</code></a></td><td><code>/userdata/ego_imu_hud.py</code> · 端口 8083</td><td>IMU0（SPI0，CAM0）与 IMU1（SPI1，CAM1）的 JSON。现场页把 <code>/imu</code> 代理到此端口。</td></tr>
         <tr><td>标定界面</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_calib.html"><code>tools/ego_calib.html</code></a></td><td><code>/userdata/ego_calib.html</code> · <code>/cal</code></td><td>浏览器界面。手动标定写入 <code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code>。协作臂标定在电脑主机的 8082 端口运行，写入 <code>/userdata/camevision/charuco_calib.json</code>。见 <a href="calibration.html">标定</a>。</td></tr>
         <tr><td>协作臂客户端</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_hitbot.py"><code>tools/ego_hitbot.py</code></a></td><td>电脑，XML-RPC <code>192.168.58.2:20003</code></td><td>Hitbot / Fairino 客户端。读取关节、移动、释放、保持和停止。见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/COBOT.md">camera/COBOT.md</a>。</td></tr>
         <tr><td>协作臂标定主机</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_cal.py"><code>tools/ego_cobot_cal.py</code></a></td><td>电脑，<code>127.0.0.1:8082</code></td><td>ChArUco 检测、位姿表、鱼眼求解和 SoM 写入。<a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_cobot_example.py"><code>tools/ego_cobot_example.py</code></a> 读取手臂，不移动手臂。</td></tr>
-        <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>50 cm 处增强 ISO 12233 图卡上的鱼眼对焦。测量全部 15 个斜方格、线楔和两条上升刻度。同一页还读灰阶和色块。<code>/focus/start</code>、<code>/focus/stat</code>、<code>/focus/stop</code>。双 SC233HGS 和双 AR0235。见 <a href="calibration.html">标定</a>。</td></tr>
+        <tr><td>对焦 / MTF</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_mtf.py"><code>tools/ego_mtf.py</code></a></td><td>现场页导入</td><td>50 cm 处增强 ISO 12233 图卡上的鱼眼对焦。测量全部 15 个斜方格、线楔和两条上升刻度。同一页还读灰阶和色块。<code>/focus/start</code>、<code>/focus/stat</code>、<code>/focus/stop</code>。双 SC233HGS、双 AR0235、双 OX05B1S 和单 SC233HGS。见 <a href="calibration.html">标定</a>。</td></tr>
+        <tr><td>姿态</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera-single/cv_ego_pose.py"><code>camera-single/cv_ego_pose.py</code></a></td><td><code>/userdata/cv_ego_pose.py</code> · <code>/userdata/models</code></td><td>单 SC233HGS 的 NPU 姿态。俯视标出从肘到指尖。腕下跟随腕关节下方的手指。<code>GET /pose</code>。见 <a href="npu.html">NPU 算法</a>。</td></tr>
         <tr><td>录像（板）</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/ego_record.py"><code>tools/ego_record.py</code></a></td><td>由现场页启动</td><td>把现场 NV12 的 HEVC 送到电脑 8091。<code>/record/start</code>、<code>/record/stat</code>。</td></tr>
         <tr><td>Wi-Fi STA</td><td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera/camevision-wifi.sh"><code>tools/camevision-wifi.sh</code></a></td><td><code>/userdata/camevision-wifi.sh</code></td><td>VS6621 模块 + <code>wpa_camevision.conf</code>。<a href="#wifi">步骤</a>。</td></tr>
         <tr><td>IQ</td><td><code>overlay/iqfiles/…default.json</code></td><td><code>/userdata/iqfiles/</code> → <code>/oem/usr/share/iqfiles/</code></td><td>所烧录传感器的 3A / ISP 调参，供 <code>rkaiq_3A_server</code> 使用。</td></tr>

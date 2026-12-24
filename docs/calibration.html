@@ -37,6 +37,7 @@
         <a href="optics.html">Optics</a>
         <a href="software.html">Software</a>
         <a class="active" href="calibration.html">Calibration</a>
+        <a href="npu.html">NPU</a>
         <a href="datasheet.html">Datasheet</a>
       </nav>
       <div class="lang"><a class="on" href="calibration.html">EN</a><a href="zh/calibration.html">中文</a></div>
@@ -46,10 +47,10 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">Two SC233HGS and Two AR0235 · release 1.3.6</div>
+      <div class="kicker">Two SC233HGS, Two AR0235, and Two OX05B1S · release 1.3.6. One SC233HGS · release 1.3.7</div>
       <h1>Calibration</h1>
       <p class="lead">CameVision EGO has two calibration paths on the same page. Manual calibration measures disparity for the NPU depth map. Cobot calibration measures fisheye intrinsics and the stereo pose from a ChArUco sheet. The same page also runs the fisheye focus test. The two calibration paths write different files.</p>
-      <p class="note">Cobot calibration and the focus test in this release are on the Two SC233HGS image and the Two AR0235 image. The calibration page follows the language selected on the live page.</p>
+      <p class="note">Cobot calibration and the focus test in this release are on the Two SC233HGS image, the Two AR0235 image, the Two OX05B1S image, and the One SC233HGS image. One SC233HGS uses CAM0. The calibration page follows the language selected on the live page.</p>
     </div>
   </div>
 
@@ -59,9 +60,9 @@
       <table>
         <tr><th>Path</th><th>Chart</th><th>What it measures</th><th>Files</th></tr>
         <tr><td>Manual</td><td>11×8 inner corners, held at 1.00 m</td><td>Disparity at 1 m and a focal length used by the NPU depth map</td><td><code>/userdata/ego_calib.json</code> and <code>/userdata/camevision/npu_depth.json</code></td></tr>
-        <tr><td>Cobot</td><td>15×11 ChArUco, 50 mm square, at 50 cm</td><td>Fisheye camera matrix and four distortion coefficients for each eye, then stereo rotation, translation, and baseline</td><td><code>/userdata/charuco_calib.json</code> and <code>/userdata/camevision/charuco_calib.json</code></td></tr>
+        <tr><td>Cobot</td><td>15×11 ChArUco, 50 mm square, at 40 cm</td><td>Fisheye camera matrix and four distortion coefficients for each eye, then stereo rotation, translation, and baseline</td><td><code>/userdata/charuco_calib.json</code> and <code>/userdata/camevision/charuco_calib.json</code></td></tr>
       </table>
-      <p>The depth page uses <code>npu_depth.json</code>. A finished cobot solve does not write that file. The depth warning “calibrate the cameras” still refers to the manual NPU file. The cobot file is the stereo fisheye calibration.</p>
+      <p>On a stereo image the depth page uses <code>npu_depth.json</code>. A finished cobot solve does not write that file. On One SC233HGS the depth page runs the CAM0 NPU models and uses the finished cobot file <code>/userdata/camevision/charuco_calib.json</code> and IMU0. Those readings are millimetres.</p>
       <p><code>/userdata</code> is eMMC and stays after power is removed. A cobot solve that does not finish does not replace the saved <code>charuco_calib.json</code>. The host reads both SoM copies back and checks the bytes before it reports the file as written on the SoM. Do not invent either calibration file.</p>
     </div>
   </section>
@@ -79,6 +80,8 @@
       <p>The manual NPU solve uses the same camera numbers: its JSON field <code>left</code> is <code>cam0</code> and field <code>right</code> is <code>cam1</code>.</p>
       <p>On Two SC233HGS, after a stream start, both mounted sensors read <code>horizontal_flip=1</code> and <code>vertical_flip=1</code>. <code>/proc/rkisp-vir0</code> and <code>/proc/rkisp-vir2</code> show <code>AWBGAIN ON</code>. The 3A prepare for both eyes finishes before either eye starts streaming. If one eye starts first, that eye can stay on the blue IQ white balance and the two pictures no longer match.</p>
       <p>On Two AR0235, <code>camevision-stereo.sh</code> starts the AR0235 live page. <code>GET /stat</code> includes <code>sensor</code> <code>AR0235</code>. The calibration page reads that field and shows the AR0235 pixel and the 639 px starting focal length.</p>
+      <p>On Two OX05B1S, <code>camevision-stereo.sh</code> starts the OX05B1S live page. <code>GET /stat</code> includes <code>sensor</code> <code>OX05B1S</code>. The calibration page reads that field and shows the OX05B1S pixel and the 814 px starting focal length. The live picture is 2592×1944.</p>
+      <p>On One SC233HGS, <code>GET /stat</code> includes <code>single</code> 1. The calibration page shows CAM0 and IMU0, with the same Start, Stop and save, Reset, Focus test, and Cobot menu as the stereo page. Manual calibration uses the 11×8 board on that one picture. The saved square spacing and the entered distance give the focal length. The depth model value at the board centre, with that distance, sets the millimetre scale. On this image a nearer surface has the smaller model value. IMU0 roll and pitch are stored with the file. Depth uses CAM0 and IMU0. The page calculates the second view from that picture, levels the pair with IMU0 roll, and matches the pair. When the camera moves, the previous picture is the second view. The known board distance is what sets the metre scale. A finished run writes <code>/userdata/ego_calib.json</code> and <code>/userdata/camevision/npu_depth.json</code>. Do not invent that file. The cobot path on this image reads <code>/snap0</code> and IMU0 only, walks the same pose list, and writes <code>/userdata/camevision/charuco_calib.json</code> after CAM0 covers the four corner cells. That file is the CAM0 fisheye intrinsic. Depth in millimetres uses that file and IMU0. The focus test on this image measures CAM0 only. This image uses the same SC233HGS IQ file as Two SC233HGS. The 3A prepare for CAM0 finishes before that camera starts streaming. <code>/proc/rkisp-vir0</code> shows <code>AWBGAIN ON</code>.</p>
     </div>
   </section>
 
@@ -98,7 +101,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>Manual calibration</h2>
       <p>The manual chart is 11×8 inner corners. Hold it upright, facing the cameras, at 1.00 m. The whole grid must fill most of both calibration-page images. Wait until the corners lock, then move the chart into the marked cell. Cover the center and the four corners, then press Stop &amp; save.</p>
       <p>Stop needs at least 3 accepted frames. The solve takes the median horizontal disparity and the median vertical offset. Disparity at 1 m must be greater than 1 px. Focal length in pixels is disparity × 1000 mm / 73.0 mm. The NPU file stores that focal length, the disparity, the vertical offset, the 73.0 mm baseline, the 1000 mm distance, and the observed depth range.</p>
-      <p>Manual routes on the camera are <code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>, and <code>/cal/reset</code>. On Two SC233HGS, reset deletes <code>/userdata/ego_calib.json</code>. On Two AR0235, reset deletes <code>/userdata/camevision/ar0235-calib.json</code>. A finished manual calibration is what the depth view reads from <code>npu_depth.json</code>.</p>
+      <p>Manual routes on the camera are <code>/cal/start</code>, <code>/cal/sample</code>, <code>/cal/stop</code>, and <code>/cal/reset</code>. On Two SC233HGS, reset deletes <code>/userdata/ego_calib.json</code>. On Two AR0235, reset deletes <code>/userdata/camevision/ar0235-calib.json</code>. On Two OX05B1S, reset deletes <code>/userdata/camevision/ox05b1s-calib.json</code>. A finished manual calibration is what the depth view reads from <code>npu_depth.json</code>.</p>
     </div>
   </section>
 
@@ -107,18 +110,18 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>ChArUco sheet</h2>
       <table>
         <tr><th>Item</th><th>Value</th></tr>
-        <tr><td>Image</td><td>Two SC233HGS or Two AR0235, 1920×1200</td></tr>
+        <tr><td>Image</td><td>Two SC233HGS or Two AR0235, 1920×1200. Two OX05B1S, 2592×1944</td></tr>
         <tr><td>Squares</td><td>15 × 11</td></tr>
         <tr><td>Square</td><td>50 mm</td></tr>
         <tr><td>Marker</td><td>37.5 mm</td></tr>
         <tr><td>Dictionary</td><td><code>DICT_4X4_100</code></td></tr>
         <tr><td>Sheet</td><td>750 × 550 mm</td></tr>
-        <tr><td>Distance at board center</td><td>50 cm from the front of the lens to the face of the sheet</td></tr>
+        <tr><td>Distance at board center</td><td>40 cm from the front of the lens to the face of the sheet</td></tr>
         <tr><td>Eye distance stored in the file</td><td>73.0 mm</td></tr>
-        <tr><td>Starting focal length</td><td>Two SC233HGS: 597 px. The pixel is 3.00 µm and the lens focal length is 1.79 mm. Two AR0235: 639 px. The pixel is 2.80 µm and the lens focal length is 1.79 mm. The solve measures the real values</td></tr>
-        <tr><td>Closest focus of this lens</td><td>20 cm. The cobot run uses 50 cm</td></tr>
+        <tr><td>Starting focal length</td><td>Two SC233HGS: 597 px. The pixel is 3.00 µm and the lens focal length is 1.79 mm. Two AR0235: 639 px. The pixel is 2.80 µm and the lens focal length is 1.79 mm. Two OX05B1S: 814 px. The pixel is 2.20 µm and the lens focal length is 1.79 mm. The solve measures the real values</td></tr>
+        <tr><td>Closest focus of this lens</td><td>20 cm. The cobot run uses 40 cm</td></tr>
       </table>
-      <p>At 50 cm the 750×550 mm sheet covers the middle of this wide lens. It does not reach the four corners of the picture. The arm moves the camera so the same sheet lands in the edges and corners of both eyes. The square stays 50 mm at every pose.</p>
+      <p>At 40 cm the 750×550 mm sheet is larger in this wide lens, and the whole sheet stays in the picture. The arm moves the camera so the same sheet lands in the edges and corners of both eyes. The square stays 50 mm at every pose.</p>
       <p>A sheet that is not 750×550 mm, or a square that is not 50 mm, scales the measured baseline. A marker that is not 37.5 mm does not match the board. The markers identify the squares. The calibration points are the inner checker corners. A view is used only when an eye has at least 8 identified checker corners.</p>
       <p>The printed size is the scale of the calibration. Print the sheet flat, with no stretch in one direction. Mount it so it does not move during the run. Light the sheet evenly. Window glare on the squares drops corner detections.</p>
     </div>
@@ -158,38 +161,38 @@ adb forward tcp:8083 tcp:8083</pre>
       <ol>
         <li>Enter the robot IP and press Connect. The page reads joints, flange, fault, controller, and firmware. Connect reads <code>GetSoftwareVersion</code> and <code>GetSDKVersion</code>.</li>
         <li>Press Release cobot. The arm enters drag teach. Hand-guide it to the pose used to load and unload the camera. Press Save current pose as rest.</li>
-        <li>Hand-guide until both calibration-page eyes see the sheet at 50 cm, the sheet is near the middle of both images, and the arm is open. Press Save current pose as board center. A reach check runs on that save. Press Hold cobot.</li>
-        <li>Suggest ideal pose needs the sheet in the CAM0 picture. It estimates the sheet pose, moves the camera toward 50 cm on the optical axis, keeps the current facing, and saves the result as board center. One suggest move is limited to 120 mm. Use it only when the sheet is already in view.</li>
+        <li>Hand-guide until both calibration-page eyes see the sheet at 40 cm, the sheet is near the middle of both images, and the arm is open. On One SC233HGS, CAM0 must see the sheet. Press Save current pose as board center. A reach check runs on that save. Press Hold cobot.</li>
+        <li>Suggest ideal pose needs the sheet in the CAM0 picture. It estimates the sheet pose, moves the camera toward 40 cm on the optical axis, keeps the current facing, and saves the result as board center. One suggest move is limited to 120 mm. Use it only when the sheet is already in view.</li>
         <li>Press Start calibration. Start needs a saved rest point and a saved board center. If the arm is still released, Start holds it first.</li>
-        <li>The arm levels the camera with joint 6, writes the leveled joint 6 into the saved board center, moves to that board center at speed 35, and checks that both eyes see at least 8 checker corners.</li>
-        <li>The arm then walks the pose list at speed 28. The camera keeps facing the sheet. The path is a slide in front of the sheet, then a change of distance, then pitch and yaw. It is not an orbit around the chart.</li>
+        <li>The arm levels the camera with joint 6, moves to the saved board center at speed 35, levels again, writes that board-center joint 6 into the saved board center, and checks that both eyes see at least 8 checker corners.</li>
+        <li>The arm then walks the pose list at speed 28. The camera keeps facing the sheet. The path is a slide in front of the sheet, then a change of distance, then pitch and yaw. Corner recovery may also roll the tip. After each move, joint 6 turns the picture horizontal. It is not an orbit around the chart.</li>
         <li>Stop holds the current pose. A finished run returns to the rest point. A collision holds the pose where the fault happened. Another failure tries to return to board center and then holds.</li>
       </ol>
       <p>Board center is refused when the arm cannot reach enough of the sample slides. The cramped-pose check flags joint 1 at or beyond ±140°, joint 2 at or below −140° or at or above 60°, and joint 3 at or beyond ±130°. Joint 1 near ±175°, a folded shoulder, or an elbow near its stop leaves too little stroke for the image-plane slides.</p>
-      <p>The reach check asks inverse kinematics, without moving, for 10 poses: the center, a 40 mm sheet-right slide, a 120 mm sheet-left slide, a 100 mm down slide, an 80 mm up slide, the up-left and down-left corners, two 12° tilts, and a 160 mm closer pose. A pose counts only when the solution keeps joint 2 and joint 3 within 55° of the taught board-center joints. Start stops when fewer than 5 of those 10 poses count.</p>
+      <p>The reach check asks inverse kinematics, without moving, for 10 poses: the center, a 40 mm sheet-right slide, a 120 mm sheet-left slide, a 100 mm down slide, an 80 mm up slide, the up-left and down-left corners, two 12° tilts, and a 150 mm closer pose. A pose counts only when the solution keeps joint 2 and joint 3 within 55° of the taught board-center joints. Start stops when fewer than 5 of those 10 poses count.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <h2>Level</h2>
-      <p>Level now is optional. Start calibration and Move to board center already level the camera first. Leveling reads the IMU roll, turns joint 6 by that roll in one direction, and keeps the turn if the roll falls inside 3°. If that turn makes the roll worse by more than 1°, the arm returns to the starting joints and tries the other direction. If neither turn brings the roll inside 3°, the run stops and reports the measured roll.</p>
+      <p>Level now is optional. Start calibration, Move to board center, and every calibration move already level the camera. Leveling reads the median IMU roll from fresh samples and turns joint 6 by that roll. If the roll improves and stays outside 3°, joint 6 turns again by the remaining roll. If a turn makes the roll worse by more than 1°, the arm returns and tries the other direction. If the roll is still outside 3° after those turns, the run stops and reports the measured roll. Leveling during a run does not rewrite the saved board center. The board-center joint 6 is written only after the arm is at that board center.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <h2>Pose list</h2>
-      <p>The locked method is: face the sheet, slide in the camera frame, change distance, tilt Rx and Ry, no orbit. +X moves the sheet left in the image. +Y moves the sheet up. +Z moves the camera toward the sheet. Each commanded pose is kept inside 220 mm of board center in the image plane, from 40 mm farther to 210 mm closer, and 20° of tilt. Roll stays at the taught facing. One horizontal side of the cell has a short stroke, so the far slides are not symmetric. The list has 50 unique poses. The closer pass is about 30 cm, which stays outside the 20 cm closest focus.</p>
+      <p>The locked method is: face the sheet, slide in the camera frame, change distance, tilt Rx and Ry, no orbit. +X moves the sheet left in the image. +Y moves the sheet up. +Z moves the camera toward the sheet. Each commanded pose is kept inside 450 mm of board center in the image plane, from 140 mm farther to 150 mm closer, and 40° of tilt. Corner recovery may use that full travel when a facing slide cannot reach an edge cell. The camera tip may turn in pitch, yaw, and roll to reach the cell, and the arm may unfold joints 1 through 5 while the elbow stays on the taught side. A short slide is not treated as reaching that cell. After each move, joint 6 turns the picture horizontal. Before the path, the host measures the stroke this board-center pose can make on each side and the closest approach that still has an inverse-kinematics solution. Both sides use that stroke. The closer pass uses that approach, and stays outside the 20 cm closest focus when the arm can reach it. If an edge cell or a corner cell is still empty after the path, the host reads both eyes and steers the sheet into that cell.</p>
       <table>
-        <tr><th>Order</th><th>Poses</th><th>Count</th></tr>
-        <tr><td>1</td><td>Board center, head-on, about 50 cm</td><td>1</td></tr>
-        <tr><td>2</td><td>Camera-frame slides: sheet left 40 mm, sheet right 40 mm, sheet left 120 mm, sheet left 180 mm, up 80 mm, down 100 mm, up 110 mm, down 150 mm, and the four corners of those far slides</td><td>12</td></tr>
-        <tr><td>3</td><td>Closer: 120 mm, 170 mm, and 200 mm toward the sheet</td><td>3</td></tr>
-        <tr><td>4</td><td>Closer slides near 30 cm, including the lower-right and upper-right corners</td><td>11</td></tr>
-        <tr><td>5</td><td>One closer upper-right corner with a 12° tilt, then four 12° tilts at the closer distance</td><td>5</td></tr>
-        <tr><td>6</td><td>Back near 50 cm: 30 mm farther and 40 mm closer</td><td>2</td></tr>
-        <tr><td>7</td><td>Tilts at center: pitch and yaw at ±12° and ±18°, the four 12° combinations, and the four combinations of 18° with 10°</td><td>16</td></tr>
+        <tr><th>Order</th><th>Poses</th></tr>
+        <tr><td>1</td><td>Board center, head-on, about 40 cm</td></tr>
+        <tr><td>2</td><td>Camera-frame slides to half and full measured stroke on the left, right, up, and down, and the four corners of the full slides</td></tr>
+        <tr><td>3</td><td>Closest reachable approach, then slides and the four corners at that depth</td></tr>
+        <tr><td>4</td><td>Four 12° tilts at the closer distance</td></tr>
+        <tr><td>5</td><td>Back near 40 cm: one step farther and one step closer</td></tr>
+        <tr><td>6</td><td>Tilts at center: pitch and yaw at ±12° and ±18°, the four 12° combinations, and the four combinations of 18° with 10°</td></tr>
+        <tr><td>7</td><td>Corner recovery: live eyes steer the sheet into any edge or corner cell still empty</td></tr>
       </table>
       <p>If a pose has no inverse-kinematics solution that keeps the taught elbow, the host tries the same direction at 0.75, 0.50, 0.33, and 0.20 of the offset, then skips the pose. A pose where either eye has fewer than 8 corners is skipped. The host walks the whole list. It does not stop after 18 views. The solve still needs at least 16 paired views.</p>
     </div>
@@ -210,7 +213,7 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>Solve</h2>
-      <p>The model is OpenCV fisheye. Each eye is solved alone with <code>cv2.fisheye.calibrate</code>, flags <code>CALIB_RECOMPUTE_EXTRINSIC</code> and <code>CALIB_FIX_SKEW</code>. The starting camera matrix uses 597 px on Two SC233HGS, 639 px on Two AR0235, and the image center. The starting distortion is zero. If the full view set fails, the solver retries every other view. Each eye needs at least 16 usable views.</p>
+      <p>The model is OpenCV fisheye. Each eye is solved alone with <code>cv2.fisheye.calibrate</code>, flags <code>CALIB_RECOMPUTE_EXTRINSIC</code> and <code>CALIB_FIX_SKEW</code>. The starting camera matrix uses 597 px on Two SC233HGS, 639 px on Two AR0235, 814 px on Two OX05B1S, and the image center. The starting distortion is zero. If the full view set fails, the solver retries every other view. Each eye needs at least 16 usable views.</p>
       <p>The stereo solve keeps only corner IDs that both eyes see. OpenCV fisheye stereo calibration needs the same corner count in every retained view, so the solver intersects the IDs across the retained views. If that intersection has fewer than 8 corners, it drops the sparsest views until at least 16 views share at least 8 corners. The intrinsics stay fixed (<code>CALIB_FIX_INTRINSIC</code>). The result is one rotation and one translation. The baseline is the length of that translation.</p>
       <p>The page then shows left error, right error, stereo error, baseline, whether the SoM write was verified, and the paired-view count. The three errors are reprojection errors in pixels.</p>
     </div>
@@ -231,7 +234,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td><code>T_mm</code></td><td>Stereo translation in millimetres</td></tr>
         <tr><td><code>baseline_mm</code></td><td>Length of <code>T_mm</code></td></tr>
         <tr><td><code>eye_distance_mm</code></td><td>73.0</td></tr>
-        <tr><td><code>chart_distance_mm</code></td><td>500</td></tr>
+        <tr><td><code>chart_distance_mm</code></td><td>400</td></tr>
         <tr><td><code>rms_left</code>, <code>rms_right</code>, <code>rms_stereo</code></td><td>Reprojection errors in pixels</td></tr>
         <tr><td><code>reprojection_px</code></td><td>The same three errors</td></tr>
       </table>
@@ -274,7 +277,8 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>Board-center joints, degrees</td><td>−61.040, −110.224, 83.281, 26.183, 115.185, −0.122</td></tr>
       </table>
       <p>The datasheet stereo baseline of the board is 75.0 mm. The solve uses 73.0 mm as the stored eye distance. The baseline in the file is the length of the solved translation. The rest and board-center joints above are the poses of that one cell. Teach a new cell from its own rest point and its own sheet.</p>
-      <p>Two AR0235 uses the same 50-pose path, the same corner cells, and the same files. The starting focal length on that image is 639 px. A finished AR0235 solve writes the numbers measured on that board. Do not copy the SC233HGS file onto an AR0235 board.</p>
+      <p>Two AR0235 uses the same measured-stroke path, the same corner cells, and the same files. The starting focal length on that image is 639 px. A finished AR0235 solve writes the numbers measured on that board. Do not copy the SC233HGS file onto an AR0235 board.</p>
+      <p>Two OX05B1S uses the same measured-stroke path, the same corner cells, and the same files. The starting focal length on that image is 814 px. A finished OX05B1S solve writes the numbers measured on that board. Do not copy the SC233HGS file or the AR0235 file onto an OX05B1S board.</p>
     </div>
   </section>
 
@@ -288,7 +292,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <img src="assets/focus-fisheye.png" alt="Focus test with 15 slanted squares and both rising scales marked on each eye">
         <figcaption>Focus test on the fisheye chart. Each eye marks the 15 slanted squares, the line reading, and both rising scales. The numbers on the page are that live reading. They are not a stored calibration file.</figcaption>
       </figure>
-      <p>The camera routes are <code>/focus/start</code>, <code>/focus/stat</code>, and <code>/focus/stop</code>. The chart picture is <code>/iso12233.png</code>. The measurement program is <code>tools/ego_mtf.py</code>. Two SC233HGS and Two AR0235 both serve these routes. The picture above is the Two SC233HGS page.</p>
+      <p>The camera routes are <code>/focus/start</code>, <code>/focus/stat</code>, and <code>/focus/stop</code>. The chart picture is <code>/iso12233.png</code>. The measurement program is <code>tools/ego_mtf.py</code>. Two SC233HGS, Two AR0235, Two OX05B1S, and One SC233HGS serve these routes. On One SC233HGS the chart fills the one live image. The picture above is the Two SC233HGS page.</p>
     </div>
   </section>
 
@@ -345,11 +349,11 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td><code>POST /cobot/hold</code></td><td>Leave drag teach and enable motion</td></tr>
         <tr><td><code>POST /cobot/save-rest</code></td><td>Save the current pose as rest</td></tr>
         <tr><td><code>POST /cobot/save-center</code></td><td>Save the current pose as board center</td></tr>
-        <tr><td><code>POST /cobot/suggest-center</code></td><td>Compute a facing pose at 50 cm. Send <code>{"move": true}</code> to move and save</td></tr>
+        <tr><td><code>POST /cobot/suggest-center</code></td><td>Compute a facing pose at 40 cm. Send <code>{"move": true}</code> to move and save</td></tr>
         <tr><td><code>POST /cobot/goto-rest</code></td><td>Move to rest</td></tr>
         <tr><td><code>POST /cobot/goto-center</code></td><td>Level the camera, then move to board center</td></tr>
         <tr><td><code>POST /cobot/level</code></td><td>Level the camera with joint 6</td></tr>
-        <tr><td><code>POST /cobot/board</code></td><td>Change the chart fields used by the detector. Distance stays 500 mm</td></tr>
+        <tr><td><code>POST /cobot/board</code></td><td>Change the chart fields used by the detector. Distance stays 400 mm</td></tr>
         <tr><td><code>POST /cobot/start</code></td><td>Run the pose list and solve</td></tr>
         <tr><td><code>POST /cobot/stop</code></td><td>Stop and hold the current pose</td></tr>
       </table>

@@ -16,6 +16,14 @@ import time
 from collections import deque
 
 W, H = 1920, 1200
+KNOWN_SIZES = (
+    (2592, 1944),
+    (1920, 1200),
+    (1296, 972),
+    (1280, 800),
+    (960, 600),
+    (640, 480),
+)
 FOCUS_PATH = "/userdata/ego_focus.json"
 DISTANCE_MM = 500
 OVERSAMPLE = 4
@@ -28,15 +36,38 @@ FIELD_HOLD = 0.55
 HIST = 5
 
 
-def _y(nv12, w: int = W, h: int = H):
+def frame_size(frame) -> tuple[int, int]:
+    """Width and height of a Y plane or an NV12 frame."""
+    if getattr(frame, "ndim", 0) == 2:
+        h, w = frame.shape[:2]
+        return int(w), int(h)
+    n = len(frame)
+    for w, h in KNOWN_SIZES:
+        if n == w * h or n == w * h * 3 // 2:
+            return w, h
+    for w, h in KNOWN_SIZES:
+        if n >= w * h * 3 // 2:
+            return w, h
+    return W, H
+
+
+def use_frame(frame) -> tuple[int, int]:
+    global W, H
+    W, H = frame_size(frame)
+    return W, H
+
+
+def _y(nv12, w: int = 0, h: int = 0):
     import numpy as np
 
+    if not w or not h:
+        w, h = frame_size(nv12)
     n = w * h
     buf = nv12[:n] if not isinstance(nv12, memoryview) else nv12[:n]
     return np.frombuffer(buf, dtype=np.uint8, count=n).reshape(h, w)
 
 
-def _rgb(nv12, w: int = W, h: int = H):
+def _rgb(nv12, w: int = 0, h: int = 0):
     """Full color frame. The line and edge measures use luma; color needs chroma."""
     import numpy as np
 
@@ -44,6 +75,8 @@ def _rgb(nv12, w: int = W, h: int = H):
         import cv2
     except Exception:
         return None
+    if not w or not h:
+        w, h = frame_size(nv12)
     n = w * h * 3 // 2
     if nv12 is None or len(nv12) < n:
         return None
@@ -1629,6 +1662,7 @@ def measure_eye(frame) -> dict:
         "chart": None,
         "sites": {},
     }
+    use_frame(frame)
     y = frame if getattr(frame, "ndim", 0) == 2 else _y(frame)
     rgb = None if getattr(frame, "ndim", 0) == 2 else _rgb(frame)
     spirals = find_spirals(y)

@@ -1,6 +1,10 @@
+1.3.7
+
+本版本是 CameVision Ego 单传感器。单 SC233HGS 是 1.3.7 镜像。固件名称是 1.3.7。标定页对 CAM0 和 IMU0 使用相同的开始、对焦测试和协作臂菜单。一次完成的手动标定写入 /userdata/camevision/npu_depth.json。一次完成的 CAM0 协作臂求解写入 /userdata/camevision/charuco_calib.json。姿态检测在 NPU 上运行。俯视是从手上方看，标出从肘到指尖的手臂。腕下是相机挂在腕关节下方，跟随手指。姿态代码见 NPU 算法页。
+
 1.3.6
 
-本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 50 cm 处朝向 15×11 的 ChArUco 板，走 50 个位姿，并在两只眼睛都覆盖四个角格之后写入 /userdata/camevision/charuco_calib.json。同一页有鱼眼对焦测试，使用增强的 ISO 12233 图卡：15 个斜方格和两条上升刻度。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 AR0235 带有相同的标定页、50 个位姿的协作臂路径和鱼眼对焦测试。双 OX05B1S 和单 SC233HGS 仍是 1.3.5 软件包里的镜像。
+本版本替换 1.3.5。双 SC233HGS 是新镜像。固件名称是 1.3.6。标定页有协作臂路径。协作臂固定相机，在 40 cm 处朝向 15×11 的 ChArUco 板，走 50 个位姿，并在两只眼睛都覆盖四个角格之后写入 /userdata/camevision/charuco_calib.json。同一页有鱼眼对焦测试，使用增强的 ISO 12233 图卡：15 个斜方格和两条上升刻度。主机程序是 ego_hitbot.py 和 ego_cobot_cal.py。手动标定仍写入 /userdata/camevision/npu_depth.json。双 AR0235 带有相同的标定页、50 个位姿的协作臂路径和鱼眼对焦测试。AR0235 起始焦距是 639 px。双 OX05B1S 带有相同的标定页、50 个位姿的协作臂路径和鱼眼对焦测试。OX05B1S 起始焦距是 814 px。
 
 1.3.5
 

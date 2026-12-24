@@ -1619,10 +1619,120 @@ def load_cal_page() -> bytes:
 
 
 CAL_PAGE = load_cal_page()
+FOCUS = None
+
+
+def load_iso_chart() -> bytes:
+    for path in ("/userdata/iso12233.png", os.path.join(os.path.dirname(__file__), "iso12233.png")):
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+            if data:
+                return data
+        except OSError:
+            continue
+    return b""
+
+
+ISO_CHART = load_iso_chart()
 
 
 def eyes():
     return shared.get(LEFT_KEY), shared.get(RIGHT_KEY)
+
+
+def _ox_live_wh() -> tuple[int, int]:
+    try:
+        text = open("/tmp/ox-wh", encoding="ascii").read().strip()
+        w_txt, h_txt = text.split("x")
+        return int(w_txt), int(h_txt)
+    except (OSError, ValueError):
+        return 2592, 1944
+
+
+_CAL_SIZES = (
+    (2592, 1944),
+    (1296, 972),
+    (640, 480),
+    (1920, 1200),
+    (1280, 800),
+    (960, 600),
+)
+
+
+def _cal_wh() -> tuple[int, int]:
+    if shared.get("sensor") == "OX05B1S":
+        return _ox_live_wh()
+    return CAM_W, CAM_H
+
+
+def _wh_from_frame(frame) -> tuple[int, int]:
+    n = len(frame)
+    for w, h in _CAL_SIZES:
+        if n == w * h or n == w * h * 3 // 2:
+            return w, h
+    return _cal_wh()
+
+
+def _bgr_to_nv12(bgr) -> bytes:
+    import cv2
+    import numpy as np
+
+    h, w = bgr.shape[:2]
+    i420 = cv2.cvtColor(bgr, cv2.COLOR_BGR2YUV_I420)
+    flat = np.ascontiguousarray(i420).reshape(-1)
+    y = flat[: w * h]
+    u = flat[w * h : w * h + (w * h) // 4].reshape(h // 2, w // 2)
+    v = flat[w * h + (w * h) // 4 :].reshape(h // 2, w // 2)
+    nv = np.empty(w * h * 3 // 2, dtype=np.uint8)
+    nv[: w * h] = y
+    uv = nv[w * h :].reshape(h // 2, w)
+    uv[:, 0::2] = u
+    uv[:, 1::2] = v
+    return nv.tobytes()
+
+
+def _ox_snap_nv12(key: str):
+    """Decode the live OX JPEG. The ISP page publishes pictures, not an NV12 ring."""
+    with lock:
+        jpg = latest.get(key) or b""
+    if not jpg:
+        return None
+    try:
+        import cv2
+        import numpy as np
+    except Exception:
+        return None
+    img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    return _bgr_to_nv12(img)
+
+
+def focus_meter():
+    global FOCUS
+    if FOCUS is None:
+        import ego_mtf
+
+        FOCUS = ego_mtf.FocusMeter()
+    return FOCUS
+
+
+def focus_loop() -> None:
+    """ISO 12233 measurement on the live OX picture while the focus test is open."""
+    while True:
+        meter = FOCUS
+        if meter is None or not meter.running:
+            time.sleep(0.08)
+            continue
+        shared["want_raw"] = time.monotonic()
+        left = _ox_snap_nv12("ov0")
+        right = _ox_snap_nv12("ov1")
+        if not left or not right:
+            time.sleep(0.05)
+            continue
+        meter.update(left, right)
+        time.sleep(0.08)
 
 
 def _median(vals):
@@ -1819,16 +1929,26 @@ ZONE_HINT = {
 
 
 def display_xy(x: float, y: float):
-    """Map full-res sensor pixels to the 180-rotated preview the user sees."""
-    return (CAM_W - 1 - x, CAM_H - 1 - y)
+    """Map full-res sensor pixels to the preview the user sees."""
+    w, h = _cal_wh()
+    try:
+        rot = int(CFG.get("rotate") or 0)
+    except (TypeError, ValueError):
+        rot = 0
+    if rot == 360:
+        rot = 0
+    if rot == 180:
+        return (w - 1 - x, h - 1 - y)
+    return (x, y)
 
 
 def zone_of(corners) -> str:
+    w, h = _cal_wh()
     cx = sum(p[0] for p in corners) / len(corners)
     cy = sum(p[1] for p in corners) / len(corners)
     dx, dy = display_xy(cx, cy)
-    col = 0 if dx < CAM_W * 0.38 else (2 if dx > CAM_W * 0.62 else 1)
-    row = 0 if dy < CAM_H * 0.38 else (2 if dy > CAM_H * 0.62 else 1)
+    col = 0 if dx < w * 0.38 else (2 if dx > w * 0.62 else 1)
+    row = 0 if dy < h * 0.38 else (2 if dy > h * 0.62 else 1)
     return (("TL", "TC", "TR"), ("ML", "C", "MR"), ("BL", "BC", "BR"))[row][col]
 
 
@@ -1849,15 +1969,17 @@ def cal_status() -> dict:
         cx = sum(p[0] for p in corners) / len(corners)
         cy = sum(p[1] for p in corners) / len(corners)
         dx, dy = display_xy(cx, cy)
-        bu, bv = dx / float(CAM_W), dy / float(CAM_H)
+        cw, ch = _cal_wh()
+        bu, bv = dx / float(cw), dy / float(ch)
+    cw, ch = _cal_wh()
     return {
         "running": cal["running"],
         "cols": cal["cols"],
         "rows": cal["rows"],
         "square_mm": cal["square_mm"],
         "distance_mm": cal["distance_mm"],
-        "cap_w": CAM_W,
-        "cap_h": CAM_H,
+        "cap_w": cw,
+        "cap_h": ch,
         "need": cal["need"],
         "good": cal["good"],
         "zones": have,
@@ -1872,6 +1994,7 @@ def cal_status() -> dict:
         "msg": cal["msg"],
         "corners_l": cal.get("last_l") or [],
         "corners_r": cal.get("last_r") or [],
+        "rotate": int(CFG.get("rotate") or 0),
         "npu": 1,
         "np": 1 if _np_ok() else 0,
         "cv": 1 if _cv_ok() else 0,
@@ -1985,8 +2108,8 @@ def compute_calib() -> dict:
         "dy": dy,
         "f_px": f_px,
         "samples": len(samples),
-        "w": W,
-        "h": H,
+        "w": _cal_wh()[0],
+        "h": _cal_wh()[1],
     }
     obs = shared.get("npu_obs") or {}
     npu = {
@@ -2010,16 +2133,24 @@ def compute_calib() -> dict:
 
 
 def _gray1920(nv12):
-    return bytes(nv12[: CAM_W * CAM_H])
+    w, h = _wh_from_frame(nv12)
+    need = w * h
+    if len(nv12) < need:
+        w, h = _cal_wh()
+        need = w * h
+    return bytes(nv12[:need])
 
 
 def find_board_cv(gray, cols: int, rows: int):
-    """On-board lock on 1920 Y. OpenCV first, numpy saddles as fallback."""
+    """On-board lock on the live Y plane. OpenCV first, numpy saddles as fallback."""
     try:
         import numpy as np
     except Exception:
         return find_chessboard(gray, cols, rows)
-    img = np.frombuffer(gray, dtype=np.uint8).reshape(CAM_H, CAM_W)
+    w, h = _wh_from_frame(gray)
+    if len(gray) < w * h:
+        w, h = _cal_wh()
+    img = np.frombuffer(gray, dtype=np.uint8).reshape(h, w)
     try:
         import cv2
     except Exception:
@@ -2033,7 +2164,11 @@ def find_board_cv(gray, cols: int, rows: int):
         )
         work = img
         if img.shape[1] > 1400:
-            work = cv2.resize(img, (960, 600), interpolation=cv2.INTER_AREA)
+            work = cv2.resize(
+                img,
+                (max(2, img.shape[1] // 2), max(2, img.shape[0] // 2)),
+                interpolation=cv2.INTER_AREA,
+            )
         try:
             clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
             work = clahe.apply(work)
@@ -2105,7 +2240,11 @@ def cal_loop() -> None:
                 cal["hint"] = "Live preview is on. Press Start, then move the device around the board."
             time.sleep(0.08)
             continue
-        left, right = eyes()
+        if shared.get("sensor") == "OX05B1S":
+            left = _ox_snap_nv12("ov0")
+            right = _ox_snap_nv12("ov1")
+        else:
+            left, right = eyes()
         if not left or not right:
             cal["hint"] = "Waiting for both cameras…"
             time.sleep(0.03)
@@ -5479,6 +5618,8 @@ def send_mjpeg(conn: socket.socket, key: str) -> None:
         seen = -1
         idle_check = time.monotonic()
         while True:
+            if key in ("ov0", "ov1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 seq = int(shared.get("live_seq_" + key) or 0)
                 jpg = latest.get(key) or b""
@@ -7118,6 +7259,23 @@ def handle(conn: socket.socket) -> None:
         if path in (b"/brand.png", b"/logo.png"):
             _send(conn, b"image/png", LOGO)
             return
+        if path == b"/iso12233.png":
+            if ISO_CHART:
+                _send(conn, b"image/png", ISO_CHART)
+            else:
+                conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            return
+        if path == b"/focus/stat":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().status()).encode())
+            return
+        if path == b"/focus/start":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().start()).encode())
+            return
+        if path == b"/focus/stop":
+            _send(conn, b"application/json", json.dumps(focus_meter().stop()).encode())
+            return
         if path in (b"/cal", b"/cal/", b"/calib"):
             shared["want_raw"] = time.monotonic()
             _send(conn, b"text/html; charset=utf-8", CAL_PAGE)
@@ -7296,6 +7454,8 @@ def handle(conn: socket.socket) -> None:
             b"/snapr1": "raw1",
         }.get(path)
         if snap:
+            if snap in ("ov0", "ov1", "raw0", "raw1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 jpg = latest[snap]
             if not jpg:
@@ -7641,6 +7801,7 @@ def _ox_set_stat() -> None:
         "c1": c1,
         "w": ow,
         "h": oh,
+        "sensor": "OX05B1S",
         "trig": 1,
         "rec_on": 1 if shared.get("rec_on") else 0,
         "rec_storage": str(shared.get("rec_storage") or ""),
@@ -8105,11 +8266,15 @@ def _ox_cfg_boot() -> None:
 
 
 def main() -> int:
-    global CAL_PAGE, LOGO, BW, BH, ND, TH, SCALE, LUT_Y, LUT_U, LUT_V
+    global CAL_PAGE, LOGO, BW, BH, ND, TH, SCALE, LUT_Y, LUT_U, LUT_V, CALIB_PATH, ISO_CHART
     if _ox_board():
         _ox_page()
         CAL_PAGE = load_cal_page()
         LOGO = load_logo()
+        ISO_CHART = load_iso_chart()
+        CALIB_PATH = "/userdata/camevision/ox05b1s-calib.json"
+        shared["sensor"] = "OX05B1S"
+        load_calib()
         _ox_cfg_boot()
         _ox_ae["hdr"] = bool(CFG.get("hdr"))
         try:
@@ -8135,6 +8300,8 @@ def main() -> int:
         _ox_load_driver()
         _ox_engine()
         threading.Thread(target=_ox_feed, daemon=True).start()
+        threading.Thread(target=cal_loop, daemon=True).start()
+        threading.Thread(target=focus_loop, daemon=True).start()
         print("OX05B1S ISP demo", flush=True)
         serve()
         return 0

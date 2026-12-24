@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NPU 算法 · CameVision EGO · Camemake</title>
+  <meta name="description" content="CameVision NPU 算法。版本 1.3.7 在单 SC233HGS 上加入姿态检测：俯视和腕下。">
+  <link rel="canonical" href="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
+  <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
+  <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
+  <link rel="alternate" hreflang="x-default" href="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CameVision EGO">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="NPU 算法 · CameVision EGO · Camemake">
+  <meta property="og:description" content="CameVision NPU 算法。版本 1.3.7 在单 SC233HGS 上加入姿态检测：俯视和腕下。">
+  <meta property="og:url" content="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
+  <meta property="og:image" content="https://camemake.github.io/CameVision-EGO-Camera/assets/ego-pcb-cameras.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="../assets/camemake-logo.png">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="plate" href="index.html"><img src="../assets/camemake-logo.png" alt="Camemake"></a>
+      <div class="titles">
+        <b>CameVision Ego</b>
+        <span>Camemake 立体视觉 · NPU</span>
+      </div>
+      <nav>
+        <a href="index.html">产品</a>
+        <a href="start.html">入门</a>
+        <a href="flash.html">烧录</a>
+        <a href="hardware.html">硬件</a>
+        <a href="mechanical.html">结构</a>
+        <a href="optics.html">光学</a>
+        <a href="software.html">软件</a>
+        <a href="calibration.html">标定</a>
+        <a class="active" href="npu.html">NPU</a>
+        <a href="datasheet.html">规格书</a>
+      </nav>
+      <div class="lang"><a href="../npu.html">EN</a><a class="on" href="npu.html">中文</a></div>
+      <a class="buy" href="https://www.camemake.eu/shop/cv-ego01-os-camevision-ego-dual-global-shutter-ai-stereo-camera-2414">购买 EGO</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="kicker">单 SC233HGS · 版本 1.3.7</div>
+      <h1>NPU 算法</h1>
+      <p class="lead">RV1126B NPU 运行板上模型。姿态检测是本页的第一个算法。它运行在 CameVision Ego 单传感器上。</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>代码位置</h2>
+      <table>
+        <tr><th>文件</th><th>作用</th></tr>
+        <tr><td><code>camera-single/cv_ego_pose.py</code></td><td>NPU 姿态模块。加载三个 RKNN 模型，运行俯视或腕下推理，并返回关节点。</td></tr>
+        <tr><td><code>camera-single/ego_stereo.py</code></td><td>现场页。启动 <code>pose_loop</code>，提供 <code>GET /pose</code>，并绘制叠加。</td></tr>
+        <tr><td><code>camera-single/models/yolov8n-pose.rknn</code></td><td>身体姿态。输入 640×640。肘和腕。</td></tr>
+        <tr><td><code>camera-single/models/palm_detection.rknn</code></td><td>手掌检测。输入 192×192。</td></tr>
+        <tr><td><code>camera-single/models/handpose.rknn</code></td><td>手部关节点。输入 224×224。从腕到指尖共 21 点。</td></tr>
+        <tr><td><code>camera-single/cv_ego_distance.py</code></td><td>从 <code>GET /stat</code> 读取深度页的五个毫米点。这和姿态分开。</td></tr>
+      </table>
+      <p>在相机上，同样的文件位于 <code>/userdata</code> 和 <code>/userdata/models</code>。运行库是 <code>/oem/usr/lib/librknnrt.so</code>。现场页运行时，第二个进程不要打开 <code>/dev/video24</code>。读取现场页已经持有的干净彩色 JPEG。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>姿态检测</h2>
+      <p>版本 1.3.7 在单 SC233HGS 上加入姿态检测。姿态开始时是关。顶部菜单有姿态、俯视和腕下。俯视是从手上方看。腕下是相机挂在腕关节下方，看着手指。抓取时手可能被部分挡住。</p>
+      <p>俯视模式只保留从肘到指尖的手臂。腕下模式保留手和手指。彩色叠加由浏览器根据 <code>GET /pose</code> 绘制。深度画面在已旋转的深度图上绘制同一套骨架。</p>
+      <table>
+        <tr><th>控制</th><th>结果</th></tr>
+        <tr><td><code>POST /cfg</code> <code>pose=1</code> 或 <code>pose=0</code></td><td>打开或关闭姿态</td></tr>
+        <tr><td><code>POST /cfg</code> <code>pose_mode=top</code> 或 <code>pose_mode=wrist</code></td><td>选择检测模式</td></tr>
+        <tr><td><code>GET /cfg</code></td><td>包含 <code>pose</code> 和 <code>pose_mode</code></td></tr>
+        <tr><td><code>GET /pose</code></td><td>关节点、<code>on</code>、<code>mode</code>、<code>seq</code>、<code>ms</code> 和 <code>hz</code></td></tr>
+        <tr><td><code>GET /stat</code></td><td>姿态打开时包含 <code>pose_ms</code> 和 <code>pose_hz</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>俯视模式</h2>
+      <p><code>PoseNpu.infer(image, "top")</code> 是从手上方看。页面旋转先作用到画面上，因此模型看到的方向和现场画面相同。</p>
+      <ol>
+        <li>把旋转后的画面 letterbox 到 640×640，运行 <code>yolov8n-pose.rknn</code>。</li>
+        <li>保留分数至少 0.35 的最高分人体。左肘和左腕取 COCO 点 7 和 9，右肘和右腕取点 8 和 10。腕置信度至少 0.18。肘置信度至少 0.15。</li>
+        <li>对每条手臂，沿前臂裁切，先试上一次成功的旋转，再在 224×224 裁切上运行 <code>handpose.rknn</code>。</li>
+        <li>只有关节点手腕靠近该手臂手腕、并且指尖沿远离肘的方向继续越过手腕时，才保留这只手。</li>
+        <li>锁定之后，后续帧跟踪这只手，并每隔几帧刷新身体姿态。</li>
+        <li>锁定的手少于两只时，手掌检测可以再补一只手。</li>
+      </ol>
+      <p>身体模型输出三个头，<code>[1,65,80,80]</code>、<code>[1,65,40,40]</code>、<code>[1,65,20,20]</code>，以及关节点 <code>[1,17,3,8400]</code>。手部模型输出 21 个关节点、存在分数、左右手和世界坐标。手臂锁定之后，对外发布的 <code>handed</code> 是手臂侧。手掌检测得到的手使用模型的左右手。锁定两只手之后，身体模型保持 8 帧。否则保持 3 帧。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>腕下模式</h2>
+      <p><code>PoseNpu.infer(image, "wrist")</code> 用于挂在腕下的相机。这是从下方看手指。肘不在画面里，因此这个模式不运行身体模型。</p>
+      <ol>
+        <li>已有跟踪时，跟踪上一帧锁定的手。</li>
+        <li>否则在画面中部、肤色框和手掌框上搜索大裁切。这个模式的手掌检测分数是 0.18。</li>
+        <li>在这些裁切上运行 <code>handpose.rknn</code>，先试上一次旋转。一次搜索最多运行手部模型 8 次。只有关节点跨度至少为 <code>max(48, 0.20 × min(高, 宽))</code>，并且指尖跨度至少是该值的 0.45 时，才保留结果。</li>
+        <li>搜索失败后跳过后面 2 帧。抓取挡住手指时，保留上一帧手部姿态 6 次未命中。</li>
+      </ol>
+      <p>腕下模式返回的 <code>arms</code> 是空列表。对外发布的 <code>handed</code> 是 <code>wrist</code>。手部关节点仍包含腕点和五个指尖：拇指 4、食指 8、中指 12、无名指 16、小指 20。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2><code>GET /pose</code></h2>
+      <p>姿态在旋转后的画面上运行。<code>turn_pose</code> 再把关节点映射回原始 CAM0 画面，1920×1200。现场画布保存这张未旋转的 JPEG，并用 CSS 和画面一起旋转，因此这些坐标可以直接画在叠加层上。</p>
+      <pre>{
+  "on": true,
+  "mode": "top",
+  "seq": 18,
+  "ms": 82.0,
+  "hz": 9.3,
+  "people": 1,
+  "arms": [
+    {"side": "right", "elbow": [x, y, conf], "wrist": [x, y, conf]}
+  ],
+  "hands": [
+    {
+      "score": 0.97,
+      "handed": "right",
+      "wrist": [x, y],
+      "landmarks": [[x, y], "... 21 points"],
+      "tips": [{"name": "thumb", "x": x, "y": y}]
+    }
+  ]
+}</pre>
+      <p>姿态关闭时，<code>GET /pose</code> 返回 <code>on</code> 为 false，关节点列表为空。<code>mode</code> 保持上一次选择的模式。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>在这份代码上开发</h2>
+      <p>在相机上从 <code>cv_ego_pose.py</code> 导入 <code>PoseNpu</code>。传入已经做过页面旋转的 BGR 画面，以及 <code>"top"</code> 或 <code>"wrist"</code>。返回值使用这张旋转后的画面。调用 <code>turn_pose(pose, width, height, rot)</code> 把关节点映射回原始 CAM0 画面，这就是 <code>GET /pose</code> 发布的坐标。</p>
+      <pre>from cv_ego_pose import PoseNpu
+
+npu = PoseNpu()
+pose = npu.infer(bgr, "top")
+# pose["arms"], pose["hands"], pose["mode"]</pre>
+      <p>不要再启动第二个相机读取进程。使用现场页路由，或者只停止现场页，运行模型，然后再启动 <code>/userdata/camevision-stereo.sh</code>。保持 <code>ego_led_status.py</code> 运行。</p>
+      <p>要增加另一个 NPU 算法，把 RKNN 文件放到 <code>camera-single/models/</code>，用同一条 <code>librknnrt</code> 路径加载，并把结果发布到新的 HTTP 路由，或放在 <code>GET /pose</code> 旁边。输入保持现场彩色画面。本版本的姿态模型是 RV1126B 的 FP16 RKNN 文件。</p>
+      <p>HTTP 路由见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/API.md">agent/API.md</a>。现场页字段见 <a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/agent/FRONTEND.md">agent/FRONTEND.md</a>。</p>
+    </div>
+  </section>
+</body>
+</html>

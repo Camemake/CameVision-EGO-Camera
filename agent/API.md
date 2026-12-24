@@ -19,6 +19,7 @@ POST bodies are `application/x-www-form-urlencoded`, except the calibration rout
 | --- | --- | --- |
 | GET | `/` | Live page HTML |
 | GET | `/stat` | JSON status. `c0` and `c1` are the camera rates. `pv0` and `pv1` are the preview rates. |
+| GET | `/pose` | One SC233HGS elbow, wrist, hand, and finger landmarks. `mode` is `top` or `wrist`. `on` is false while the Pose switch is off. |
 | GET | `/snap0` | One JPEG from CAM0. Starts with FFD8 and ends with FFD9. |
 | GET | `/snap1` | One JPEG from CAM1 on a stereo image |
 | GET | `/snapx` or `/depth` | Depth JPEG |
@@ -97,11 +98,11 @@ Phone recording routes are `/record/phone/start`, `/record/phone/start-sd`, and 
 | POST | `/cal/stop` | Finish. Writes `/userdata/camevision/npu_depth.json` when there are enough samples. |
 | POST | `/cal/reset` | Clear the calibration file |
 
-Manual stop writes `/userdata/ego_calib.json` and `/userdata/camevision/npu_depth.json`. On Two AR0235, manual stop writes `/userdata/camevision/ar0235-calib.json` and `/userdata/camevision/npu_depth.json`. Reset on Two AR0235 deletes `/userdata/camevision/ar0235-calib.json`.
+Manual stop writes `/userdata/ego_calib.json` and `/userdata/camevision/npu_depth.json`. On Two AR0235, manual stop writes `/userdata/camevision/ar0235-calib.json` and `/userdata/camevision/npu_depth.json`. Reset on Two AR0235 deletes `/userdata/camevision/ar0235-calib.json`. On Two OX05B1S, manual stop writes `/userdata/camevision/ox05b1s-calib.json` and `/userdata/camevision/npu_depth.json`. Reset on Two OX05B1S deletes `/userdata/camevision/ox05b1s-calib.json`.
 
 Cobot calibration runs on the PC at `127.0.0.1:8082`. The procedure and the host routes are on the Calibration page and in `camera/COBOT.md`. A finished cobot solve writes `/userdata/charuco_calib.json` and `/userdata/camevision/charuco_calib.json`.
 
-The focus test is on the same calibration page for Two SC233HGS and Two AR0235. `POST /focus/start` starts it, `GET /focus/stat` reads the fisheye field, and `POST /focus/stop` stops it. The chart is `/iso12233.png`. Two AR0235 `GET /stat` includes `"sensor":"AR0235"`.
+The focus test is on the same calibration page for Two SC233HGS, Two AR0235, Two OX05B1S, and One SC233HGS. `POST /focus/start` starts it, `GET /focus/stat` reads the fisheye field, and `POST /focus/stop` stops it. The chart is `/iso12233.png`. Two AR0235 `GET /stat` includes `"sensor":"AR0235"`. Two OX05B1S `GET /stat` includes `"sensor":"OX05B1S"`. One SC233HGS `GET /stat` includes `"single": 1`. On that image, manual calibration measures CAM0 square spacing at the entered distance and writes `/userdata/ego_calib.json` and `/userdata/camevision/npu_depth.json`. Depth uses CAM0 and IMU0. The page calculates the second view from CAM0, levels it with IMU0 roll, and matches the pair. `GET /stat` reports `kind` `stereo-imu` while that map is running. After the cobot calibration file exists, Fine depth reports `kind` `npu-fine`, and depth `GET /stat` includes `depth_center_mm`. Depth `GET /stat` also includes `depth_points`, five fixed readings, and `depth_point_unit`. After that file, the unit is `mm`. The live depth picture does not draw those points. `camera-single/cv_ego_distance.py` reads them. On One SC233HGS, Pose starts off. `POST /cfg` with `pose=1` turns it on. `pose_mode=top` is the view from above the hand. `pose_mode=wrist` is the camera hanging under the wrist. `GET /pose` then returns the landmarks and the active `mode`. The pose code is in [NPU.md](NPU.md). The cobot host reads `/snap0` and IMU0 on that image and writes `/userdata/camevision/charuco_calib.json` only after a finished CAM0 solve. Depth in millimetres uses that file and IMU0.
 
 ## IMU port 8083
 

@@ -301,6 +301,7 @@ struct dem_job {
 };
 
 static void tone_row(const uint8_t *a, uint8_t *o, int pairs);
+static void full_tone_row(const uint8_t *a, uint8_t *o);
 
 static void full_fast_range(const uint8_t *raw, uint8_t *yuyv, int y0, int y1)
 {
@@ -311,7 +312,7 @@ static void full_fast_range(const uint8_t *raw, uint8_t *yuyv, int y0, int y1)
 	for (y = y0; y + 1 < y1; y += 2) {
 		uint8_t *o = yuyv + (size_t)y * W * 2;
 
-		tone_row(raw + (size_t)y * STRIDE, o, W / 2);
+		full_tone_row(raw + (size_t)y * STRIDE, o);
 		memcpy(o + W * 2, o, (size_t)W * 2);
 	}
 }
@@ -463,6 +464,68 @@ static void tone_row(const uint8_t *a, uint8_t *o, int pairs)
 		o[1] = uu < 0 ? 0 : uu > 255 ? 255 : uu;
 		o[3] = vv < 0 ? 0 : vv > 255 ? 255 : vv;
 		o += 4;
+	}
+}
+
+/* Full-width row. tone_row halves the width, so the full frame cannot use it.
+ * Even row is R G B G. Each group of four sensor pixels becomes four YUYV pixels. */
+static void full_tone_row(const uint8_t *a, uint8_t *o)
+{
+	uint16_t rv[648], bv[648], g0v[648], g1v[648];
+	int i, g;
+
+	for (i = 0, g = 0; i < 648; i++, g += 5) {
+		rv[i] = a[g] | ((a[g + 1] & 3) << 8);
+		g0v[i] = (a[g + 1] >> 2) | ((a[g + 2] & 15) << 6);
+		bv[i] = (a[g + 2] >> 4) | ((a[g + 3] & 63) << 4);
+		g1v[i] = (a[g + 3] >> 6) | (a[g + 4] << 2);
+	}
+	for (i = 0; i < 648; i++) {
+		int r = (rv[i] - 72) * 54 >> 6;
+		int b = (bv[i] - 72) * 55 >> 6;
+		int ga = (g0v[i] - 72) * 30 >> 6;
+		int gb = (g1v[i] - 72) * 30 >> 6;
+		int gm, lum, s, rr, bb, y0, y1, uu, vv;
+
+		r = r < 0 ? 0 : r;
+		b = b < 0 ? 0 : b;
+		ga = ga < 0 ? 0 : ga;
+		gb = gb < 0 ? 0 : gb;
+		r = r < 190 + ((r - 190) >> 2) ? r : 190 + ((r - 190) >> 2);
+		b = b < 190 + ((b - 190) >> 2) ? b : 190 + ((b - 190) >> 2);
+		ga = ga < 190 + ((ga - 190) >> 2) ? ga : 190 + ((ga - 190) >> 2);
+		gb = gb < 190 + ((gb - 190) >> 2) ? gb : 190 + ((gb - 190) >> 2);
+		r = r > 255 ? 255 : r;
+		b = b > 255 ? 255 : b;
+		ga = ga > 255 ? 255 : ga;
+		gb = gb > 255 ? 255 : gb;
+		gm = (ga + gb) >> 1;
+		lum = (r + 2 * gm + b) >> 2;
+		s = 16 + (lum >> 2);
+		s = s > 28 ? 28 : s;
+		rr = lum + (r - lum) * s / 16;
+		bb = lum + (b - lum) * s / 16;
+		ga = lum + (ga - lum) * s / 16;
+		gb = lum + (gb - lum) * s / 16;
+		rr = rr < 0 ? 0 : rr > 255 ? 255 : rr;
+		bb = bb < 0 ? 0 : bb > 255 ? 255 : bb;
+		ga = ga < 0 ? 0 : ga > 255 ? 255 : ga;
+		gb = gb < 0 ? 0 : gb > 255 ? 255 : gb;
+		gm = (ga + gb) >> 1;
+
+		y0 = (77 * rr + 150 * ga + 29 * bb) >> 8;
+		y1 = (77 * rr + 150 * gb + 29 * bb) >> 8;
+		uu = 128 + ((-43 * rr - 85 * gm + 128 * bb) >> 8);
+		vv = 128 + ((128 * rr - 107 * gm - 21 * bb) >> 8);
+		o[0] = y0 < 0 ? 0 : y0 > 255 ? 255 : y0;
+		o[2] = y0 < 0 ? 0 : y0 > 255 ? 255 : y0;
+		o[4] = y1 < 0 ? 0 : y1 > 255 ? 255 : y1;
+		o[6] = y1 < 0 ? 0 : y1 > 255 ? 255 : y1;
+		o[1] = uu < 0 ? 0 : uu > 255 ? 255 : uu;
+		o[5] = uu < 0 ? 0 : uu > 255 ? 255 : uu;
+		o[3] = vv < 0 ? 0 : vv > 255 ? 255 : vv;
+		o[7] = vv < 0 ? 0 : vv > 255 ? 255 : vv;
+		o += 8;
 	}
 }
 

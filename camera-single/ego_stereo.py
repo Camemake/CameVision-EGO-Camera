@@ -268,6 +268,7 @@ PAGE = """<!doctype html>
   display:block;background:#111}
  .hud{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.88);color:#222;padding:8px 10px;
       border-radius:8px;font:12px Consolas,monospace;white-space:pre;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+ .hud.dmeas{top:52px;max-width:calc(100% - 20px)}
  .health{position:fixed;inset:0;z-index:30;background:rgba(26,22,18,.42);
   display:flex;align-items:flex-start;justify-content:center;overflow:auto}
  .health[hidden]{display:none}
@@ -309,7 +310,7 @@ PAGE = """<!doctype html>
   <select id="langpick" class="langpick" aria-label="Language"><option value="en">English</option><option value="zh">中文</option></select>
  </div>
  <div class="brandbar">
-  <div class="views"><button id="camtab" class="on" type="button" data-k="cameras">Cameras</button><button id="deptab" type="button" data-k="depth">Depth</button></div>
+  <div class="views"><button id="camtab" class="on" type="button" data-k="cameras">Cameras</button><button id="deptab" type="button" data-k="depth">Depth</button><button id="posetab" type="button" data-k="pose">Pose</button><button id="posetop" type="button" data-k="posetop">Top</button><button id="posewrist" type="button" data-k="posewrist">Wrist</button></div>
   <span id="recmsg">Checking the PC recorder...</span>
   <div class="acts">
    <a href="/cal" data-k="calibrate">Calibrate</a>
@@ -374,7 +375,7 @@ PAGE = """<!doctype html>
  <div class="pane"><img class="v" id="imgL" alt=""><div class="hud" id="h0">LEFT CAM1 IMU1</div></div>
  <div class="pane"><img class="v" id="imgR" alt=""><div class="hud" id="h1">RIGHT CAM0 IMU0</div></div>
 </div>
-<div class="bot"><img class="v" id="imgD" alt=""><div class="hud" id="hz">3D depth</div><div class="dwarn" id="dwarn"><span data-k="dwarn">Calibrate the cameras before trusting this depth.</span><a href="/cal" data-k="calibrate">Calibrate</a><button id="dwarnhide" type="button" data-k="hide">Hide</button></div></div>
+<div class="bot"><img class="v" id="imgD" alt=""><div class="hud" id="hz">3D depth</div><div class="hud dmeas" id="dmeas" hidden></div><div class="dwarn" id="dwarn"><span data-k="dwarn">Calibrate this camera before trusting the depth in millimetres.</span><a href="/cal" data-k="calibrate">Calibrate</a><button id="dwarnhide" type="button" data-k="hide">Hide</button></div></div>
 </div>
 <div class="health" id="timebox" hidden>
  <div class="hsheet">
@@ -411,11 +412,12 @@ python3 -c "import ego_time; ego_time.load_tz()"</pre>
 var LANG="en";
 var EN={
  subtitle:"Camemake single · SC233HGS · 1920×1200",
- china:"China UTC+8", cameras:"Cameras", depth:"Depth", calibrate:"Calibrate", health:"Health",
+ china:"China UTC+8", cameras:"Cameras", depth:"Depth", pose:"Pose", posetop:"Top", posewrist:"Wrist", calibrate:"Calibrate", health:"Health",
  sdrecord:"SD Record", record:"Record", stop:"Stop", checking:"Checking the PC recorder...",
  picture:"Picture", take:"View", link:"Link",
  exposure:"Exposure", gain:"Gain", again:"Analog gain", dgain:"Digital gain", isof:"analog × digital × 50", left:"Left", right:"Right", light:"Light", auto:"Auto", autoexp:"Auto exposure", off:"Off", dfps:"Depth FPS", dcolor:"Color", dacc:"Accuracy", dres:"Resolution",
- dwarn:"Calibrate the cameras before trusting this depth.", dwarnopt:"Warning", hide:"Hide",
+ dwarn:"Calibrate this camera before trusting the depth in millimetres.", dwarnopt:"Warning", hide:"Hide",
+ drel:"relative",
  djet:"Jet", dgray:"Gray", dheat:"Heat", dwhite:"White",
  dfast:"Fast", dmid:"Balanced", dfine:"Fine",
  fps:"FPS", size:"Size", turn:"Turn", eyes:"Eyes", swap:"Swap", search:"Search", apply:"Apply", on:"On",
@@ -461,11 +463,12 @@ var EN={
 };
 var ZH={
  subtitle:"Camemake 双目 · SC233HGS · 1920×1200",
- china:"中国 UTC+8", cameras:"相机", depth:"深度", calibrate:"标定", health:"健康",
+ china:"中国 UTC+8", cameras:"相机", depth:"深度", pose:"姿态", posetop:"俯视", posewrist:"腕下", calibrate:"标定", health:"健康",
  sdrecord:"SD 录制", record:"录制", stop:"停止", checking:"正在检查电脑录像…",
  picture:"画面", take:"视图", link:"连接",
  exposure:"曝光", gain:"增益", again:"模拟增益", dgain:"数字增益", isof:"模拟 × 数字 × 50", left:"左", right:"右", light:"灯光", auto:"自动", autoexp:"自动曝光", off:"关", dfps:"深度帧率", dcolor:"颜色", dacc:"精度", dres:"分辨率",
- dwarn:"使用深度前请先标定相机。", dwarnopt:"提示", hide:"隐藏",
+ dwarn:"使用毫米深度前请先标定这台相机。", dwarnopt:"提示", hide:"隐藏",
+ drel:"相对",
  djet:"彩虹", dgray:"灰度", dheat:"热力", dwhite:"白色",
  dfast:"快速", dmid:"均衡", dfine:"精细",
  fps:"帧率", size:"分辨率", turn:"旋转", eyes:"左右", swap:"对调", search:"搜索", apply:"应用", on:"开",
@@ -619,7 +622,7 @@ function blk(l,i,d,s,fps){
  return l+"  "+(i.bus||"")+"\\n"+(i.t_iso||d.t_iso||"")+
   "\\nIMU "+n(i.read_hz||d.read_hz,0)+" Hz   color "+n(fps==null?(s&&s.color_fps):fps,1)+" fps"+
   "\\n|a| "+n(i.a_g,3)+" g   w "+n(i.gx,1)+" "+n(i.gy,1)+" "+n(i.gz,1)+
-  "\\nbaseline 75.000 mm  "+(res.value||"1920x1200");
+  "\\n"+(window._single?"CAM0  IMU0  ":"baseline 75.000 mm  ")+(res.value||"1920x1200");
 }
 async function recWhere(){
  try{
@@ -800,7 +803,9 @@ async function t(){
  }
  if(s){
   var dr=(+s.heat_fps>0)?+s.heat_fps:((+s.depth_fps>0)?+s.depth_fps:0);
-  hz.textContent=L("depth")+"  "+n(dr,1)+" fps"+(s.dw?("  "+s.dw+"×"+s.dh):"");
+  hz.textContent=L("depth")+"  "+n(dr,1)+" fps"+(s.dw?("  "+s.dw+"×"+s.dh):"")+(s.depth_center_mm?("  "+n(s.depth_center_mm,0)+" mm"):"");
+  dmeas.hidden=true;
+  dmeas.textContent="";
  }
  recmsg.title=recmsg.textContent;
  pollBusy=false;
@@ -914,6 +919,123 @@ function setView(v){
 }
 camtab.onclick=function(){ setView("cameras"); cfgPost("view=cameras"); };
 deptab.onclick=function(){ setView("depth"); cfgPost("view=depth"); };
+function paintPose(on, mode){
+ if(posetab) posetab.className=on?"on":"";
+ if(posetop) posetop.className=(on && mode!=="wrist")?"on":"";
+ if(posewrist) posewrist.className=(on && mode==="wrist")?"on":"";
+}
+function restartPosePreview(){
+ var cam=window._swapEyes?imgL:imgR;
+ if(window._single && cam){
+  if(cam._ctl){ try{ cam._ctl.abort(); }catch(e){} }
+  cam.dataset.live="";
+  armStream(cam,"/ov0");
+ }
+}
+if(posetab) posetab.onclick=function(){
+ var on=posetab.className.indexOf("on")<0;
+ paintPose(on, (posewrist&&posewrist.className.indexOf("on")>=0)?"wrist":"top");
+ if(!on) poseLive=null;
+ cfgPost("pose="+(on?"1":"0")).then(restartPosePreview);
+};
+function setPoseMode(mode){
+ paintPose(true, mode);
+ cfgPost("pose=1&pose_mode="+mode).then(restartPosePreview);
+}
+if(posetop) posetop.onclick=function(){ setPoseMode("top"); };
+if(posewrist) posewrist.onclick=function(){ setPoseMode("wrist"); };
+var poseLive=null;
+var poseFingers=[
+ {bones:[[0,1],[1,2],[2,3],[3,4]], color:"#ff6b4a"},
+ {bones:[[0,5],[5,6],[6,7],[7,8]], color:"#ffd166"},
+ {bones:[[0,9],[9,10],[10,11],[11,12]], color:"#2ee6a6"},
+ {bones:[[0,13],[13,14],[14,15],[15,16]], color:"#4cc9f0"},
+ {bones:[[0,17],[17,18],[18,19],[19,20]], color:"#d08cff"}
+];
+function poseGlowLine(ctx, a, b, color, width){
+ if(!a||!b) return;
+ ctx.save();
+ ctx.lineCap="round"; ctx.lineJoin="round";
+ ctx.shadowColor=color; ctx.shadowBlur=16;
+ ctx.strokeStyle=color; ctx.globalAlpha=0.38; ctx.lineWidth=width+4;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.globalAlpha=0.95; ctx.shadowBlur=8; ctx.strokeStyle="#ffffff"; ctx.lineWidth=width+1;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.strokeStyle=color; ctx.lineWidth=width;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.restore();
+}
+function poseGlowDot(ctx, x, y, r, color){
+ ctx.save();
+ ctx.shadowColor=color; ctx.shadowBlur=14;
+ ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r+2,0,6.2832); ctx.fill();
+ ctx.shadowBlur=0; ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(x,y,Math.max(2,r-2.2),0,6.2832); ctx.fill();
+ ctx.restore();
+}
+function drawPoseCanvas(cv){
+ if(!poseLive||!poseLive.on||!cv) return;
+ var ctx=cv.getContext("2d");
+ (poseLive.arms||[]).forEach(function(arm, idx){
+  var color=idx%2?"#ff4fd8":"#3cf0ff";
+  var glow=ctx.createLinearGradient(arm.elbow[0],arm.elbow[1],arm.wrist[0],arm.wrist[1]);
+  glow.addColorStop(0, color); glow.addColorStop(1, "#ffffff");
+  ctx.save();
+  ctx.lineCap="round"; ctx.shadowColor=color; ctx.shadowBlur=20;
+  ctx.strokeStyle=glow; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(arm.elbow[0],arm.elbow[1]); ctx.lineTo(arm.wrist[0],arm.wrist[1]); ctx.stroke();
+  ctx.restore();
+  poseGlowDot(ctx, arm.elbow[0], arm.elbow[1], 7, color);
+  poseGlowDot(ctx, arm.wrist[0], arm.wrist[1], 6, "#ffe08a");
+ });
+ (poseLive.hands||[]).forEach(function(hand){
+  var pts=hand.landmarks||[];
+  if(pts.length<21) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  ctx.lineTo(pts[5][0], pts[5][1]);
+  ctx.lineTo(pts[9][0], pts[9][1]);
+  ctx.lineTo(pts[13][0], pts[13][1]);
+  ctx.lineTo(pts[17][0], pts[17][1]);
+  ctx.closePath();
+  ctx.fillStyle="rgba(90,220,255,0.18)";
+  ctx.shadowColor="#7af0ff"; ctx.shadowBlur=18;
+  ctx.fill();
+  ctx.restore();
+  poseGlowLine(ctx, pts[5], pts[9], "#9be7ff", 2);
+  poseGlowLine(ctx, pts[9], pts[13], "#9be7ff", 2);
+  poseGlowLine(ctx, pts[13], pts[17], "#9be7ff", 2);
+  poseFingers.forEach(function(finger){
+   finger.bones.forEach(function(bone){ poseGlowLine(ctx, pts[bone[0]], pts[bone[1]], finger.color, 3); });
+   finger.bones.forEach(function(bone, i){
+    if(i<finger.bones.length-1 && pts[bone[1]]) poseGlowDot(ctx, pts[bone[1]][0], pts[bone[1]][1], 3.5, finger.color);
+   });
+  });
+  poseGlowDot(ctx, pts[0][0], pts[0][1], 6, "#ffe08a");
+  (hand.tips||[]).forEach(function(tip, i){
+   var color=poseFingers[i]?poseFingers[i].color:"#ffffff";
+   poseGlowDot(ctx, tip.x, tip.y, 6, color);
+  });
+ });
+}
+function paintPoseLive(){
+ var cam=window._swapEyes?imgL:imgR;
+ var cv=cam&&cam._cv;
+ if(!cv||!cv._clean) return;
+ cv.getContext("2d",{alpha:false}).drawImage(cv._clean,0,0);
+ try{ drawPoseCanvas(cv); }catch(e){}
+}
+function pollPose(){
+ if(!window._single) return;
+ fetch("/pose",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(p){
+  var seq=p&&p.seq;
+  var changed=!poseLive||poseLive.seq!==seq||!!(poseLive&&poseLive.on)!==!!(p&&p.on);
+  poseLive=p;
+  paintPose(!!(p&&p.on), (p&&p.mode)||"top");
+  if(changed) paintPoseLive();
+ }).catch(function(){});
+}
+setInterval(pollPose, 30);
 function fpsLimits(){
  var fast=parseInt(fps.value,10)>=60;
  ex.max=fast?"16":"33";
@@ -1057,6 +1179,13 @@ function armStream(img, path){
     if(cv.width!==pre.naturalWidth) cv.width=pre.naturalWidth;
     if(cv.height!==pre.naturalHeight) cv.height=pre.naturalHeight;
     cv.getContext("2d",{alpha:false}).drawImage(pre,0,0);
+    if(img.id!=="imgD"){
+     if(!cv._clean) cv._clean=document.createElement("canvas");
+     if(cv._clean.width!==cv.width) cv._clean.width=cv.width;
+     if(cv._clean.height!==cv.height) cv._clean.height=cv.height;
+     cv._clean.getContext("2d",{alpha:false}).drawImage(cv,0,0);
+     try{ drawPoseCanvas(cv); }catch(e){}
+    }
     URL.revokeObjectURL(u);
     finish();
    };
@@ -1091,7 +1220,11 @@ function applyLook(c){
  var turn="rotate("+rot+"deg)";
  var pics=document.querySelectorAll("img.v");
  for(var i=0;i<pics.length;i++) pics[i].style.transform=pics[i].id==="imgD"?"":turn;
- if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
+ if(window._single){
+  if(imgL&&imgL._ctl){ try{ imgL._ctl.abort(); }catch(e){} imgL.dataset.live=""; }
+  if(imgR&&imgR._ctl){ try{ imgR._ctl.abort(); }catch(e){} imgR.dataset.live=""; }
+  armStream(window._swapEyes?imgL:imgR,"/ov0");
+ }else if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
  else { armStream(imgL,"/ov1"); armStream(imgR,"/ov0"); }
 }
 fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(c){
@@ -1103,6 +1236,7 @@ fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(func
  if(c.depth_color) dcolor.value=c.depth_color;
  if(c.depth_acc) dacc.value=c.depth_acc;
  if(c.depth_res) dres.value=c.depth_res;
+ paintPose(!!c.pose, c.pose_mode||"top");
  paintWarn(c.depth_warn!==false);
  if(c.res) res.value=c.res;
  if(c.rotate!==undefined) rot.value=String(c.rotate===360?0:c.rotate);
@@ -1233,12 +1367,16 @@ t();
 if(!document.getElementById("imgL")){}
 fetch("/stat").then(r=>r.json()).then(s=>{
   if(s && s.single){
-    var p=document.getElementById("imgL");
-    if(p && p.parentElement) p.parentElement.style.display="none";
-    var h=document.getElementById("h1");
+    window._single=true;
+    var cam=window._swapEyes?document.getElementById("imgL"):document.getElementById("imgR");
+    var other=window._swapEyes?document.getElementById("imgR"):document.getElementById("imgL");
+    if(other && other.parentElement) other.parentElement.style.display="none";
+    if(other && other._ctl){ try{ other._ctl.abort(); }catch(e){} other.dataset.live=""; }
+    var h=cam && cam.parentElement ? cam.parentElement.querySelector(".hud") : document.getElementById("h1");
     if(h) h.textContent="CAM0  IMU0";
     var swap=document.getElementById("swapeyes");
     if(swap && swap.parentElement) swap.parentElement.style.display="none";
+    if(cam) armStream(cam,"/ov0");
   }
 }).catch(function(){});
 </script>
@@ -1295,10 +1433,34 @@ _PIPE_SZ = 1031
 _live_wake = threading.Event()
 
 
+def _draw_pose_jpg(jpg: bytes) -> bytes:
+    pose = shared.get("pose")
+    if not pose or not jpg:
+        return jpg
+    try:
+        import cv2
+        import numpy as np
+        from cv_ego_pose import draw_pose
+
+        img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return jpg
+        marked = draw_pose(img, pose)
+        ok, enc = cv2.imencode(".jpg", marked, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+        return enc.tobytes() if ok else jpg
+    except Exception as exc:
+        if not shared.get("_pose_draw_err"):
+            print("pose draw", type(exc).__name__, exc, flush=True)
+            shared["_pose_draw_err"] = type(exc).__name__
+        return jpg
+
+
 def _show_jpg(key: str, jpg: bytes) -> None:
     """Publish one JPEG and wake the live page. Keep the newest frame only."""
     if not jpg:
         return
+    if key == "ov0" and shared.get("single"):
+        shared["_ov0_clean"] = jpg
     with lock:
         latest[key] = jpg
         shared["live_seq_" + key] = int(shared.get("live_seq_" + key) or 0) + 1
@@ -1583,16 +1745,99 @@ cal = {
 
 
 NPU_CAL_PATH = "/userdata/camevision/npu_depth.json"
+CHARUCO_CAL_PATH = "/userdata/camevision/charuco_calib.json"
 
 
 def _npu_cal_load() -> None:
     try:
         with open(NPU_CAL_PATH, encoding="utf-8") as fh:
             data = json.load(fh)
-        if isinstance(data, dict):
+        if isinstance(data, dict) and data.get("source") != "charuco":
             shared["npu_cal"] = data
     except (OSError, ValueError):
         pass
+    for path in (CHARUCO_CAL_PATH, "/userdata/charuco_calib.json"):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict) and data.get("K_left"):
+                shared["charuco_cal"] = data
+                break
+        except (OSError, ValueError):
+            pass
+
+
+def _measure_chart_mm(gray, cal: dict):
+    """Chart distance from the calibrated fisheye model and the 50 mm squares."""
+    import cv2
+    import numpy as np
+
+    if gray is None or not isinstance(cal, dict) or not cal.get("K_left"):
+        return None
+    image = np.asarray(gray, dtype=np.uint8)
+    if image.ndim != 2 or image.size < 1000:
+        return None
+    h, w = int(image.shape[0]), int(image.shape[1])
+    K = np.array(cal["K_left"], dtype=np.float64)
+    D = np.array(cal.get("D_left") or [0, 0, 0, 0], dtype=np.float64).reshape(4, 1)
+    Ks = K.copy()
+    Ks[0, :] *= float(w) / 1920.0
+    Ks[1, :] *= float(h) / 1200.0
+    square_mm = float(((cal.get("board") or {}).get("square_mm")) or 50.0)
+    maps = shared.get("_chart_maps")
+    key = (w, h, float(Ks[0, 0]), float(Ks[1, 1]))
+    if not maps or maps[0] != key:
+        map1, map2 = cv2.fisheye.initUndistortRectifyMap(Ks, D, np.eye(3), Ks, (w, h), cv2.CV_16SC2)
+        shared["_chart_maps"] = (key, map1, map2)
+    else:
+        _, map1, map2 = maps
+    und = cv2.remap(image, map1, map2, cv2.INTER_LINEAR)
+    bw = cv2.threshold(und, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    count, _labels, stats, cents = cv2.connectedComponentsWithStats(bw, 8)
+    pts = []
+    min_side = max(6.0, 8.0 * float(w) / 960.0)
+    max_side = 70.0 * float(w) / 960.0
+    for i in range(1, count):
+        bw_ = int(stats[i, cv2.CC_STAT_WIDTH])
+        bh = int(stats[i, cv2.CC_STAT_HEIGHT])
+        area = int(stats[i, cv2.CC_STAT_AREA])
+        if min_side <= bw_ <= max_side and min_side <= bh <= max_side and area >= 30 and 0.65 <= bw_ / max(bh, 1) <= 1.5:
+            pts.append(cents[i])
+    if len(pts) < 8:
+        return None
+    pts = np.asarray(pts, dtype=np.float64)
+    horiz = []
+    for i, p in enumerate(pts):
+        delta = pts - p
+        dist = np.sqrt((delta ** 2).sum(axis=1))
+        dist[i] = 1e9
+        j = int(np.argmin(dist))
+        if dist[j] < 1e8 and abs(float(delta[j, 1])) <= abs(float(delta[j, 0])) * 0.40:
+            horiz.append(float(abs(delta[j, 0])))
+    if len(horiz) < 4:
+        return None
+    pitch = float(np.median(horiz))
+    if pitch < 8.0:
+        return None
+    # Same-row ChArUco markers are two squares apart.
+    dist_mm = float(Ks[0, 0]) * (2.0 * square_mm) / pitch
+    if dist_mm < 250.0 or dist_mm > 4000.0:
+        return None
+    raw_bw = cv2.threshold(image, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    raw_n, _rl, raw_stats, raw_cents = cv2.connectedComponentsWithStats(raw_bw, 8)
+    raw_pts = []
+    for i in range(1, raw_n):
+        bw_ = int(raw_stats[i, cv2.CC_STAT_WIDTH])
+        bh = int(raw_stats[i, cv2.CC_STAT_HEIGHT])
+        area = int(raw_stats[i, cv2.CC_STAT_AREA])
+        if min_side <= bw_ <= max_side and min_side <= bh <= max_side and area >= 30 and 0.65 <= bw_ / max(bh, 1) <= 1.5:
+            raw_pts.append(raw_cents[i])
+    if len(raw_pts) >= 8:
+        raw_pts = np.asarray(raw_pts, dtype=np.float64)
+        cx, cy = float(np.median(raw_pts[:, 0])), float(np.median(raw_pts[:, 1]))
+    else:
+        cx, cy = float(np.median(pts[:, 0])), float(np.median(pts[:, 1]))
+    return dist_mm, cx, cy, len(pts)
 
 
 def _npu_cal_save(data: dict) -> None:
@@ -1640,17 +1885,49 @@ def load_logo() -> bytes:
 LOGO = load_logo()
 
 
+def load_iso_chart() -> bytes:
+    for path in ("/userdata/iso12233.png", os.path.join(os.path.dirname(__file__), "iso12233.png")):
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+            if data:
+                return data
+        except OSError:
+            continue
+    return b""
+
+
+ISO_CHART = load_iso_chart()
+FOCUS = None
+
+
 def load_cal_page() -> bytes:
     for path in (CAL_HTML, os.path.join(os.path.dirname(__file__), "ego_calib.html")):
         try:
             with open(path, "rb") as fh:
-                return fh.read().replace(b"\r\n", b"\n")
+                page = fh.read().replace(b"\r\n", b"\n")
+            if shared.get("single"):
+                page = page.replace(b'id="r" src="/ov1"', b'id="r"')
+            return page
         except OSError:
             continue
     return b"<html><body><a href='/'>back</a> missing ego_calib.html</body></html>"
 
 
 CAL_PAGE = load_cal_page()
+
+
+def _preview_wanted() -> bool:
+    """Calibration and the focus test need the colour picture, including from Depth."""
+    if cal.get("running"):
+        return True
+    if time.monotonic() - float(shared.get("want_raw") or 0.0) < 5.0:
+        return True
+    # Pose reads the colour picture, including while Depth is on screen.
+    if shared.get("single") and shared.get("pose_on"):
+        return True
+    meter = FOCUS
+    return bool(meter is not None and getattr(meter, "running", False))
 
 
 def eyes():
@@ -1907,6 +2184,8 @@ def cal_status() -> dict:
         "npu": 1,
         "np": 1 if _np_ok() else 0,
         "cv": 1 if _cv_ok() else 0,
+        "single": 1 if shared.get("single") else 0,
+        "npu_obs": shared.get("npu_obs"),
         "result": res,
     }
 
@@ -1941,7 +2220,104 @@ def _cv_ok() -> bool:
     return _CV
 
 
+def board_spacing_px(corners, cols: int, rows: int):
+    """Median neighbour spacing of an ordered checkerboard, in pixels."""
+    if len(corners) != cols * rows or cols < 2 or rows < 2:
+        return None
+    gaps = []
+    for r in range(rows):
+        for c in range(cols - 1):
+            a = corners[r * cols + c]
+            b = corners[r * cols + c + 1]
+            gaps.append(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5)
+    for r in range(rows - 1):
+        for c in range(cols):
+            a = corners[r * cols + c]
+            b = corners[(r + 1) * cols + c]
+            gaps.append(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5)
+    if not gaps:
+        return None
+    return _median(gaps)
+
+
+def read_imu0() -> dict:
+    try:
+        sock = socket.create_connection(("127.0.0.1", 8083), 0.2)
+        sock.sendall(b"GET / HTTP/1.0\r\nHost: x\r\n\r\n")
+        buf = b""
+        while True:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > 65536:
+                break
+        sock.close()
+        cut = buf.find(b"\r\n\r\n")
+        body = json.loads(buf[cut + 4 :].decode("utf-8", "replace")) if cut >= 0 else {}
+        return body.get("imu0") or {}
+    except Exception:
+        return {}
+
+
+def imu_pose(imu: dict) -> dict:
+    ax = float(imu.get("ax") or 0.0)
+    ay = float(imu.get("ay") or 0.0)
+    az = float(imu.get("az") or 0.0)
+    roll = math.degrees(math.atan2(ax, ay)) if (ax or ay) else 0.0
+    pitch = math.degrees(math.atan2(-az, (ax * ax + ay * ay) ** 0.5)) if (ax or ay or az) else 0.0
+    return {"roll_deg": roll, "pitch_deg": pitch, "ax": ax, "ay": ay, "az": az}
+
+
+def accept_sample_single(corners) -> dict:
+    if not cal["running"]:
+        return cal_status()
+    need = int(cal["cols"]) * int(cal["rows"])
+    spacing = board_spacing_px(corners, int(cal["cols"]), int(cal["rows"]))
+    if not corners or len(corners) < need or spacing is None or spacing < 4.0:
+        cal["last_ok"] = False
+        cal["hint"] = "Board not complete in the camera. Fill more of the frame, keep 1.00 m."
+        return cal_status()
+    now = time.time()
+    z = zone_of(corners)
+    prev = cal["samples"][-1] if cal["samples"] else None
+    if prev and prev.get("zone") == z and now - prev.get("t", 0) < 0.45:
+        cal["last_ok"] = True
+        cal["last_dx"] = spacing
+        cal["last_l"] = corners
+        cal["last_r"] = []
+        return cal_status()
+    cal["zones"][z] = cal["zones"].get(z, 0) + 1
+    cal["samples"].append({"dx": spacing, "dy": 0.0, "n": len(corners), "t": now, "zone": z})
+    cal["good"] = len(cal["samples"])
+    cal["next_zone"] = next_zone()
+    zneed = sum(1 for k in REQUIRED_ZONES if cal["zones"].get(k))
+    cal["last_ok"] = True
+    cal["last_dx"] = spacing
+    cal["last_dy"] = 0.0
+    cal["last_l"] = corners
+    cal["last_r"] = []
+    cal["last_t"] = now
+    cal["msg"] = "locked %s  square %.1f px  %d frames  %d/5 zones" % (z, spacing, cal["good"], zneed)
+    nxt = cal["next_zone"]
+    cal["hint"] = ZONE_HINT.get(nxt, "All five zones have a sample. Press Stop & save, or keep moving.")
+    if nxt == "C":
+        cal["hint"] = "Move so the board sits in the CENTER of the live image."
+    if not nxt:
+        cal["hint"] = "All five zones have a sample. Press Stop & save, or keep moving."
+    if cal["good"] >= cal["need"] and zneed >= 5:
+        try:
+            compute_calib()
+            cal["running"] = False
+            cal["hint"] = "Calibration saved. The depth view uses this camera, the chart distance, and the IMU."
+        except Exception as exc:
+            cal["msg"] = "compute failed: %s" % exc
+    return cal_status()
+
+
 def accept_sample(cl, cr) -> dict:
+    if shared.get("single"):
+        return accept_sample_single(cl)
     if not cal["running"]:
         return cal_status()
     if not cl or not cr or len(cl) < 8 or len(cr) < 8:
@@ -1994,6 +2370,8 @@ def accept_sample(cl, cr) -> dict:
 
 
 def compute_calib() -> dict:
+    if shared.get("single"):
+        return compute_calib_single()
     samples = cal["samples"]
     if len(samples) < 3:
         raise ValueError("need at least 3 good frames")
@@ -2039,6 +2417,84 @@ def compute_calib() -> dict:
     save_calib(result)
     cal["msg"] = "saved f=%.1f px  d@1m=%.2f  dy=%.2f" % (f_px, dx, dy)
     return result
+
+
+def compute_calib_single() -> dict:
+    samples = cal["samples"]
+    if len(samples) < 3:
+        raise ValueError("need at least 3 good frames")
+    center = [s["dx"] for s in samples if s.get("zone") == "C"] or [s["dx"] for s in samples]
+    spacing = _median(center)
+    if spacing <= 4.0:
+        raise ValueError("square spacing is too small (%.2f px)" % spacing)
+    dist = float(cal["distance_mm"])
+    square = float(cal["square_mm"])
+    f_px = spacing * dist / square
+    obs = shared.get("npu_obs") or {}
+    if obs.get("center") is None or abs(float(obs.get("center") or 0.0)) < 1e-4:
+        raise ValueError("depth model has no center reading yet")
+    imu = imu_pose(read_imu0())
+    result = {
+        "single": 1,
+        "camera": "cam0",
+        "distance_mm": dist,
+        "cols": cal["cols"],
+        "rows": cal["rows"],
+        "square_mm": square,
+        "square_px": spacing,
+        "f_px": f_px,
+        "samples": len(samples),
+        "w": CAM_W,
+        "h": CAM_H,
+        "imu": imu,
+    }
+    npu = {
+        "single": 1,
+        "distance_mm": dist,
+        "square_mm": square,
+        "square_px": spacing,
+        "f_px": f_px,
+        "npu_center": obs.get("center"),
+        "lo": obs.get("lo"),
+        "hi": obs.get("hi"),
+        "invert": True,
+        "larger_is_far": True,
+        "imu_roll_deg": imu["roll_deg"],
+        "imu_pitch_deg": imu["pitch_deg"],
+    }
+    result["npu_depth"] = npu
+    try:
+        _npu_cal_save(npu)
+    except OSError:
+        pass
+    save_calib(result)
+    cal["msg"] = "saved f=%.1f px  square %.1f px  %.0f mm" % (f_px, spacing, dist)
+    return result
+
+
+def focus_meter():
+    global FOCUS
+    if FOCUS is None:
+        import ego_mtf
+
+        FOCUS = ego_mtf.FocusMeter()
+    return FOCUS
+
+
+def focus_loop() -> None:
+    """ISO 12233 measurement on the one live camera."""
+    while True:
+        meter = FOCUS
+        if meter is None or not meter.running:
+            time.sleep(0.08)
+            continue
+        shared["want_raw"] = time.monotonic()
+        frame = shared.get(LEFT_KEY)
+        if not frame or len(frame) < CAM_FRAME:
+            time.sleep(0.03)
+            continue
+        meter.update(bytes(frame[:CAM_FRAME]))
+        time.sleep(0.04)
 
 
 def _gray1920(nv12):
@@ -2138,6 +2594,22 @@ def cal_loop() -> None:
             time.sleep(0.08)
             continue
         left, right = eyes()
+        if shared.get("single"):
+            if not left:
+                cal["hint"] = "Waiting for the camera…"
+                time.sleep(0.03)
+                continue
+            cl = find_board_cv(_gray1920(left), cal["cols"], cal["rows"]) or []
+            if cl:
+                accept_sample_single(cl)
+            elif time.time() - float(cal.get("last_t") or 0) > 1.4:
+                cal["last_ok"] = False
+                cal["hint"] = (
+                    "NPU is searching the whole frame. Hold the 11×8 board upright, "
+                    "facing the camera, at 1.00 m, filling most of the image — not on the floor."
+                )
+            time.sleep(0.05)
+            continue
         if not left or not right:
             cal["hint"] = "Waiting for both cameras…"
             time.sleep(0.03)
@@ -2655,6 +3127,52 @@ def _isp_blocks_on() -> bool:
     return awb("/proc/rkisp-vir0") and awb("/proc/rkisp-vir2")
 
 
+def _3a_log() -> str:
+    try:
+        return open("/tmp/rkaiq.log", encoding="utf-8", errors="replace").read()
+    except OSError:
+        return ""
+
+
+def _3a_prepared() -> bool:
+    return "cid[0] rk_aiq_uapi2_sysctl_prepare success" in _3a_log()
+
+
+def _3a_started() -> bool:
+    return "cid[0] rk_aiq_uapi2_sysctl_start success" in _3a_log()
+
+
+def _wait_3a_prepared(timeout: float = 12.0) -> bool:
+    """The camera must finish 3A prepare before it streams.
+    A camera that streams first stays on the blue IQ default, and starting
+    3A after the stream is already up never attaches."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        if _3a_prepared():
+            return True
+        time.sleep(0.1)
+    print("isp: 3A did not prepare", flush=True)
+    return False
+
+
+def _recover_3a_order() -> None:
+    """A live restart of 3A cannot attach to a stream that is already up."""
+    n = 0
+    try:
+        n = int(open("/tmp/ego-3a-recover", encoding="utf-8").read().strip() or "0")
+    except Exception:
+        n = 0
+    if n >= 2:
+        print("isp: 3A start still missing", flush=True)
+        return
+    try:
+        open("/tmp/ego-3a-recover", "w", encoding="utf-8").write(str(n + 1))
+    except OSError:
+        pass
+    print("isp: restarting camera so 3A starts", flush=True)
+    os._exit(3)
+
+
 def _start_3a(env: dict) -> None:
     log = open("/tmp/rkaiq.log", "wb")
     subprocess.Popen(
@@ -2677,33 +3195,22 @@ def ensure_companions() -> None:
     env["PATH"] = "/oem/usr/bin:/usr/sbin:/sbin:/usr/bin:/bin:" + env.get("PATH", "")
     env["LD_LIBRARY_PATH"] = "/oem/usr/lib:/oem/lib:" + env.get("LD_LIBRARY_PATH", "")
     env.pop("LD_PRELOAD", None)
-    if not _ps_has("rkaiq_3A_server"):
-        try:
-            _start_3a(env)
-            print("isp: started rkaiq_3A_server", flush=True)
-        except Exception as exc:
-            print("isp start", exc, flush=True)
-    elif (
-        shared.get("cam0")
-        and shared.get("cam1")
-        and not _isp_blocks_on()
-        and time.monotonic() - float(shared.get("_isp_started_t") or 0) > 5.0
-        and int(shared.get("_isp_kick") or 0) < 2
-    ):
-        try:
-            subprocess.call(
-                ["killall", "rkaiq_3A_server"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            time.sleep(0.5)
-            _start_3a(env)
-            shared["_isp_kick"] = int(shared.get("_isp_kick") or 0) + 1
-            print("isp: reattached rkaiq_3A_server", flush=True)
-        except Exception as exc:
-            print("isp reattach", exc, flush=True)
-    elif _isp_blocks_on():
+    streaming = bool(shared.get("cam0"))
+    if not streaming:
+        pass
+    elif _3a_started():
         shared["_isp_kick"] = 0
+        try:
+            os.remove("/tmp/ego-3a-recover")
+        except OSError:
+            pass
+    elif (
+        time.monotonic() - float(shared.get("_isp_stream_t") or shared.get("_isp_started_t") or 0) > 6.0
+        and int(shared.get("_isp_kick") or 0) < 1
+    ):
+        shared["_isp_kick"] = 1
+        # Starting 3A on a stream that is already up leaves the picture blue.
+        _recover_3a_order()
     if not _ps_has("ego_imu_hud"):
         try:
             try:
@@ -2891,10 +3398,14 @@ def _arm_rate() -> None:
             _iq_update(fps=int(used))
         except Exception as exc:
             print("iq fps", exc, flush=True)
+        # Prepare 3A before the stream. A camera that opens first,
+        # or a 3A start after STREAMON, stays on the blue IQ default.
         try:
             _start_3a(env)
+            if _wait_3a_prepared():
+                print("isp: 3A prepared", flush=True)
         except Exception as exc:
-            print("3a restart", exc, flush=True)
+            print("isp start", exc, flush=True)
         if CAM_SYNC is not None:
             try:
                 CAM_SYNC.set_fps(float(used))
@@ -3032,30 +3543,6 @@ def _wb_note(buf, w: int, h: int) -> None:
         _wb_ref[0], _wb_ref[1] = got
 
 
-def _wb_neutral(buf, w: int, h: int):
-    """Pull a one-camera picture toward neutral gray. ISP AWB is not moving on this board."""
-    lib = _wb_load()
-    if lib is None or buf is None:
-        return buf
-    tick = getattr(_wb_neutral, "tick", 0) + 1
-    _wb_neutral.tick = tick
-    if tick % 3 == 1:
-        got = _wb_mean(buf, w, h)
-        if got is not None:
-            with _wb_lock:
-                _wb_off[0] = (_wb_off[0] + (128 - got[0])) // 2
-                _wb_off[1] = (_wb_off[1] + (128 - got[1])) // 2
-    with _wb_lock:
-        du, dv = _wb_off
-    if du or dv:
-        if not isinstance(buf, bytearray):
-            buf = bytearray(buf)
-        n = (int(w) * int(h)) // 2
-        hold = ctypes.c_char.from_buffer(buf)
-        lib.ego_uv_add(ctypes.addressof(hold) + int(w) * int(h), n, int(du), int(dv))
-    return buf
-
-
 def _wb_apply(buf, w: int, h: int):
     """Move the right eye's chroma onto the left eye. buf is a writable NV12."""
     lib = _wb_load()
@@ -3139,6 +3626,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
         print("grab %s dma %s buffers %d" % (key, dma_ok, count), flush=True)
         shared["wb_apply"] = _wb_apply
         shared["wb_note"] = _wb_note
+        if not shared.get("_isp_stream_t"):
+            shared["_isp_stream_t"] = time.monotonic()
         eye = "ov0" if key == "cam0" else "ov1"
         work = queue.Queue(maxsize=1)
         done = queue.Queue()
@@ -3182,12 +3671,7 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                             raw = _scale_live(key, int(dma[index]), int(lengths[index]), lw, lh)
                             if raw is None:
                                 raw = _preview_fit(maps[index], lw, lh)
-                            if shared.get("single"):
-                                if not isinstance(raw, bytearray):
-                                    raw = bytearray(raw)
-                                _wb_note(raw, lw, lh)
-                                raw = _wb_neutral(raw, lw, lh)
-                            elif key == "cam1":
+                            if shared.get("single") or key == "cam1":
                                 _wb_note(raw, lw, lh)
                             else:
                                 if not isinstance(raw, bytearray):
@@ -3201,20 +3685,7 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                             jpg = b""
                 elif enc is not None and dma_ok:
                     try:
-                        if shared.get("single"):
-                            scratch = shared.get("_wb_scratch")
-                            if not isinstance(scratch, bytearray) or len(scratch) < CAM_FRAME:
-                                scratch = bytearray(CAM_FRAME)
-                                shared["_wb_scratch"] = scratch
-                            ctypes.memmove(
-                                ctypes.addressof(ctypes.c_char.from_buffer(scratch)),
-                                ctypes.addressof(ctypes.c_char.from_buffer(maps[index])),
-                                CAM_FRAME,
-                            )
-                            _wb_note(scratch, CAM_W, CAM_H)
-                            scratch = _wb_neutral(scratch, CAM_W, CAM_H)
-                            jpg = enc.encode(scratch)
-                        elif key == "cam1":
+                        if shared.get("single") or key == "cam1":
                             _wb_note(maps[index], CAM_W, CAM_H)
                             jpg = enc.encode_fd(dma[index], lengths[index])
                         else:
@@ -3509,7 +3980,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                 try:
                     import numpy as np
                     y = np.frombuffer(maps[idx], dtype=np.uint8, count=CAM_W * CAM_H).reshape(CAM_H, CAM_W)
-                    shared["cam0_coarse"] = np.ascontiguousarray(y[::12, ::12][:100, :160])
+                    shared["cam0_coarse"] = np.ascontiguousarray(y.reshape(100, 12, 160, 12).mean(axis=(1, 3)).astype(np.uint8))
+                    shared["cam0_guide"] = np.ascontiguousarray(y[::2, ::2][:600, :960])
                 except Exception:
                     pass
             if shared.get("depth_rtsp") and key == "cam0" and 0 <= idx < len(src):
@@ -3526,7 +3998,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                         nbytes,
                     )
                     y = np.frombuffer(buf, dtype=np.uint8).reshape(CAM_H, CAM_W)
-                    shared["cam0_coarse"] = np.ascontiguousarray(y[::12, ::12][:100, :160])
+                    shared["cam0_coarse"] = np.ascontiguousarray(y.reshape(100, 12, 160, 12).mean(axis=(1, 3)).astype(np.uint8))
+                    shared["cam0_guide"] = np.ascontiguousarray(y[::2, ::2][:600, :960])
                 except Exception:
                     pass
             lw, lh = _live_wh()
@@ -3580,14 +4053,15 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                 else:
                     preview_src = maps[idx]
                 showing_depth = shared.get("view") == "depth" or cal.get("running")
+                keep_color = (not showing_depth) or _preview_wanted()
                 lw, lh = _live_wh()
-                if not showing_depth and (lw, lh) == (CAM_W, CAM_H) and not need_full:
+                if keep_color and (lw, lh) == (CAM_W, CAM_H) and not need_full:
                     holder = (ctypes.c_char * CAM_FRAME).from_buffer(ring[slot])
                     _libc.memcpy(ctypes.addressof(holder), src[idx], CAM_FRAME)
                     shared[key] = ring[slot]
                     preview_src = ring[slot]
                 try:
-                    if not showing_depth:
+                    if keep_color:
                         if (lw, lh) == (CAM_W, CAM_H):
                             shared[key + "_pv"] = ring[slot]
                         else:
@@ -3598,7 +4072,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                     try:
                         import numpy as np
                         y = np.frombuffer(preview_src, dtype=np.uint8, count=CAM_W * CAM_H).reshape(CAM_H, CAM_W)
-                        shared["cam0_coarse"] = np.ascontiguousarray(y[::12, ::12][:100, :160])
+                        shared["cam0_coarse"] = np.ascontiguousarray(y.reshape(100, 12, 160, 12).mean(axis=(1, 3)).astype(np.uint8))
+                        shared["cam0_guide"] = np.ascontiguousarray(y[::2, ::2][:600, :960])
                     except Exception:
                         pass
                 now_f = time.monotonic()
@@ -4607,10 +5082,14 @@ def render_xyz(disp, left=None) -> bytearray:
 def set_stat(**kw) -> None:
     parts = []
     for k, v in kw.items():
-        if isinstance(v, float):
+        if v is None:
+            parts.append('"%s":null' % k)
+        elif isinstance(v, float):
             parts.append('"%s":%.2f' % (k, v))
         elif isinstance(v, int):
             parts.append('"%s":%d' % (k, v))
+        elif isinstance(v, (list, dict)):
+            parts.append('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))))
         else:
             parts.append('"%s":"%s"' % (k, v))
     with lock:
@@ -4681,6 +5160,665 @@ def _npu_tiles_nv12(planes) -> bytearray:
     shared["depth_frame"] = (dw, dh)
     shared["disp_wh"] = (1920, 1200)
     return buf
+
+
+def _npu_tiles_depth(planes):
+    """Assemble the NPU upsample tiles into one depth map."""
+    import cv2
+    import numpy as np
+
+    tiles = np.asarray(planes).reshape(12, 12, 100, 160)
+    depth = np.ascontiguousarray(np.transpose(tiles, (2, 0, 3, 1)).reshape(1200, 1920))
+    rim = 12
+    if depth.shape[0] > rim * 2 and depth.shape[1] > rim * 2:
+        depth[:rim] = depth[rim]
+        depth[-rim:] = depth[-rim - 1]
+        depth[:, :rim] = depth[:, rim : rim + 1]
+        depth[:, -rim:] = depth[:, -rim - 1 : -rim]
+    return depth
+
+
+def _single_npu_nd(h, w):
+    """Ray · IMU0 up for a map of size h×w. Floor rays are positive."""
+    import cv2
+    import numpy as np
+
+    cal = shared.get("charuco_cal") or {}
+    if not cal.get("K_left"):
+        return None
+    K = np.array(cal["K_left"], dtype=np.float64)
+    D = np.array(cal.get("D_left") or [0, 0, 0, 0], dtype=np.float64).reshape(4, 1)
+    Ks = K.copy()
+    Ks[0, :] *= float(w) / 1920.0
+    Ks[1, :] *= float(h) / 1200.0
+    imu = shared.get("_imu0") if isinstance(shared.get("_imu0"), dict) else {}
+    if not imu:
+        try:
+            imu = read_imu0()
+        except Exception:
+            imu = {}
+    up = np.array(
+        [float(imu.get("ax") or 0.0), float(imu.get("ay") or 0.0), float(imu.get("az") or 0.0)],
+        dtype=np.float64,
+    )
+    norm = float(np.linalg.norm(up))
+    if norm < 1.0:
+        up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+    else:
+        up /= norm
+    ray_key = (int(w), int(h), float(Ks[0, 0]), float(Ks[1, 1]), float(Ks[0, 2]), float(Ks[1, 2]))
+    cached = shared.get("_single_rays")
+    if not cached or cached[0] != ray_key:
+        ys, xs = np.mgrid[0:h, 0:w]
+        pts = np.stack([xs.reshape(-1), ys.reshape(-1)], axis=1).astype(np.float64).reshape(-1, 1, 2)
+        rays = cv2.fisheye.undistortPoints(pts, Ks, D).reshape(h, w, 2)
+        shared["_single_rays"] = (
+            ray_key,
+            np.ascontiguousarray(rays[:, :, 0], dtype=np.float32),
+            np.ascontiguousarray(rays[:, :, 1], dtype=np.float32),
+        )
+        cached = shared["_single_rays"]
+    _, rx, ry = cached
+    return (up[0] * rx + up[1] * ry + up[2]).astype(np.float32)
+
+
+def _single_npu_metric(model):
+    """Millimetre NPU map from the finished calibration, IMU0, and the room planes.
+
+    The Fine model saturates on the far floor, so a single scale cannot carry
+    the ceiling. Floor and ceiling rays take the calibrated plane distance.
+    A nearer surface keeps the NPU ratio against that plane.
+    """
+    import numpy as np
+
+    src = np.asarray(model, dtype=np.float32)
+    h, w = int(src.shape[0]), int(src.shape[1])
+    nd = _single_npu_nd(h, w)
+    if nd is None:
+        return None
+    floor_z = np.clip(float(_SINGLE_FLOOR_H_MM) / np.maximum(nd, 0.12), 400.0, 4500.0).astype(np.float32)
+    ceil_z = np.clip(float(_SINGLE_CEIL_H_MM) / np.maximum(-nd, 0.12), 400.0, 4500.0).astype(np.float32)
+    stable = (nd > 0.28) & (nd < 0.55) & (src > 0.90)
+    if int(stable.sum()) > 20:
+        wall_z = float(np.median(floor_z[stable]))
+    else:
+        wall_z = 2200.0
+    if not np.isfinite(wall_z) or wall_z < 600.0:
+        wall_z = 2200.0
+    shared["_single_wall_z"] = float(wall_z)
+    surface = np.full((h, w), wall_z, np.float32)
+    surface[nd > 0.10] = floor_z[nd > 0.10]
+    surface[nd < -0.10] = ceil_z[nd < -0.10]
+    surf = np.repeat(np.percentile(src, 80, axis=1).astype(np.float32)[:, None], w, axis=1)
+    ratio = np.clip(src / np.maximum(surf, 1e-3), 0.08, 1.0)
+    mm = surface * ratio
+    mm[ratio > 0.92] = surface[ratio > 0.92]
+    return np.clip(mm, 300.0, 7000.0).astype(np.float32)
+
+
+def _npu_fine_small(planes, size=(320, 200)):
+    """Fine NPU tiles, reduced for the millimetre fit."""
+    import cv2
+
+    depth = _npu_tiles_depth(planes)
+    return cv2.resize(depth, size, interpolation=cv2.INTER_AREA)
+
+
+_SINGLE_F_PX = 1260.0  # starting SC233HGS focal length at 1920 px, replaced by a finished calibration
+_SINGLE_BASE_MM = 75.0
+# Camera height above the floor and ceiling height above the camera, millimetres.
+# Measured with the finished CAM0 fisheye calibration and a known 100 mm shift.
+_SINGLE_FLOOR_H_MM = 1012.0
+_SINGLE_CEIL_H_MM = 1710.0
+
+
+def _single_calibrated_mm(guide):
+    """Millimetre depth from the finished fisheye calibration and IMU0.
+
+    Each guide pixel becomes a ray. IMU0 gives the floor direction. The floor
+    plane and the ceiling plane set the distance. The back wall takes the
+    floor distance at the floor contact. A nearer object stays in front of
+    that floor.
+    """
+    import cv2
+    import numpy as np
+
+    cal = shared.get("charuco_cal") or {}
+    if not cal.get("K_left") or guide is None or getattr(guide, "size", 0) < 100:
+        return None
+    image = np.asarray(guide, dtype=np.uint8)
+    if image.ndim != 2:
+        return None
+    full = image
+    full_h, full_w = int(image.shape[0]), int(image.shape[1])
+    # Rays stay cached. A 320×200 map is enough for the millimetre planes
+    # and keeps the depth picture moving.
+    work = cv2.resize(image, (320, 200), interpolation=cv2.INTER_AREA)
+    h, w = int(work.shape[0]), int(work.shape[1])
+    image = work
+    K = np.array(cal["K_left"], dtype=np.float64)
+    D = np.array(cal.get("D_left") or [0, 0, 0, 0], dtype=np.float64).reshape(4, 1)
+    Ks = K.copy()
+    Ks[0, :] *= float(w) / 1920.0
+    Ks[1, :] *= float(h) / 1200.0
+    imu = shared.get("_imu0") if isinstance(shared.get("_imu0"), dict) else {}
+    if not imu:
+        try:
+            imu = read_imu0()
+        except Exception:
+            imu = {}
+    up = np.array(
+        [
+            float(imu.get("ax") or 0.0),
+            float(imu.get("ay") or 0.0),
+            float(imu.get("az") or 0.0),
+        ],
+        dtype=np.float64,
+    )
+    norm = float(np.linalg.norm(up))
+    if norm < 1.0:
+        up = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+    else:
+        up /= norm
+    ray_key = (w, h, float(Ks[0, 0]), float(Ks[1, 1]), float(Ks[0, 2]), float(Ks[1, 2]))
+    cached = shared.get("_single_rays")
+    if not cached or cached[0] != ray_key:
+        ys, xs = np.mgrid[0:h, 0:w]
+        pts = np.stack([xs.reshape(-1), ys.reshape(-1)], axis=1).astype(np.float64).reshape(-1, 1, 2)
+        rays = cv2.fisheye.undistortPoints(pts, Ks, D).reshape(h, w, 2)
+        shared["_single_rays"] = (
+            ray_key,
+            np.ascontiguousarray(rays[:, :, 0], dtype=np.float32),
+            np.ascontiguousarray(rays[:, :, 1], dtype=np.float32),
+            ys,
+            xs,
+        )
+        cached = shared["_single_rays"]
+    _, rx, ry, ys, xs = cached
+    nd = up[0] * rx + up[1] * ry + up[2]
+    floor_h = float(_SINGLE_FLOOR_H_MM)
+    ceil_h = float(_SINGLE_CEIL_H_MM)
+    floor_z = np.full((h, w), np.nan, np.float32)
+    floor_ray = nd < -0.03
+    floor_z[floor_ray] = (-floor_h / nd[floor_ray]).astype(np.float32)
+    center_nd = nd[:, w // 2]
+    horizon = int(np.argmax(center_nd >= 0.0)) if np.any(center_nd >= 0.0) else h // 2
+    gy = np.abs(cv2.Sobel(image, cv2.CV_32F, 0, 1, ksize=3))
+    band = gy[0 : max(horizon, 1), w // 3 : 2 * w // 3].mean(axis=1)
+    contact = None
+    start = max(40, h // 8)
+    stop = max(start + 2, horizon - 20)
+    for y in range(start, stop):
+        if y + 1 < len(band) and band[y] > 18.0 and band[y] >= band[y - 1] and band[y] >= band[y + 1]:
+            contact = y
+            break
+    if contact is None:
+        contact = max(20, horizon // 2)
+    wall_patch = floor_z[contact, max(0, w // 2 - 20) : min(w, w // 2 + 20)]
+    wall_z = float(np.nanmedian(wall_patch)) if np.isfinite(wall_patch).any() else 2400.0
+    if not np.isfinite(wall_z) or wall_z < 400.0:
+        wall_z = 2400.0
+    z = np.full((h, w), wall_z, np.float32)
+    floor = floor_ray & (ys <= contact) & (image >= 125)
+    z[floor] = np.minimum(floor_z[floor], wall_z)
+    ceil = nd > 0.06
+    z[ceil] = np.clip(ceil_h / np.maximum(nd[ceil], 0.06), wall_z, 7000.0)
+    chair = floor_ray & (xs > int(0.58 * w)) & (ys < contact + 40) & (image < 120)
+    if int(chair.sum()) > 200:
+        yy, xx = np.where(chair)
+        y_c = int(np.percentile(yy, 85))
+        x_c = int(np.median(xx))
+        z_c = float(floor_z[min(h - 1, y_c), min(w - 1, x_c)])
+        if np.isfinite(z_c):
+            z[chair] = float(np.clip(z_c * 0.55, 500.0, wall_z - 150.0))
+    z = np.clip(z, 300.0, 7000.0).astype(np.float32)
+    z = _guided_depth(image, z, radius=2, eps=0.012)
+    if (full_w, full_h) != (w, h):
+        z = cv2.resize(z, (full_w, full_h), interpolation=cv2.INTER_LINEAR)
+    return z.astype(np.float32)
+
+
+def _guided_depth(guide, depth, radius=4, eps=1.0e-3):
+    """Snap a depth map to the CAM0 edges. The depth values stay with the map."""
+    import cv2
+    import numpy as np
+
+    image = np.asarray(guide, dtype=np.float32) / 255.0
+    src = np.asarray(depth, dtype=np.float32)
+    k = int(radius) * 2 + 1
+    mean_i = cv2.boxFilter(image, -1, (k, k))
+    mean_p = cv2.boxFilter(src, -1, (k, k))
+    corr_i = cv2.boxFilter(image * image, -1, (k, k))
+    corr_ip = cv2.boxFilter(image * src, -1, (k, k))
+    var_i = corr_i - mean_i * mean_i
+    cov = corr_ip - mean_i * mean_p
+    a = cov / (var_i + float(eps))
+    b = mean_p - a * mean_i
+    mean_a = cv2.boxFilter(a, -1, (k, k))
+    mean_b = cv2.boxFilter(b, -1, (k, k))
+    return mean_a * image + mean_b
+
+
+_DEPTH_MARKS = (("1", 0.25, 0.25), ("2", 0.75, 0.25), ("3", 0.50, 0.50), ("4", 0.25, 0.75), ("5", 0.75, 0.75))
+
+
+def _turned_depth_map(arr):
+    import numpy as np
+
+    try:
+        rot = int(shared.get("rotate") or 0)
+    except (TypeError, ValueError):
+        rot = 0
+    if rot == 360:
+        rot = 0
+    if rot == 90:
+        return np.ascontiguousarray(np.rot90(arr, -1))
+    if rot == 180:
+        return np.ascontiguousarray(arr[::-1, ::-1])
+    if rot == 270:
+        return np.ascontiguousarray(np.rot90(arr, 1))
+    return arr
+
+
+def _sample_depth_points() -> None:
+    """Read five fixed points on the turned depth map."""
+    import numpy as np
+
+    mm = shared.get("_single_show_mm")
+    rel = shared.get("_single_show_rel")
+    metric = isinstance(mm, np.ndarray) and int(getattr(mm, "size", 0)) > 20
+    src = mm if metric else rel
+    if not isinstance(src, np.ndarray) or int(getattr(src, "size", 0)) < 20:
+        shared["depth_points"] = None
+        shared["depth_point_unit"] = ""
+        return
+    shown = _turned_depth_map(np.asarray(src, dtype=np.float32))
+    h, w = int(shown.shape[0]), int(shown.shape[1])
+
+    def med(fx, fy):
+        x = int(round(float(fx) * (w - 1)))
+        y = int(round(float(fy) * (h - 1)))
+        patch = shown[max(0, y - 4) : y + 5, max(0, x - 4) : x + 5]
+        return float(np.median(patch))
+
+    ref = med(0.50, 0.50)
+    points = []
+    for pid, fx, fy in _DEPTH_MARKS:
+        val = med(fx, fy)
+        if metric:
+            points.append({"id": pid, "x": fx, "y": fy, "v": round(val, 0), "u": "mm"})
+        elif abs(ref) > 1e-4:
+            points.append({"id": pid, "x": fx, "y": fy, "v": round(val / ref, 2), "u": "rel"})
+        else:
+            points.append({"id": pid, "x": fx, "y": fy, "v": None, "u": "rel"})
+    shared["depth_points"] = points
+    shared["depth_point_unit"] = "mm" if metric else "rel"
+
+
+def _draw_depth_marks(frame, w: int, h: int):
+    """Draw the five measurement points on the depth picture."""
+    points = shared.get("depth_points")
+    if not points:
+        return frame
+    try:
+        import cv2
+        import numpy as np
+
+        n = int(w) * int(h)
+        if not isinstance(frame, bytearray) or len(frame) < n * 3 // 2:
+            frame = bytearray(frame)
+        y = np.ndarray((int(h), int(w)), dtype=np.uint8, buffer=frame)
+        uv = np.ndarray((int(h) // 2, int(w)), dtype=np.uint8, buffer=frame, offset=n)
+        scale = max(0.55, float(w) / 1920.0)
+        for p in points:
+            x = int(round(float(p.get("x") or 0.0) * (int(w) - 1)))
+            yy = int(round(float(p.get("y") or 0.0) * (int(h) - 1)))
+            cv2.circle(y, (x, yy), max(5, int(round(7 * scale))), 255, 2, cv2.LINE_AA)
+            cv2.circle(y, (x, yy), 2, 20, -1, cv2.LINE_AA)
+            val = p.get("v")
+            unit = str(p.get("u") or "")
+            if val is None:
+                text = "%s  --" % p.get("id")
+            elif unit == "mm":
+                text = "%s  %d mm" % (p.get("id"), int(round(float(val))))
+            else:
+                text = "%s  %.2f rel" % (p.get("id"), float(val))
+            (tw, th), _base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.7 * scale, 2)
+            tx = min(int(w) - tw - 8, max(4, x + 10))
+            ty = min(int(h) - 8, max(th + 6, yy - 10))
+            x0, y0 = max(0, tx - 4), max(0, ty - th - 4)
+            x1, y1 = min(int(w), tx + tw + 4), min(int(h), ty + 6)
+            cv2.rectangle(y, (x0, y0), (x1, y1), 20, -1)
+            cv2.putText(y, text, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, 0.7 * scale, 255, 2, cv2.LINE_AA)
+            uv[y0 // 2 : (y1 + 1) // 2, (x0 // 2) * 2 : ((x1 + 1) // 2) * 2] = 128
+        return frame
+    except Exception as exc:
+        if not shared.get("_mark_err"):
+            print("depth marks", type(exc).__name__, exc, flush=True)
+            shared["_mark_err"] = type(exc).__name__
+        return frame
+
+
+def _single_second_sensor(small, mosaic, saved: dict, guide=None):
+    """Calculate the missing second view from CAM0 and IMU0, then match it.
+
+    One picture has no physical second sensor. IMU0 levels the pair by roll.
+    The second image is CAM0 shifted by the 75 mm eye distance and the focal
+    length. When the camera moves, the previous picture is the second view
+    after the measured shift is removed. The match is guided by the CAM0
+    edges so the depth boundary follows the picture. A finished calibration
+    supplies f_px and the millimetre scale. Without that file the map stays
+    relative.
+    """
+    import cv2
+    import numpy as np
+
+    mosaic = np.asarray(mosaic, dtype=np.float32)
+    if guide is None or getattr(guide, "size", 0) < 100:
+        guide = cv2.resize(np.asarray(small, dtype=np.uint8), (960, 600), interpolation=cv2.INTER_CUBIC)
+    else:
+        guide = np.asarray(guide, dtype=np.uint8)
+    acc = str(shared.get("depth_acc") or "fast")
+    if acc == "fine":
+        w, h = 320, 200
+    elif acc == "mid":
+        w, h = 256, 160
+    else:
+        w, h = 224, 140
+    left = cv2.resize(guide, (w, h), interpolation=cv2.INTER_AREA)
+    clahe = shared.get("_clahe")
+    if clahe is None:
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        shared["_clahe"] = clahe
+    left = clahe.apply(left)
+    coarse = cv2.resize(mosaic, (w, h), interpolation=cv2.INTER_CUBIC)
+
+    f_full = 0.0
+    charuco = shared.get("charuco_cal") or {}
+    try:
+        f_full = float((charuco.get("K_left") or [[0]])[0][0])
+    except (TypeError, ValueError, IndexError):
+        f_full = 0.0
+    if f_full < 200.0:
+        f_full = float(saved.get("f_px") or 0.0)
+    if f_full < 200.0:
+        f_full = _SINGLE_F_PX
+    f = f_full * (float(w) / 1920.0)
+    base = float(saved.get("baseline_mm") or _SINGLE_BASE_MM)
+    if base < 10.0:
+        base = _SINGLE_BASE_MM
+
+    charuco = shared.get("charuco_cal") or {}
+    calibrated = bool(charuco.get("K_left"))
+    real_scale = (
+        saved.get("npu_center") is not None
+        and float(saved.get("distance_mm") or 0) > 0
+        and abs(float(saved.get("npu_center") or 0)) > 1e-4
+        and saved.get("source") != "charuco"
+    )
+    metric_known = real_scale or calibrated
+    cy, cx = mosaic.shape[0] // 2, mosaic.shape[1] // 2
+    center = float(np.median(mosaic[max(0, cy - 2) : cy + 3, max(0, cx - 2) : cx + 3]))
+    if real_scale:
+        dist = float(saved["distance_mm"])
+        npu_c = float(saved["npu_center"])
+        if saved.get("larger_is_far", True):
+            z = dist * (coarse / npu_c)
+        else:
+            z = dist * (abs(npu_c) / np.maximum(np.abs(coarse), 1e-3))
+    else:
+        # Larger model value is farther. Ratios stay with the model.
+        # The millimetre scale is applied from the calibrated stereo match.
+        scale = center if abs(center) > 1e-4 else 1.0
+        z = 1000.0 * (coarse / scale)
+    z = np.clip(z.astype(np.float32), 180.0, 8000.0)
+    z = _guided_depth(left, z, radius=2, eps=0.008)
+
+    imu = {}
+    try:
+        imu = read_imu0()
+    except Exception:
+        imu = {}
+    pose = imu_pose(imu) if imu else {"roll_deg": float(shared.get("imu_roll_deg") or 0.0)}
+    roll = float(pose.get("roll_deg") or 0.0)
+    shared["imu_roll_deg"] = roll
+    shared["imu_pitch_deg"] = float(pose.get("pitch_deg") or shared.get("imu_pitch_deg") or 0.0)
+    gyro = 0.0
+    if imu:
+        gyro = abs(float(imu.get("gx") or 0.0)) + abs(float(imu.get("gy") or 0.0)) + abs(float(imu.get("gz") or 0.0))
+    shared["depth_gyro"] = gyro
+
+    rot = None
+    left_l, z_l = left, z
+    if abs(roll) >= 0.4:
+        rot = cv2.getRotationMatrix2D((w * 0.5, h * 0.5), -roll, 1.0)
+        left_l = cv2.warpAffine(left, rot, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        z_l = cv2.warpAffine(z, rot, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+    nd = int(max(32, min(128, round(f * base / 180.0))))
+    nd = ((nd + 15) // 16) * 16
+    disp = np.clip((f * base) / np.maximum(z_l, 180.0), 0.0, float(nd - 1)).astype(np.float32)
+    xs = np.tile(np.arange(w, dtype=np.float32), (h, 1))
+    ys = np.tile(np.arange(h, dtype=np.float32).reshape(-1, 1), (1, w))
+    right = cv2.remap(left_l, xs + disp, ys, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    matcher = _depth_matcher(nd, 5)
+    raw = _depth_compute(matcher, left_l, right, nd)
+    got = np.clip(raw >> 4, 0, nd - 1).astype(np.float32)
+    valid = got >= 1.0
+    # Match-grid disparity back to the calibrated full-frame focal length.
+    disp_full = got * (1920.0 / float(w))
+    stereo_z = (f_full * base) / np.maximum(disp_full, 0.5)
+    fused = z_l.copy()
+    agree = valid & (np.abs(got - disp) <= 6.0)
+    if calibrated and not real_scale:
+        # The calculated pair is metric once f and the 75 mm eye are known.
+        # Keep the model order, and take millimetres from the calibrated match.
+        if int(valid.sum()) >= 40:
+            fused[valid] = stereo_z[valid]
+        scale_z = float(np.median(fused[valid])) if int(valid.sum()) >= 40 else 0.0
+        scale_m = float(np.median(z_l[valid])) if int(valid.sum()) >= 40 else 0.0
+        if scale_z > 1.0 and scale_m > 1.0:
+            fused = z_l * (scale_z / scale_m)
+            if int(agree.sum()) >= 40:
+                fused[agree] = 0.65 * fused[agree] + 0.35 * stereo_z[agree]
+    elif int(agree.sum()) >= 40:
+        fused[agree] = 0.45 * z_l[agree] + 0.55 * stereo_z[agree]
+    elif int(valid.sum()) >= 40:
+        fused[valid] = 0.70 * z_l[valid] + 0.30 * stereo_z[valid]
+
+    prev = shared.get("_single_prev_y")
+    prev_t = float(shared.get("_single_prev_t") or 0.0)
+    now = time.monotonic()
+    if (
+        isinstance(prev, np.ndarray)
+        and prev.shape == left_l.shape
+        and 8.0 <= gyro < 40.0
+        and now - prev_t < 0.45
+    ):
+        flow = cv2.calcOpticalFlowFarneback(prev, left_l, None, 0.5, 2, 15, 2, 5, 1.1, 0)
+        dx = float(np.median(flow[:, :, 0]))
+        dy = float(np.median(flow[:, :, 1]))
+        if abs(dx) >= 2.0 and abs(dx) < w * 0.25:
+            shift = np.float32([[1, 0, -dx], [0, 1, -dy]])
+            second = cv2.warpAffine(prev, shift, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            if dx >= 0:
+                raw_t = _depth_compute(matcher, left_l, second, nd)
+            else:
+                raw_t = _depth_compute(matcher, second, left_l, nd)
+            got_t = np.clip(raw_t >> 4, 0, nd - 1).astype(np.float32)
+            ok = got_t >= 1.0
+            if int(ok.sum()) >= 40:
+                # The step baseline comes from the current depth and the measured shift.
+                base_t = float(np.median(fused[ok] * got_t[ok] / max(f, 1e-3)))
+                if 2.0 <= base_t <= 400.0:
+                    temp_z = (f * base_t) / np.maximum(got_t, 0.5)
+                    fused[ok] = 0.30 * fused[ok] + 0.70 * temp_z[ok]
+                    shared["depth_step_mm"] = base_t
+    shared["_single_prev_y"] = left_l
+    shared["_single_prev_t"] = now
+    shared["depth_baseline_mm"] = base
+    shared["bm_kind"] = "stereo-imu"
+
+    if rot is not None:
+        inv = cv2.getRotationMatrix2D((w * 0.5, h * 0.5), roll, 1.0)
+        fused = cv2.warpAffine(fused, inv, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    fused = _guided_depth(left, np.clip(fused, 180.0, 8000.0), radius=2, eps=0.008)
+    fused = np.clip(fused, 180.0, 8000.0)
+    show = cv2.resize(fused, (guide.shape[1], guide.shape[0]), interpolation=cv2.INTER_CUBIC)
+    show = _guided_depth(guide, show, radius=1 if acc == "fine" else 2, eps=0.006)
+    show = np.clip(show, 180.0, 8000.0)
+    rel = show / 1000.0 * (center if abs(center) > 1e-4 else 1.0)
+    shared["_single_show_rel"] = rel.astype(np.float32)
+    shared["_single_show_mm"] = show.astype(np.float32) if metric_known else None
+    if metric_known:
+        shared["depth_mm_p5"] = float(np.percentile(show, 5))
+        shared["depth_mm_p95"] = float(np.percentile(show, 95))
+        shared["depth_mm_min"] = float(np.min(show))
+        shared["depth_mm_max"] = float(np.max(show))
+    out_h, out_w = int(mosaic.shape[0]), int(mosaic.shape[1])
+    if metric_known:
+        fused_small = cv2.resize(show, (out_w, out_h), interpolation=cv2.INTER_AREA)
+        return mosaic, fused_small
+    rel_small = cv2.resize(rel.astype(np.float32), (out_w, out_h), interpolation=cv2.INTER_AREA)
+    return rel_small, None
+
+
+def _draw_pose_depth(frame, w: int, h: int):
+    pose = shared.get("pose_turned")
+    if not pose:
+        return frame
+    try:
+        import cv2
+        import numpy as np
+        from cv_ego_pose import HAND_BONES
+
+        n = int(w) * int(h)
+        if not isinstance(frame, bytearray) or len(frame) < n * 3 // 2:
+            frame = bytearray(frame)
+        y = np.ndarray((int(h), int(w)), dtype=np.uint8, buffer=frame)
+        sx = (int(w) - 1) / max(1, CAM_W - 1)
+        sy = (int(h) - 1) / max(1, CAM_H - 1)
+
+        def pt(x, yy):
+            return int(round(float(x) * sx)), int(round(float(yy) * sy))
+
+        for arm in pose.get("arms") or []:
+            elbow = pt(arm["elbow"][0], arm["elbow"][1])
+            wrist = pt(arm["wrist"][0], arm["wrist"][1])
+            cv2.line(y, elbow, wrist, 40, 7, cv2.LINE_AA)
+            cv2.line(y, elbow, wrist, 255, 3, cv2.LINE_AA)
+            cv2.circle(y, elbow, 7, 30, -1, cv2.LINE_AA)
+            cv2.circle(y, elbow, 4, 255, -1, cv2.LINE_AA)
+            cv2.circle(y, wrist, 6, 30, -1, cv2.LINE_AA)
+            cv2.circle(y, wrist, 3, 255, -1, cv2.LINE_AA)
+        for hand in pose.get("hands") or []:
+            pts = [pt(x, yy) for x, yy in hand["landmarks"]]
+            for a, b in HAND_BONES:
+                cv2.line(y, pts[a], pts[b], 35, 4, cv2.LINE_AA)
+                cv2.line(y, pts[a], pts[b], 245, 2, cv2.LINE_AA)
+            for tip in hand["tips"]:
+                p = pt(tip["x"], tip["y"])
+                cv2.circle(y, p, 7, 25, -1, cv2.LINE_AA)
+                cv2.circle(y, p, 4, 255, -1, cv2.LINE_AA)
+        return frame
+    except Exception as exc:
+        if not shared.get("_pose_depth_err"):
+            print("pose depth", type(exc).__name__, exc, flush=True)
+            shared["_pose_depth_err"] = type(exc).__name__
+        return frame
+
+
+def pose_loop() -> None:
+    """Elbow to fingertip pose on the NPU."""
+    try:
+        import cv2
+        import numpy as np
+        from cv_ego_pose import PoseNpu, turn_pose
+    except Exception as exc:
+        print("pose import", type(exc).__name__, exc, flush=True)
+        return
+    try:
+        npu = PoseNpu()
+    except Exception as exc:
+        print("pose model", type(exc).__name__, exc, flush=True)
+        return
+    print("pose npu on", flush=True)
+    last_seq = -1
+    pose_n = 0
+    pose_t0 = time.monotonic()
+    while True:
+        if not shared.get("pose_on"):
+            shared["pose"] = None
+            shared["pose_turned"] = None
+            shared["pose_ms"] = 0.0
+            shared["pose_hz"] = 0.0
+            shared["depth_cap"] = int(CFG.get("depth_fps") or 20)
+            npu.reset()
+            last_seq = -1
+            time.sleep(0.1)
+            continue
+        seq = int(shared.get("live_seq_ov0") or 0)
+        jpg = shared.get("_ov0_clean") or b""
+        if not jpg or seq == last_seq:
+            time.sleep(0.004)
+            continue
+        last_seq = seq
+        t_pose = time.monotonic()
+        try:
+            # After the hands are locked, a half-size decode keeps pose with the live picture.
+            mode = "wrist" if str(CFG.get("pose_mode") or "top") == "wrist" else "top"
+            full = mode == "wrist" or (not npu.tracks) or npu.body_hold <= 0 or ("extra" in npu.tracks)
+            flag = cv2.IMREAD_COLOR if full else cv2.IMREAD_REDUCED_COLOR_2
+            img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), flag)
+            if img is None and flag != cv2.IMREAD_COLOR:
+                img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+            if img is None:
+                time.sleep(0.01)
+                continue
+            rot = int(shared.get("rotate") or 0)
+            if rot == 360:
+                rot = 0
+            shown = img
+            if rot == 180:
+                shown = cv2.rotate(img, cv2.ROTATE_180)
+            elif rot == 90:
+                shown = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+            elif rot == 270:
+                shown = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
+            pose = npu.infer(shown, mode)
+            turn_w, turn_h = (CAM_H, CAM_W) if rot in (90, 270) else (CAM_W, CAM_H)
+            if int(shown.shape[1]) != turn_w or int(shown.shape[0]) != turn_h:
+                sx = turn_w / float(shown.shape[1])
+                sy = turn_h / float(shown.shape[0])
+                for arm in pose.get("arms") or []:
+                    arm["elbow"][0] = round(arm["elbow"][0] * sx, 1)
+                    arm["elbow"][1] = round(arm["elbow"][1] * sy, 1)
+                    arm["wrist"][0] = round(arm["wrist"][0] * sx, 1)
+                    arm["wrist"][1] = round(arm["wrist"][1] * sy, 1)
+                for hand in pose.get("hands") or []:
+                    hand["wrist"] = [round(hand["wrist"][0] * sx, 1), round(hand["wrist"][1] * sy, 1)]
+                    hand["landmarks"] = [[round(x * sx, 1), round(y * sy, 1)] for x, y in hand["landmarks"]]
+                    for tip in hand["tips"]:
+                        tip["x"] = round(float(tip["x"]) * sx, 1)
+                        tip["y"] = round(float(tip["y"]) * sy, 1)
+            raw = turn_pose(pose, turn_w, turn_h, rot) if rot else pose
+            turned = pose
+            pose_n += 1
+            now_pose = time.monotonic()
+            if now_pose - pose_t0 >= 1.0:
+                shared["pose_hz"] = pose_n / (now_pose - pose_t0)
+                pose_n = 0
+                pose_t0 = now_pose
+            raw["seq"] = int(shared.get("pose_seq") or 0) + 1
+            raw["ms"] = round((now_pose - t_pose) * 1000.0, 1)
+            shared["pose_seq"] = raw["seq"]
+            shared["pose"] = raw
+            shared["pose_turned"] = turned if rot else raw
+            shared["pose_ms"] = raw["ms"]
+        except Exception as exc:
+            if not shared.get("_pose_err"):
+                print("pose", type(exc).__name__, exc, flush=True)
+                shared["_pose_err"] = type(exc).__name__
 
 
 def npu_depth_loop() -> None:
@@ -4859,6 +5997,26 @@ def npu_depth_loop() -> None:
                 mosaic[-8:] = mosaic[-9]
                 mosaic[:, :8] = mosaic[:, 8:9]
                 mosaic[:, -8:] = mosaic[:, -9:-8]
+            stereo_mm = None
+            calibrated_mm = None
+            npu_scale = None
+            if shared.get("single") and (shared.get("charuco_cal") or {}).get("K_left"):
+                try:
+                    if str(shared.get("depth_acc") or "fast") == "fast":
+                        calibrated_mm = _single_npu_metric(cv2.resize(mosaic, (320, 200), interpolation=cv2.INTER_LINEAR))
+                        if calibrated_mm is not None:
+                            npu_scale = 1.0
+                except Exception as exc:
+                    shared["_depth_err"] = "metric_" + type(exc).__name__
+                    print("single metric", type(exc).__name__, exc, flush=True)
+            elif shared.get("single"):
+                try:
+                    mosaic, stereo_mm = _single_second_sensor(
+                        small, mosaic, shared.get("npu_cal") or {}, shared.get("cam0_guide")
+                    )
+                except Exception as exc:
+                    shared["_depth_err"] = "stereo_" + type(exc).__name__
+                    print("single stereo", type(exc).__name__, exc, flush=True)
             if n % 4 == 0 or not shared.get("npu_obs"):
                 cy, cx = mosaic.shape[0] // 2, mosaic.shape[1] // 2
                 shared["npu_obs"] = {
@@ -4868,54 +6026,162 @@ def npu_depth_loop() -> None:
                     "t": time.time(),
                 }
             saved = shared.get("npu_cal") or {}
-            if saved.get("hi") is not None and saved.get("lo") is not None and float(saved["hi"]) > float(saved["lo"]):
-                lo, hi = float(saved["lo"]), float(saved["hi"])
+            if saved.get("source") == "charuco":
+                saved = {}
+            metric = None
+            charuco_ready = bool((shared.get("charuco_cal") or {}).get("K_left"))
+            if (
+                shared.get("single")
+                and (
+                    charuco_ready
+                    or (
+                        saved.get("npu_center") is not None
+                        and float(saved.get("distance_mm") or 0) > 0
+                        and abs(float(saved.get("npu_center") or 0)) > 1e-4
+                    )
+                )
+            ):
+                # The one-camera model is relative. On this image a nearer
+                # surface has the smaller model value. Millimetres come from
+                # the finished calibration.
+                if (
+                    saved.get("npu_center") is not None
+                    and float(saved.get("distance_mm") or 0) > 0
+                    and abs(float(saved.get("npu_center") or 0)) > 1e-4
+                ):
+                    center = float(saved["npu_center"])
+                    dist = float(saved["distance_mm"])
+                    if saved.get("larger_is_far", True):
+                        metric = dist * (mosaic / center)
+                    else:
+                        denom = np.maximum(np.abs(mosaic), 1e-3)
+                        metric = dist * (np.abs(center) / denom)
+                    metric = np.maximum(metric, 1.0)
+                if calibrated_mm is not None:
+                    metric = np.maximum(calibrated_mm, 1.0)
+                    shared["_single_show_mm"] = metric.astype(np.float32)
+                    shared["depth_mm_p5"] = float(np.percentile(calibrated_mm, 5))
+                    shared["depth_mm_p95"] = float(np.percentile(calibrated_mm, 95))
+                    shared["depth_mm_min"] = float(np.min(calibrated_mm))
+                    shared["depth_mm_max"] = float(np.max(calibrated_mm))
+                elif stereo_mm is not None and getattr(stereo_mm, "shape", None) == mosaic.shape:
+                    metric = np.maximum(stereo_mm, 1.0)
+                elif metric is None:
+                    metric = np.maximum(mosaic, 1.0)
+                shared["depth_center_mm"] = float(np.median(metric[metric.shape[0] // 2 - 2 : metric.shape[0] // 2 + 3, metric.shape[1] // 2 - 2 : metric.shape[1] // 2 + 3]))
+                near_mm, far_mm = 200.0, 4000.0
+                scaled = np.clip((metric - near_mm) * (255.0 / (far_mm - near_mm)), 0, 255)
+                norm = (255.0 - scaled).astype(np.uint8)
             else:
-                obs = shared.get("npu_obs") or {}
-                lo = float(obs.get("lo") or 0.0)
-                hi = float(obs.get("hi") or 1.0)
-            norm = np.clip((mosaic - lo) * (255.0 / max(1e-3, hi - lo)), 0, 255).astype(np.uint8)
-            if saved.get("invert", True):
-                norm = 255 - norm
-            imu_hz = 0.0
-            gyro = 0.0
-            try:
-                imu_sock = socket.create_connection(("127.0.0.1", 8083), 0.05)
-                imu_sock.sendall(b"GET / HTTP/1.0\r\nHost: x\r\n\r\n")
-                imu_buf = b""
-                while True:
-                    chunk = imu_sock.recv(4096)
-                    if not chunk:
-                        break
-                    imu_buf += chunk
-                    if len(imu_buf) > 8192:
-                        break
-                imu_sock.close()
-                cut = imu_buf.find(b"\r\n\r\n")
-                imu_body = json.loads(imu_buf[cut + 4 :].decode("utf-8", "replace")) if cut >= 0 else {}
-                imu0 = imu_body.get("imu0") or {}
-                imu_hz = float(imu_body.get("read_hz") or imu0.get("read_hz") or 0.0)
-                gyro = abs(float(imu0.get("gx") or 0.0)) + abs(float(imu0.get("gy") or 0.0)) + abs(float(imu0.get("gz") or 0.0))
-            except Exception:
-                pass
+                shared["depth_center_mm"] = None
+                if saved.get("hi") is not None and saved.get("lo") is not None and float(saved["hi"]) > float(saved["lo"]):
+                    lo, hi = float(saved["lo"]), float(saved["hi"])
+                else:
+                    obs = shared.get("npu_obs") or {}
+                    lo = float(obs.get("lo") or 0.0)
+                    hi = float(obs.get("hi") or 1.0)
+                norm = np.clip((mosaic - lo) * (255.0 / max(1e-3, hi - lo)), 0, 255).astype(np.uint8)
+                if saved.get("invert", True):
+                    norm = 255 - norm
+            if shared.get("single"):
+                if metric is not None and isinstance(shared.get("_single_show_mm"), np.ndarray):
+                    mm = shared["_single_show_mm"]
+                    lo_mm = float(np.percentile(mm, 5))
+                    hi_mm = float(np.percentile(mm, 95))
+                    if hi_mm < lo_mm + 20.0:
+                        hi_mm = lo_mm + 20.0
+                    scaled = np.clip((mm - lo_mm) * (255.0 / (hi_mm - lo_mm)), 0, 255)
+                    norm = (255.0 - scaled).astype(np.uint8)
+                elif metric is None and isinstance(shared.get("_single_show_rel"), np.ndarray):
+                    rel_show = shared["_single_show_rel"]
+                    norm = np.clip((rel_show - lo) * (255.0 / max(1e-3, hi - lo)), 0, 255).astype(np.uint8)
+                    if saved.get("invert", True):
+                        norm = 255 - norm
+            imu_hz = float(shared.get("depth_imu_hz") or 0.0)
+            gyro = float(shared.get("depth_gyro") or 0.0)
+            imu_age = time.monotonic() - float(shared.get("_imu0_t") or 0.0)
+            if imu_age > 0.12:
+                try:
+                    imu_sock = socket.create_connection(("127.0.0.1", 8083), 0.05)
+                    imu_sock.sendall(b"GET / HTTP/1.0\r\nHost: x\r\n\r\n")
+                    imu_buf = b""
+                    while True:
+                        chunk = imu_sock.recv(4096)
+                        if not chunk:
+                            break
+                        imu_buf += chunk
+                        if len(imu_buf) > 8192:
+                            break
+                    imu_sock.close()
+                    cut = imu_buf.find(b"\r\n\r\n")
+                    imu_body = json.loads(imu_buf[cut + 4 :].decode("utf-8", "replace")) if cut >= 0 else {}
+                    imu0 = imu_body.get("imu0") or {}
+                    shared["_imu0"] = imu0
+                    shared["_imu0_t"] = time.monotonic()
+                    imu_hz = float(imu_body.get("read_hz") or imu0.get("read_hz") or 0.0)
+                    gyro = abs(float(imu0.get("gx") or 0.0)) + abs(float(imu0.get("gy") or 0.0)) + abs(float(imu0.get("gz") or 0.0))
+                    pose = imu_pose(imu0)
+                    shared["imu_roll_deg"] = pose["roll_deg"]
+                    shared["imu_pitch_deg"] = pose["pitch_deg"]
+                except Exception:
+                    pass
             shared["depth_imu_hz"] = imu_hz
             shared["depth_gyro"] = gyro
+            acc = str(shared.get("depth_acc") or "fast")
+            if acc != "fast" and shared.get("single") and (shared.get("charuco_cal") or {}).get("K_left"):
+                up_in = sample
+                if acc == "mid":
+                    soft = cv2.GaussianBlur(sample.reshape(grid_h, grid_w).astype(np.float32), (5, 5), 0)
+                    up_in = np.ascontiguousarray(soft.astype(np.float16).reshape(1, grid_h, grid_w, 1))
+                if _run_model(up, np.ascontiguousarray(up_in), up_out):
+                    fine_raw = _npu_tiles_depth(up_out)
+                    fine_small = np.asarray(fine_raw[::6, ::6], dtype=np.float32)
+                    fine_mm = _single_npu_metric(fine_small)
+                    if fine_mm is not None:
+                        npu_scale = 1.0
+                        calibrated_mm = fine_mm
+                        shared["_single_show_mm"] = fine_mm.astype(np.float32)
+                        shared["_single_fine"] = np.asarray(fine_small, dtype=np.float32)
+                        far = fine_small[fine_small > 0.90]
+                        shared["_single_far_ref"] = float(np.median(far)) if int(far.size) > 20 else float(np.percentile(fine_small, 90))
+                        shown_mm = _turned_depth_map(fine_mm)
+                        cy, cx = int(shown_mm.shape[0]) // 2, int(shown_mm.shape[1]) // 2
+                        shared["depth_center_mm"] = float(np.median(shown_mm[max(0, cy - 2) : cy + 3, max(0, cx - 2) : cx + 3]))
+                        lo_m = float(np.percentile(fine_small, 5))
+                        hi_m = float(np.percentile(fine_small, 95))
+                        if hi_m < lo_m + 0.02:
+                            hi_m = lo_m + 0.02
+                        fine_f = np.asarray(fine_raw[::2, ::2], dtype=np.float32)
+                        norm = (255.0 - np.clip((fine_f - lo_m) * (255.0 / (hi_m - lo_m)), 0, 255)).astype(np.uint8)
+                        shared["depth_mm_p5"] = float(np.percentile(fine_mm, 5))
+                        shared["depth_mm_p95"] = float(np.percentile(fine_mm, 95))
+                        shared["depth_mm_min"] = float(np.min(fine_mm))
+                        shared["depth_mm_max"] = float(np.max(fine_mm))
+                else:
+                    shared["_depth_err"] = "npu_up_run"
             if prev is not None and prev.shape == norm.shape:
                 # A still camera keeps the previous map. Motion from the IMU follows the new picture.
-                if gyro < 8.0:
+                # Fine keeps more of the new picture so the edges stay.
+                if gyro < 8.0 and str(shared.get("depth_acc") or "") != "fine":
                     norm = ((norm.astype(np.uint16) * 3 + prev) >> 2).astype(np.uint8)
                 else:
                     norm = ((norm.astype(np.uint16) + prev) >> 1).astype(np.uint8)
             prev = norm
-            acc = str(shared.get("depth_acc") or "fast")
-            shared["bm_kind"] = "npu-" + acc
-            shared["disp_wh"] = (nx * grid_w, ny * grid_h)
+            if shared.get("single"):
+                _sample_depth_points()
+            if shared.get("single") and (shared.get("charuco_cal") or {}).get("K_left"):
+                shared["bm_kind"] = "npu-" + acc
+            elif shared.get("single"):
+                shared["bm_kind"] = "stereo-imu"
+            else:
+                shared["bm_kind"] = "npu-" + acc
+            shared["disp_wh"] = (int(norm.shape[1]), int(norm.shape[0]))
             infer_ms = (time.monotonic() - t_inf) * 1000
             t_paint = time.monotonic()
             if show:
                 dw, dh = _depth_size()
                 raw = None
-                if acc != "fast":
+                if acc != "fast" and not (shared.get("single") and (shared.get("charuco_cal") or {}).get("K_left")):
                     up_in = sample
                     if acc == "mid":
                         soft = cv2.GaussianBlur(sample.reshape(grid_h, grid_w).astype(np.float32), (5, 5), 0)
@@ -4954,6 +6220,8 @@ def npu_depth_loop() -> None:
                     chroma[:, 1] = v.reshape(-1)
                 if raw is not None:
                     frame, ew, eh = _turned_depth(raw, int(dw), int(dh))
+                    if shared.get("single"):
+                        frame = _draw_pose_depth(frame, int(ew), int(eh))
                     enc = (shared.get("enc_depth") or {}).get((int(ew), int(eh)))
                     if enc is None:
                         enc = _rtsp_encoder(int(ew), int(eh))
@@ -4988,6 +6256,18 @@ def npu_depth_loop() -> None:
                     kind=str(shared.get("bm_kind") or "npu"),
                     imu_hz=float(shared.get("depth_imu_hz") or 0.0),
                     gyro=float(shared.get("depth_gyro") or 0.0),
+                    depth_center_mm=shared.get("depth_center_mm"),
+                    depth_points=shared.get("depth_points"),
+                    depth_point_unit=str(shared.get("depth_point_unit") or ""),
+                    chart_distance_mm=shared.get("chart_distance_mm"),
+                    chart_show_mm=shared.get("chart_show_mm"),
+                    depth_mm_p5=shared.get("depth_mm_p5"),
+                    depth_mm_p95=shared.get("depth_mm_p95"),
+                    depth_mm_min=shared.get("depth_mm_min"),
+                    depth_mm_max=shared.get("depth_mm_max"),
+                    f_px=(shared.get("charuco_cal") or {}).get("K_left", [[None]])[0][0] if (shared.get("charuco_cal") or {}).get("K_left") else (shared.get("npu_cal") or {}).get("f_px"),
+                    imu_roll_deg=shared.get("imu_roll_deg"),
+                    imu_pitch_deg=shared.get("imu_pitch_deg"),
                     bm_ms=float(shared.get("depth_ms") or 0.0),
                     npu_ms=float(shared.get("npu_ms") or 0.0),
                     paint=float(shared.get("heat_ms") or 0.0),
@@ -5396,7 +6676,9 @@ def color_loop(e0, e1, er0, er1) -> None:
     threading.Thread(target=_save_preview_files, daemon=True).start()
     seen = (None, None)
     while True:
-        if shared.get("rec_on") or (shared.get("view") == "depth" and not _uvc_on()):
+        if shared.get("rec_on") or (
+            shared.get("view") == "depth" and not _uvc_on() and not _preview_wanted()
+        ):
             time.sleep(0.02)
             continue
         full_fast = shared.get("fast_jpg") and _live_wh() == (CAM_W, CAM_H)
@@ -5465,6 +6747,11 @@ def color_loop(e0, e1, er0, er1) -> None:
                 w=_live_wh()[0],
                 h=_live_wh()[1],
                 kind=(shared.get("bm_kind") or "") if shared.get("view") == "depth" or shared.get("depth_rtsp") else "",
+                depth_center_mm=shared.get("depth_center_mm") if shared.get("view") == "depth" or shared.get("depth_rtsp") else None,
+                depth_points=shared.get("depth_points") if shared.get("view") == "depth" or shared.get("depth_rtsp") else None,
+                depth_point_unit=str(shared.get("depth_point_unit") or "") if shared.get("view") == "depth" or shared.get("depth_rtsp") else "",
+                chart_distance_mm=shared.get("chart_distance_mm") if shared.get("view") == "depth" or shared.get("depth_rtsp") else None,
+                chart_show_mm=shared.get("chart_show_mm") if shared.get("view") == "depth" or shared.get("depth_rtsp") else None,
                 trig=1 if shared.get("trig_on") else 0,
                 rec_on=1 if shared.get("rec_on") else 0,
                 rec_saving=1 if shared.get("rec_saving") else 0,
@@ -5472,6 +6759,8 @@ def color_loop(e0, e1, er0, er1) -> None:
                 rec_path=str(shared.get("rec_saved_path") or ""),
                 rec_saved_kind=str(shared.get("rec_saved_kind") or ""),
                 sd_on=1 if os.path.ismount("/mnt/sdcard") else 0,
+                pose_ms=float(shared.get("pose_ms") or 0.0) if shared.get("pose_on") else 0.0,
+                pose_hz=float(shared.get("pose_hz") or 0.0) if shared.get("pose_on") else 0.0,
             )
 
 
@@ -5513,6 +6802,8 @@ def send_mjpeg(conn: socket.socket, key: str) -> None:
         seen = -1
         idle_check = time.monotonic()
         while True:
+            if key in ("ov0", "ov1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 seq = int(shared.get("live_seq_" + key) or 0)
                 jpg = latest.get(key) or b""
@@ -5947,7 +7238,7 @@ _AE_IQ_PATHS = (
     "/etc/iqfiles/sc233hgs_camevision-sc233hgs_default.json",
     "/oem/usr/share/iqfiles/sc233hgs_camevision-sc233hgs_default.json",
 )
-_ae_light = "auto"
+_ae_light = "50"
 
 
 def _ae_light_save() -> None:
@@ -5988,7 +7279,7 @@ def _ae_light_load() -> None:
             continue
         key, val = line.split("=", 1)
         vals[key.strip()] = val.strip()
-    if vals.get("light") in ("auto", "50", "60"):
+    if vals.get("light") in ("50", "60"):
         _ae_light = vals["light"]
     try:
         if "lines" not in vals:
@@ -6236,6 +7527,8 @@ CFG = {
     "depth_res": "1920x1200",
     "depth_warn": True,
     "depth_rtsp": False,
+    "pose": False,
+    "pose_mode": "top",
     "wifi_ssid": "",
     "wifi_psk": "",
     "ble_on": False,
@@ -6343,6 +7636,11 @@ def _cfg_load() -> None:
     if str(CFG.get("depth_res") or "") not in ("1920x1200", "1280x800", "960x600"):
         CFG["depth_res"] = "1920x1200"
     CFG["depth_warn"] = bool(CFG.get("depth_warn", True))
+    CFG["pose"] = bool(CFG.get("pose"))
+    if str(CFG.get("pose_mode") or "") not in ("top", "wrist"):
+        CFG["pose_mode"] = "top"
+    shared["pose_on"] = CFG["pose"]
+    shared["pose_mode"] = CFG["pose_mode"]
     shared["view"] = CFG["view"]
     shared["depth_cap"] = depth_fps
     shared["depth_color"] = CFG["depth_color"]
@@ -6432,6 +7730,8 @@ def _cfg_public() -> dict:
         "depth_res": CFG.get("depth_res") or "1920x1200",
         "depth_warn": bool(CFG.get("depth_warn", True)),
         "depth_rtsp": bool(CFG.get("depth_rtsp")),
+        "pose": bool(CFG.get("pose")),
+        "pose_mode": CFG.get("pose_mode") or "top",
         "wifi_ip": _wifi_ip(),
         "wifi_ssid": CFG.get("wifi_ssid") or "",
         "ble_on": bool(CFG.get("ble_on")),
@@ -6593,6 +7893,20 @@ def _cfg_apply(form: dict) -> None:
     if "ble_on" in form:
         CFG["ble_on"] = form.get("ble_on") == "1"
         ble = True
+    if "pose" in form:
+        CFG["pose"] = form.get("pose") == "1"
+        shared["pose_on"] = CFG["pose"]
+        if not CFG["pose"]:
+            shared["pose"] = None
+            shared["pose_turned"] = None
+            shared["depth_probe"] = 0.0
+    if "pose_mode" in form:
+        mode = "wrist" if form.get("pose_mode") == "wrist" else "top"
+        if mode != CFG.get("pose_mode"):
+            shared["pose"] = None
+            shared["pose_turned"] = None
+        CFG["pose_mode"] = mode
+        shared["pose_mode"] = mode
     _cfg_save()
     _cfg_apply_device(wifi=wifi, imu=imu, ble=ble)
     if hdr_changed:
@@ -6811,9 +8125,26 @@ def handle(conn: socket.socket) -> None:
         if path in (b"/brand.png", b"/logo.png"):
             _send(conn, b"image/png", LOGO)
             return
+        if path == b"/iso12233.png":
+            if ISO_CHART:
+                _send(conn, b"image/png", ISO_CHART)
+            else:
+                conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            return
+        if path == b"/focus/stat":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().status()).encode())
+            return
+        if path == b"/focus/start":
+            shared["want_raw"] = time.monotonic()
+            _send(conn, b"application/json", json.dumps(focus_meter().start()).encode())
+            return
+        if path == b"/focus/stop":
+            _send(conn, b"application/json", json.dumps(focus_meter().stop()).encode())
+            return
         if path in (b"/cal", b"/cal/", b"/calib"):
             shared["want_raw"] = time.monotonic()
-            _send(conn, b"text/html; charset=utf-8", CAL_PAGE)
+            _send(conn, b"text/html; charset=utf-8", load_cal_page())
             return
         if path == b"/health/usb":
             blob = getattr(handle, "usb_blob", None)
@@ -6850,6 +8181,19 @@ def handle(conn: socket.socket) -> None:
                 except (ValueError, UnicodeError):
                     pass
             _send(conn, b"application/json", raw)
+            return
+        if path == b"/pose":
+            if not shared.get("pose_on"):
+                mode = shared.get("pose_mode") or CFG.get("pose_mode") or "top"
+                body = json.dumps({"on": False, "arms": [], "hands": [], "people": 0, "mode": mode}).encode()
+            else:
+                pose = dict(shared.get("pose") or {"arms": [], "hands": [], "people": 0})
+                pose["on"] = True
+                pose["mode"] = shared.get("pose_mode") or CFG.get("pose_mode") or "top"
+                pose["ms"] = float(shared.get("pose_ms") or 0.0)
+                pose["hz"] = float(shared.get("pose_hz") or 0.0)
+                body = json.dumps(pose).encode()
+            _send(conn, b"application/json", body)
             return
         if path == b"/stat":
             with lock:
@@ -6923,7 +8267,11 @@ def handle(conn: socket.socket) -> None:
             cal["last_r"] = []
             cal["last_t"] = 0.0
             cal["msg"] = "recording — move the device, keep 1.00 m"
-            cal["hint"] = ZONE_HINT["C"]
+            cal["hint"] = (
+                "Move so the board sits in the CENTER of the live image."
+                if shared.get("single")
+                else ZONE_HINT["C"]
+            )
             cal["running"] = True
             shared["want_raw"] = time.monotonic()
             _send(conn, b"application/json", _cal_json())
@@ -6956,6 +8304,8 @@ def handle(conn: socket.socket) -> None:
             cal["good"] = 0
             cal["next_zone"] = "C"
             cal["last_ok"] = False
+            cal["last_dx"] = 0.0
+            cal["last_dy"] = 0.0
             cal["last_l"] = []
             cal["last_r"] = []
             cal["last_t"] = 0.0
@@ -6966,6 +8316,13 @@ def handle(conn: socket.socket) -> None:
                 os.remove(CALIB_PATH)
             except OSError:
                 pass
+            if shared.get("single"):
+                shared["npu_cal"] = {}
+                shared["depth_center_mm"] = None
+                try:
+                    os.remove(NPU_CAL_PATH)
+                except OSError:
+                    pass
             _send(conn, b"application/json", _cal_json())
             return
         if path == b"/age":
@@ -6989,6 +8346,8 @@ def handle(conn: socket.socket) -> None:
             b"/snapr1": "raw1",
         }.get(path)
         if snap:
+            if snap in ("ov0", "ov1", "raw0", "raw1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 jpg = latest[snap]
             if not jpg:
@@ -7005,6 +8364,9 @@ def handle(conn: socket.socket) -> None:
             b"/raw1": "raw1",
         }.get(path)
         if key:
+            if shared.get("single") and key in ("ov1", "raw1"):
+                conn.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                return
             if key in ("raw0", "raw1"):
                 shared["want_raw"] = time.monotonic()
             send_mjpeg(conn, key)
@@ -7118,10 +8480,13 @@ def main() -> int:
         shared["single"] = True
         print("single camera", CAM0, flush=True)
     threading.Thread(target=npu_depth_loop, daemon=True).start()
+    if shared.get("single") or not os.path.exists(CAM1):
+        threading.Thread(target=pose_loop, daemon=True).start()
     threading.Thread(target=bm_loop, args=(ex,), daemon=True).start()
     threading.Thread(target=heat_loop, args=(ex,), daemon=True).start()
     threading.Thread(target=color_loop, args=(e0, e1, er0, er1), daemon=True).start()
     threading.Thread(target=cal_loop, daemon=True).start()
+    threading.Thread(target=focus_loop, daemon=True).start()
     threading.Thread(target=_ae_loop, daemon=True).start()
     if not isinstance(e0, (TurboEnc, MppEnc, dict)):
         threading.Thread(target=pump_ff, args=(e0, "ov0"), daemon=True).start()

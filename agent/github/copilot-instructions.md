@@ -1,6 +1,6 @@
 # CameVision EGO
 
-This repository is the public source for CameVision EGO and CameVision Ego Single Sensor, release 1.3.6. Use it to control the camera and to write custom software: a board program, a compiled library, a backend, a frontend, or a phone app.
+This repository is the public source for CameVision EGO release 1.3.6 and CameVision Ego Single Sensor release 1.3.7. Use it to control the camera and to write custom software: a board program, a compiled library, a backend, a frontend, or a phone app.
 
 Before any camera work, read `AGENTS.md` and `agent/START.md`. Then open the guide for the job in `agent/`.
 

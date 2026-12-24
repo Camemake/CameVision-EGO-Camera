@@ -1,6 +1,6 @@
 # Start here
 
-CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is the public source for release 1.3.6. Use it to control the camera, compile the camera libraries, and write a backend, a frontend, a phone app, or a program that runs on the board.
+CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is the public source for stereo release 1.3.6 and One SC233HGS release 1.3.7. Use it to control the camera, compile the camera libraries, and write a backend, a frontend, a phone app, or a program that runs on the board.
 
 中文：这是 CameVision EGO 的公开源码。先按本页连上相机，再按任务打开同目录里的说明。可以控制相机，编译程序，并编写后端、前端或手机应用。
 
@@ -13,7 +13,7 @@ CameVision EGO is a Camemake camera on a Rockchip RV1126B. This repository is th
 - A program that runs on the camera, in `/userdata`.
 - A rebuilt camera library: `libego_stereo.so`, `libego_scale.so`, `libego_trig.so`, `libego_wb.so`.
 
-Cobot control for Two SC233HGS and Two AR0235 is in [`camera/COBOT.md`](../camera/COBOT.md). The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
+Cobot control for Two SC233HGS, Two AR0235, Two OX05B1S, and One SC233HGS is in [`camera/COBOT.md`](../camera/COBOT.md). The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page. One SC233HGS uses that page for manual calibration, the fisheye focus test, and cobot calibration on CAM0. Depth on that image is calculated from CAM0 and IMU0.
 
 The live control surface is HTTP on the camera. After USB is connected, the same routes are on the PC at `http://127.0.0.1:8081/`. The route list is [API.md](API.md).
 
@@ -72,6 +72,7 @@ The camera also listens on Wi-Fi and Ethernet. `GET /cfg` includes `wifi_ip`. Po
 - A phone app: [PHONE.md](PHONE.md)
 - A finished take: [RECORD.md](RECORD.md)
 - Flash: [FLASH.md](FLASH.md)
+- NPU algorithms: [NPU.md](NPU.md)
 
 ## Rules that stay true
 

@@ -2,14 +2,16 @@
 """Live ChArUco cobot calibration for the CameVision calibration tab.
 
 The page stays on the camera. This host process detects the ChArUco board
-in both eyes, talks to the Hitbot, and walks a fixed pose set: translate
-the flange so the sheet moves across both images, then tilt. The camera
+in the live picture, talks to the Hitbot, and walks a fixed pose set: translate
+the flange so the sheet moves across the image, then tilt. The camera
 keeps facing the sheet — it does not orbit around it. Manual calibration
 on the same tab is unchanged.
 
-Intrinsics use the fisheye model, because the lens is wide and the
-corner distortion is large. Stereo extrinsics are solved from the same
-paired views. A result is written only after that solve finishes.
+On a stereo image the host reads CAM0 and CAM1. On One SC233HGS it reads
+CAM0 only and solves that one fisheye intrinsic. Intrinsics use the fisheye
+model, because the lens is wide and the corner distortion is large. Stereo
+extrinsics are solved from the same paired views. A result is written only
+after that solve finishes.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import hashlib
 import json
 import math
 import os
+import statistics
 import shutil
 import subprocess
 import threading
@@ -44,7 +47,7 @@ SOM_BAK = "/userdata/camevision/charuco_calib.bak.json"
 SOM_STATE = "/userdata/camevision/cobot_cal_state.json"
 SOM_LOCK = "/userdata/camevision/cobot_method_lock.json"
 
-CHART_DISTANCE_MM = 500.0
+CHART_DISTANCE_MM = 400.0
 BOARD = {
     "squares_x": 15,
     "squares_y": 11,
@@ -65,12 +68,16 @@ EYE_DISTANCE_MM = 73.0
 # Reach box in the camera frame around the taught board-center pose.
 # +Z is toward the sheet. Image-plane slides stay inside what this arm can
 # reach while facing the sheet. Corner cells are reached on the closer pass.
-MAX_XY_MM = 220.0
+# The far corner pose on this cell is about 400 mm from board center in the
+# camera plane, about 100 mm farther from the sheet, and about 32° of tilt.
+MAX_XY_MM = 450.0
 MAX_Z_MM = 210.0
-MAX_TILT_DEG = 20.0
-CLOSER_DEPTH_MM = 320.0
-DEPTH_MIN_MM = 450.0
-DEPTH_MAX_MM = 550.0
+MAX_Z_BACK_MM = 140.0
+MAX_TILT_DEG = 40.0
+FAR_J1_DEG = 90.0
+CLOSER_DEPTH_MM = 250.0
+DEPTH_MIN_MM = 350.0
+DEPTH_MAX_MM = 450.0
 CORNER_CELLS = (0, 4, 20, 24)
 # Keep the taught elbow-up / head-on-top arm solution. Flipping J2/J3
 # puts the camera under the arm and kills corner reach.
@@ -81,6 +88,11 @@ IDEAL_SEED_JOINTS = [-45.0, -70.0, 80.0, -40.0, 90.0, 0.0]
 SUGGEST_MAX_STEP_MM = 120.0
 APPROX_FX_PX = 597.0
 APPROX_FX_AR0235_PX = 639.0
+APPROX_FX_OX05B1S_PX = 814.0
+# Starting focal lengths are for the full picture of each sensor.
+APPROX_W_PX = 1920.0
+APPROX_W_AR0235_PX = 1920.0
+APPROX_W_OX05B1S_PX = 2592.0
 
 lock = threading.Lock()
 state = {
@@ -136,6 +148,8 @@ DETECT_REFRESH_S = 0.7
 LEVEL_REFRESH_S = 0.8
 STORE_REFRESH_S = 8.0
 last_store_refresh = 0.0
+last_single_check = 0.0
+single_flag: bool | None = None
 
 
 def load_state() -> None:
@@ -234,12 +248,67 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def camera_single() -> bool:
+    """True when the live page reports One SC233HGS."""
+    global last_single_check, single_flag
+    now = time.time()
+    if single_flag is not None and now - last_single_check < 2.0:
+        return single_flag
+    try:
+        raw = urllib.request.urlopen(PAGE + "/stat", timeout=2).read()
+        single_flag = bool(json.loads(raw.decode("utf-8")).get("single"))
+        last_single_check = now
+        return single_flag
+    except Exception:
+        if single_flag is None:
+            raise
+        return bool(single_flag)
+
+
+def views_ok(left, right) -> bool:
+    if not left or int(left.get("n") or 0) < MIN_CORNERS:
+        return False
+    if camera_single():
+        return True
+    return bool(right and int(right.get("n") or 0) >= MIN_CORNERS)
+
+
+def views_seen(left, right) -> bool:
+    if not left:
+        return False
+    if camera_single():
+        return True
+    return bool(right)
+
+
+def cell_covered(cell: int, cover_l: set[int], cover_r: set[int]) -> bool:
+    if cell not in cover_l:
+        return False
+    if camera_single():
+        return True
+    return cell in cover_r
+
+
 def valid_result(data) -> bool:
+    if not isinstance(data, dict) or not isinstance(data.get("K_left"), list):
+        return False
+    if data.get("single"):
+        return data.get("rms_left") is not None
+    return data.get("rms_stereo") is not None and data.get("baseline_mm") is not None
+
+
+def done_message(result: dict, saved: str) -> str:
+    if result.get("single"):
+        return "Calibration complete. CAM0 RMS %.3f px. %s" % (float(result["rms_left"]), saved)
     return (
-        isinstance(data, dict)
-        and isinstance(data.get("K_left"), list)
-        and data.get("rms_stereo") is not None
-        and data.get("baseline_mm") is not None
+        "Calibration complete. Left RMS %.3f px · right RMS %.3f px · stereo RMS %.3f px · baseline %.2f mm. %s"
+        % (
+            result["rms_left"],
+            result["rms_right"],
+            result["rms_stereo"],
+            result["baseline_mm"],
+            saved,
+        )
     )
 
 
@@ -334,7 +403,7 @@ def store_status(result: dict | None, data: bytes | None, extra: dict | None = N
 def write_method_lock(result_sha: str | None = None) -> None:
     lock_doc = {
         "locked": True,
-        "method": "charuco fisheye · face sheet · camera-frame slides · closer corner pass · Rx/Ry tilts · no orbit",
+        "method": "charuco fisheye · face sheet · measured camera-frame stroke · corner recovery · Rx/Ry tilts · no orbit",
         "board": state.get("board") or BOARD,
         "distance_mm": CHART_DISTANCE_MM,
         "eye_distance_mm": EYE_DISTANCE_MM,
@@ -359,11 +428,14 @@ def write_method_lock(result_sha: str | None = None) -> None:
 
 def persist_result(result: dict) -> dict:
     enriched = dict(result)
-    enriched["reprojection_px"] = {
-        "left": float(result["rms_left"]),
-        "right": float(result["rms_right"]),
-        "stereo": float(result["rms_stereo"]),
-    }
+    if result.get("single"):
+        enriched["reprojection_px"] = {"left": float(result["rms_left"])}
+    else:
+        enriched["reprojection_px"] = {
+            "left": float(result["rms_left"]),
+            "right": float(result["rms_right"]),
+            "stereo": float(result["rms_stereo"]),
+        }
     raw = json.dumps(enriched, indent=2).encode("utf-8")
     atomic_write(RESULT_PATH, raw)
     last_err = None
@@ -390,27 +462,43 @@ def persist_result(result: dict) -> dict:
     raise RuntimeError("calibration stayed on this PC, but SoM write failed: %s" % last_err)
 
 
-def restore_saved_result() -> None:
-    """Reload the last good solve from host or SoM. Never invent a file."""
-    candidates: list[tuple[str, bytes]] = []
-    if RESULT_PATH.is_file():
-        candidates.append(("host", RESULT_PATH.read_bytes()))
-    for label, path in (("som", SOM_KEEP), ("som-primary", SOM_PRIMARY), ("som-bak", SOM_BAK)):
-        data = som_read(path)
-        if data:
-            candidates.append((label, data))
+def restore_saved_result(announce_missing: bool = True) -> None:
+    """Reload the solve already stored on this camera. Do not write another board's file onto it."""
     chosen = None
     chosen_raw = None
-    for _label, raw in candidates:
-        parsed = read_json_bytes(raw)
+    for path in (SOM_KEEP, SOM_PRIMARY, SOM_BAK):
+        data = som_read(path)
+        parsed = read_json_bytes(data) if data else None
         if parsed is None:
             continue
+        try:
+            single_now = camera_single()
+        except Exception:
+            single_now = bool(parsed.get("single"))
+        if bool(parsed.get("single")) != bool(single_now):
+            continue
         chosen = parsed
-        chosen_raw = raw
+        chosen_raw = data
         break
     if chosen is None or chosen_raw is None:
         with lock:
+            state["result"] = None
             state["store"] = store_status(None, None, {"on_som": False, "verified": False})
+            # A finished or failed run keeps its own message. The missing-file
+            # notice is only the idle status before a run.
+            if announce_missing:
+                state["phase"] = "idle"
+                state["progress"] = {
+                    "capture": "pending",
+                    "intrinsic": "pending",
+                    "extrinsic": "pending",
+                    "views": 0,
+                    "rms_left": None,
+                    "rms_right": None,
+                    "rms_stereo": None,
+                    "baseline_mm": None,
+                }
+                state["msg"] = "This camera has no saved cobot calibration."
         return
     if not RESULT_PATH.is_file() or RESULT_PATH.read_bytes() != chosen_raw:
         atomic_write(RESULT_PATH, chosen_raw)
@@ -450,16 +538,7 @@ def restore_saved_result() -> None:
             state["phase"] = "done"
             store = state.get("store") or {}
             if store.get("on_som"):
-                state["msg"] = (
-                    "Calibration complete. Left RMS %.3f px · right RMS %.3f px · stereo RMS %.3f px · baseline %.2f mm. Saved on SoM %s."
-                    % (
-                        chosen["rms_left"],
-                        chosen["rms_right"],
-                        chosen["rms_stereo"],
-                        chosen["baseline_mm"],
-                        SOM_KEEP,
-                    )
-                )
+                state["msg"] = done_message(chosen, "Saved on SoM %s." % SOM_KEEP)
 
 
 def refresh_store() -> None:
@@ -468,18 +547,32 @@ def refresh_store() -> None:
     if now - last_store_refresh < STORE_REFRESH_S:
         return
     last_store_refresh = now
-    raw = RESULT_PATH.read_bytes() if RESULT_PATH.is_file() else None
+    raw = None
+    for path in (SOM_KEEP, SOM_PRIMARY, SOM_BAK):
+        data = som_read(path)
+        if data and read_json_bytes(data) is not None:
+            raw = data
+            break
     parsed = read_json_bytes(raw) if raw else None
     status = store_status(parsed, raw)
     with lock:
         state["store"] = status
-        if parsed and state.get("result") is None:
+        if parsed and status.get("on_som") and state.get("result") is None and not state.get("running"):
             state["result"] = parsed
+        if parsed is None and not state.get("running"):
+            state["result"] = None
+            if state.get("phase") == "done":
+                state["phase"] = "idle"
 
 
 def snapshot() -> dict:
     with lock:
-        return json.loads(json.dumps(state))
+        out = json.loads(json.dumps(state))
+    try:
+        out["single"] = 1 if camera_single() else 0
+    except Exception:
+        out["single"] = 0
+    return out
 
 
 def set_msg(text: str) -> None:
@@ -545,16 +638,48 @@ def joint_comfort(joints: list[float], limits: list[tuple[float, float]]) -> flo
     return score
 
 
-def approx_fx_px() -> float:
-    """Starting focal length. AR0235 is 2.80 µm, so 1.79 mm is about 639 px."""
+def approx_fx_px(width: float | None = None) -> float:
+    """Starting focal length for the live picture width.
+
+    AR0235 is 639 px and SC233HGS is 597 px at 1920. OX05B1S is 814 px at 2592.
+    """
     try:
         raw = urllib.request.urlopen(PAGE + "/stat", timeout=2).read()
         sensor = json.loads(raw.decode("utf-8")).get("sensor")
     except Exception:
         sensor = None
     if sensor == "AR0235":
-        return APPROX_FX_AR0235_PX
-    return APPROX_FX_PX
+        fx, native = APPROX_FX_AR0235_PX, APPROX_W_AR0235_PX
+    elif sensor == "OX05B1S":
+        fx, native = APPROX_FX_OX05B1S_PX, APPROX_W_OX05B1S_PX
+    else:
+        fx, native = APPROX_FX_PX, APPROX_W_PX
+    if width and native > 0.0:
+        fx = fx * float(width) / native
+    return fx
+
+
+def _scale_k(
+    k: np.ndarray,
+    src_w: float,
+    dst_w: float,
+    src_h: float | None = None,
+    dst_h: float | None = None,
+) -> np.ndarray:
+    """Scale a camera matrix from the picture size it was solved on."""
+    if src_w <= 0.0 or dst_w <= 0.0:
+        return k
+    sx = float(dst_w) / float(src_w)
+    sy = sx
+    if src_h and dst_h and src_h > 0.0 and dst_h > 0.0:
+        sy = float(dst_h) / float(src_h)
+    if abs(sx - 1.0) < 1e-6 and abs(sy - 1.0) < 1e-6:
+        return k
+    out = np.array(k, dtype=np.float64, copy=True)
+    out[0, :] *= sx
+    out[1, :] *= sy
+    out[2, 2] = 1.0
+    return out
 
 
 def _lens_model(eye_key: str, w: float, h: float) -> tuple[np.ndarray, np.ndarray | None]:
@@ -566,8 +691,13 @@ def _lens_model(eye_key: str, w: float, h: float) -> tuple[np.ndarray, np.ndarra
         if key_k in result and key_d in result:
             k = np.asarray(result[key_k], dtype=np.float64).reshape(3, 3)
             d = np.asarray(result[key_d], dtype=np.float64).reshape(4, 1)
+            image = result.get("image") or []
+            if len(image) >= 2:
+                k = _scale_k(k, float(image[0]), float(w), float(image[1]), float(h))
+            elif len(image) >= 1:
+                k = _scale_k(k, float(image[0]), float(w))
             return k, d
-    fx = approx_fx_px()
+    fx = approx_fx_px(w)
     k = np.array(
         [[fx, 0.0, w * 0.5], [0.0, fx, h * 0.5], [0.0, 0.0, 1.0]],
         dtype=np.float64,
@@ -652,24 +782,33 @@ def best_ik(
 
 
 def compute_ideal_center(robot: Hitbot) -> dict:
-    """Ideal board-center: sheet on axis at ~50 cm, arm in a high-comfort IK solution."""
+    """Ideal board-center: sheet on axis at ~40 cm, arm in a high-comfort IK solution."""
     left, right = detect_pair()
     with lock:
         state["left"] = public_eye(left)
         state["right"] = public_eye(right)
     if not left or left["n"] < MIN_CORNERS:
+        if camera_single():
+            raise RuntimeError(
+                "Suggest ideal pose needs the ChArUco sheet in CAM0. "
+                "Release, point the camera at the sheet, Hold, then Suggest again."
+            )
         raise RuntimeError(
             "Suggest ideal pose needs the ChArUco sheet in the left eye. "
             "Release, point the cameras at the sheet, Hold, then Suggest again."
         )
     est = estimate_board_cam(left)
     if est is None:
-        raise RuntimeError("could not estimate board pose from the left eye")
+        raise RuntimeError(
+            "could not estimate board pose from CAM0"
+            if camera_single()
+            else "could not estimate board pose from the left eye"
+        )
     t_cam, dist = est
     flange = robot.flange()
     joints_now = robot.joints()
     r_base_cam = euler_zyx_to_R(flange[3], flange[4], flange[5])
-    # Move the camera so the board lands near [0, 0, 500] mm in camera frame.
+    # Move the camera so the board lands near [0, 0, 400] mm in camera frame.
     d_cam = t_cam - np.array([0.0, 0.0, CHART_DISTANCE_MM], dtype=np.float64)
     step = float(np.linalg.norm(d_cam))
     if step > SUGGEST_MAX_STEP_MM:
@@ -755,7 +894,7 @@ def reach_score(robot: Hitbot, center_pose: list[float], center_joints: list[flo
         (120.0, -100.0, 0.0, 0.0, 0.0),
         (0.0, 0.0, 0.0, 12.0, 0.0),
         (0.0, 0.0, 0.0, 0.0, 12.0),
-        (0.0, 0.0, 160.0, 0.0, 0.0),
+        (0.0, 0.0, 150.0, 0.0, 0.0),
     ]
     ok = 0
     for dx, dy, dz, drx, dry in probes:
@@ -775,7 +914,7 @@ def workspace_note(robot: Hitbot, center_pose: list[float], center_joints: list[
     if ok < max(4, total // 2):
         note += (
             " Reach check %d/%d sample slides+tilts — the arm cannot move enough from this board center."
-            " Unfold the arm, keep joint 1 away from ±175, camera facing the sheet at 50 cm, Save again."
+            " Unfold the arm, keep joint 1 away from ±175, camera facing the sheet at 40 cm, Save again."
             % (ok, total)
         )
     elif ok < total:
@@ -917,6 +1056,8 @@ def detect_pair() -> tuple[dict | None, dict | None]:
     _board, detector = board_objects()
     board = _board
     left = detect_eye(fetch_gray("/snap0"), detector, board)
+    if camera_single():
+        return left, None
     right = detect_eye(fetch_gray("/snap1"), detector, board)
     return left, right
 
@@ -933,12 +1074,74 @@ def public_eye(eye: dict | None) -> dict | None:
     }
 
 
+def read_level_settled(timeout: float = 0.7) -> dict:
+    """Median roll from fresh IMU samples.
+
+    The IMU JSON holds one raw sample, and that sample can jump by several
+    degrees while the arm is still. Leveling uses the median so a 3.1 deg
+    spike does not stop a camera that is already inside 3 deg, and so a
+    lucky 0.6 deg spike does not hide a roll that is still outside 3 deg.
+    """
+    deadline = time.time() + timeout
+    rolls = []
+    rolls0 = []
+    rolls1 = []
+    prev_stamp = None
+    last = read_level()
+    while time.time() < deadline and len(rolls) < 3:
+        raw = urllib.request.urlopen(PAGE + "/imu", timeout=3).read()
+        data = json.loads(raw.decode("utf-8"))
+        stamp = data.get("t_mono_ns")
+        if stamp != prev_stamp:
+            sample = read_level_from(data)
+            rolls.append(float(sample["roll_deg"]))
+            rolls0.append(float(sample["roll0_deg"]))
+            if sample.get("roll1_deg") is not None:
+                rolls1.append(float(sample["roll1_deg"]))
+            prev_stamp = stamp
+            last = sample
+        time.sleep(0.04)
+    if not rolls:
+        return last
+    roll = float(statistics.median(rolls))
+    return {
+        "roll_deg": roll,
+        "roll0_deg": float(statistics.median(rolls0)),
+        "roll1_deg": float(statistics.median(rolls1)) if rolls1 else None,
+        "horizontal": abs(roll) <= LEVEL_TOL_DEG,
+        "tol_deg": LEVEL_TOL_DEG,
+    }
+
+
+def read_level_from(data: dict) -> dict:
+    rolls = []
+    keys = ("imu0",) if camera_single() else ("imu0", "imu1")
+    for key in keys:
+        imu = data.get(key) or {}
+        ax = float(imu.get("ax") or 0.0)
+        ay = float(imu.get("ay") or 0.0)
+        rolls.append(math.degrees(math.atan2(ax, ay)))
+    roll = sum(rolls) / len(rolls)
+    while roll > 180.0:
+        roll -= 360.0
+    while roll < -180.0:
+        roll += 360.0
+    return {
+        "roll_deg": roll,
+        "roll0_deg": rolls[0],
+        "roll1_deg": rolls[1] if len(rolls) > 1 else None,
+        "horizontal": abs(roll) <= LEVEL_TOL_DEG,
+        "tol_deg": LEVEL_TOL_DEG,
+    }
+
+
 def read_level() -> dict:
     """Camera roll from the two IMUs. Horizontal means the image is level, roll near 0 deg."""
     raw = urllib.request.urlopen(PAGE + "/imu", timeout=3).read()
     data = json.loads(raw.decode("utf-8"))
     rolls = []
-    for key in ("imu0", "imu1"):
+    keys = ("imu0",) if camera_single() else ("imu0", "imu1")
+    for key in keys:
         imu = data.get(key) or {}
         ax = float(imu.get("ax") or 0.0)
         ay = float(imu.get("ay") or 0.0)
@@ -953,7 +1156,7 @@ def read_level() -> dict:
     return {
         "roll_deg": roll,
         "roll0_deg": rolls[0],
-        "roll1_deg": rolls[1],
+        "roll1_deg": rolls[1] if len(rolls) > 1 else None,
         "horizontal": horizontal,
         "tol_deg": LEVEL_TOL_DEG,
     }
@@ -977,41 +1180,87 @@ def refresh_level(force: bool = False) -> None:
         state["roll_deg"] = level["roll_deg"]
 
 
-def level_camera(robot: Hitbot) -> dict:
-    """Turn joint 6 until the IMU says the camera is horizontal."""
-    level = read_level()
+def keep_horizontal(robot: Hitbot) -> dict:
+    """Turn joint 6 until the picture is level. Do not rewrite the saved board center."""
+    level = read_level_settled()
     if level["horizontal"]:
-        with lock:
-            state["level_j6"] = robot.joints()[5]
         return level
+    return level_camera(robot, update_center=False)
+
+
+def _accept_level(robot: Hitbot, level: dict, update_center: bool) -> dict:
+    with lock:
+        state["level_j6"] = robot.joints()[5]
+    if update_center and state.get("center"):
+        center = dict(state["center"])
+        center_joints = list(center["joints"])
+        center_joints[5] = state["level_j6"]
+        fk = robot._call("GetForwardKin", center_joints)
+        if isinstance(fk, (list, tuple)) and fk[0] == 0:
+            center["joints"] = center_joints
+            center["flange"] = [float(v) for v in fk[1:7]]
+            state["center"] = center
+            save_points()
+    return level
+
+
+def _turn_joint6(robot: Hitbot, delta_deg: float) -> dict:
     joints = robot.joints()
-    before = abs(level["roll_deg"])
-    # Joint 6 rolls the flange. Try the direction that should reduce the measured roll.
+    trial = list(joints)
+    trial[5] = joints[5] + float(delta_deg)
+    robot.move_joints(trial, speed=SPEED_APPROACH)
+    time.sleep(0.2)
+    return read_level_settled()
+
+
+def level_camera(robot: Hitbot, update_center: bool = True) -> dict:
+    """Turn joint 6 until the IMU says the camera is horizontal.
+
+    One joint-6 turn can leave a residual just outside 3 deg, because the
+    wrist degree and the IMU roll are not the same angle. Keep turning by
+    the remaining roll while that residual shrinks. Reverse only when a
+    turn makes the roll worse.
+    """
+    level = read_level_settled()
+    if level["horizontal"]:
+        return _accept_level(robot, level, update_center)
+    start = robot.joints()
+    best_joints = list(start)
+    best_level = level
     for sign in (-1.0, 1.0):
-        trial = list(joints)
-        trial[5] = joints[5] + sign * level["roll_deg"]
-        robot.move_joints(trial, speed=SPEED_APPROACH)
-        time.sleep(0.1)
-        level = read_level()
-        if level["horizontal"]:
-            with lock:
-                state["level_j6"] = robot.joints()[5]
-            if state.get("center"):
-                center = dict(state["center"])
-                center_joints = list(center["joints"])
-                center_joints[5] = state["level_j6"]
-                fk = robot._call("GetForwardKin", center_joints)
-                if isinstance(fk, (list, tuple)) and fk[0] == 0:
-                    center["joints"] = center_joints
-                    center["flange"] = [float(v) for v in fk[1:7]]
-                    state["center"] = center
-                    save_points()
-            return level
-        if abs(level["roll_deg"]) > before + 1.0:
-            robot.move_joints(joints, speed=SPEED_APPROACH)
-            time.sleep(0.08)
-            level = read_level()
-            joints = robot.joints()
+        robot.move_joints(start, speed=SPEED_APPROACH)
+        time.sleep(0.15)
+        level = read_level_settled()
+        for _ in range(6):
+            if level["horizontal"]:
+                return _accept_level(robot, level, update_center)
+            before = abs(float(level["roll_deg"]))
+            # move_joints ignores a joint change under 0.5 deg. A residual
+            # just outside 3 deg still needs a turn of at least that size.
+            step = float(level["roll_deg"])
+            if abs(step) < 0.5:
+                step = 0.5 if step >= 0.0 else -0.5
+            level = _turn_joint6(robot, sign * step)
+            if abs(float(level["roll_deg"])) + 0.15 < abs(float(best_level["roll_deg"])):
+                best_level = level
+                best_joints = robot.joints()
+            if level["horizontal"]:
+                return _accept_level(robot, level, update_center)
+            if abs(float(level["roll_deg"])) > before + 1.0:
+                break
+            if abs(float(level["roll_deg"])) >= before - 0.15:
+                break
+        if abs(float(best_level["roll_deg"])) <= LEVEL_TOL_DEG:
+            robot.move_joints(best_joints, speed=SPEED_APPROACH)
+            time.sleep(0.15)
+            level = read_level_settled()
+            if level["horizontal"]:
+                return _accept_level(robot, level, update_center)
+    robot.move_joints(best_joints, speed=SPEED_APPROACH)
+    time.sleep(0.15)
+    level = read_level_settled()
+    if level["horizontal"]:
+        return _accept_level(robot, level, update_center)
     raise RuntimeError(
         "joint 6 did not bring the camera horizontal. Roll is %.1f deg." % level["roll_deg"]
     )
@@ -1090,6 +1339,8 @@ def coverage_ok(cover: set[int]) -> bool:
 
 def missing_corners(cover_l: set[int], cover_r: set[int]) -> str:
     miss_l = [c for c in CORNER_CELLS if c not in cover_l]
+    if camera_single():
+        return "" if not miss_l else "CAM0 %s" % miss_l
     miss_r = [c for c in CORNER_CELLS if c not in cover_r]
     if not miss_l and not miss_r:
         return ""
@@ -1133,16 +1384,22 @@ def as_img_pts(arr) -> np.ndarray | None:
 def same_arm_config(joints: list[float], ref: list[float]) -> bool:
     """True when the solution stays on the taught head-on-top / elbow-up side."""
     return (
-        abs(float(joints[0]) - float(ref[0])) <= 45.0
+        abs(float(joints[0]) - float(ref[0])) <= FAR_J1_DEG
         and abs(float(joints[1]) - float(ref[1])) <= CONFIG_JOINT_TOL_DEG
         and abs(float(joints[2]) - float(ref[2])) <= CONFIG_JOINT_TOL_DEG
         and abs(float(joints[5]) - float(ref[5])) <= 40.0
     )
 
 
+def same_elbow(joints: list[float], ref: list[float]) -> bool:
+    """True when joint 3 stays on the taught side of the elbow."""
+    return float(joints[2]) * float(ref[2]) > 0.0
+
+
 def solve_fisheye(samples: list[dict]) -> dict:
     if len(samples) < MIN_SAMPLES:
-        raise RuntimeError("need at least %d paired views, have %d" % (MIN_SAMPLES, len(samples)))
+        kind = "views" if camera_single() else "paired views"
+        raise RuntimeError("need at least %d %s, have %d" % (MIN_SAMPLES, kind, len(samples)))
     w = samples[0]["w"]
     h = samples[0]["h"]
     size = (w, h)
@@ -1168,7 +1425,7 @@ def solve_fisheye(samples: list[dict]) -> dict:
         if len(obj) < MIN_SAMPLES:
             raise RuntimeError("%s has only %d usable views" % (key, len(obj)))
         k0 = np.eye(3, dtype=np.float64)
-        fx = approx_fx_px()
+        fx = approx_fx_px(w)
         k0[0, 0] = fx
         k0[1, 1] = fx
         k0[0, 2] = w * 0.5
@@ -1204,10 +1461,34 @@ def solve_fisheye(samples: list[dict]) -> dict:
 
     set_phase(
         "intrinsic_left",
-        "Capture finished (%d views). Calculating left-eye intrinsic…" % len(samples),
+        (
+            "Capture finished (%d views). Calculating CAM0 intrinsic…"
+            if camera_single()
+            else "Capture finished (%d views). Calculating left-eye intrinsic…"
+        )
+        % len(samples),
         views=len(samples),
     )
     rms_l, k_l, d_l, obj_l, img_l = one_eye("left")
+    if camera_single():
+        set_phase(
+            "intrinsic_done",
+            "CAM0 intrinsic done (RMS %.3f px). Saving…" % rms_l,
+            views=len(samples),
+            rms_left=rms_l,
+        )
+        return {
+            "model": "fisheye",
+            "single": 1,
+            "board": state["board"],
+            "image": [w, h],
+            "samples": len(samples),
+            "rms_left": rms_l,
+            "K_left": k_l.tolist(),
+            "D_left": d_l.reshape(-1).tolist(),
+            "chart_distance_mm": CHART_DISTANCE_MM,
+            "reprojection_px": {"left": rms_l},
+        }
     set_phase(
         "intrinsic_right",
         "Left intrinsic done (RMS %.3f px). Calculating right-eye intrinsic…" % rms_l,
@@ -1388,7 +1669,7 @@ def clamp_pose(pose: list[float], center_pose: list[float]) -> list[float]:
     cam[0] = float(np.clip(cam[0], -MAX_XY_MM, MAX_XY_MM))
     cam[1] = float(np.clip(cam[1], -MAX_XY_MM, MAX_XY_MM))
     # +Z moves toward the sheet. Allow a short step back, and the closer pass.
-    cam[2] = float(np.clip(cam[2], -40.0, MAX_Z_MM))
+    cam[2] = float(np.clip(cam[2], -MAX_Z_BACK_MM, MAX_Z_MM))
     base = rot @ cam
     out[0] = float(center_pose[0] + base[0])
     out[1] = float(center_pose[1] + base[1])
@@ -1402,19 +1683,25 @@ def move_near(
     center_pose: list[float],
     center_joints: list[float],
     speed: float = SPEED,
+    exact: bool = False,
+    unfold: bool = False,
 ) -> bool:
-    """Move to a flange pose inside the reachable box, keeping head-on-top IK."""
+    """Move to a flange pose. A short slide is not reported as reaching the target."""
     target = clamp_pose(pose, center_pose)
-    # Only seed IK from the taught board-center joints so the arm stays
-    # elbow-up / head-on-top, which reaches the chart corners.
     refs = [center_joints]
+    if unfold:
+        # Corner reach needs the other joints, not only the board-center seed.
+        refs = [robot.joints(), center_joints]
 
     def try_pose(desc: list[float]) -> bool:
         for ref in refs:
             code, joints = robot.inverse_code(desc, ref)
             if joints is None:
                 continue
-            if not same_arm_config(joints, center_joints):
+            if unfold:
+                if not same_elbow(joints, center_joints):
+                    continue
+            elif not same_arm_config(joints, center_joints):
                 continue
             try:
                 robot.move_joints(joints, speed=speed)
@@ -1434,6 +1721,8 @@ def move_near(
 
     if try_pose(target):
         return True
+    if exact:
+        return False
     for scale in (0.75, 0.5, 0.33, 0.2):
         trial = list(center_pose)
         for i in range(3):
@@ -1443,7 +1732,7 @@ def move_near(
         trial = clamp_pose(trial, center_pose)
         if try_pose(trial):
             return True
-    return try_pose(center_pose)
+    return False
 
 
 def _pose_at(
@@ -1453,6 +1742,7 @@ def _pose_at(
     dz: float,
     drx: float,
     dry: float,
+    drz: float = 0.0,
 ) -> list[float]:
     # dx, dy, dz are camera-frame millimetres. +X and +Y slide in the image
     # plane. +Z moves toward the sheet. Base X/Y is not that plane on this mount.
@@ -1464,18 +1754,161 @@ def _pose_at(
     pose[2] = center_pose[2] + float(shift[2])
     pose[3] = center_pose[3] + float(np.clip(drx, -MAX_TILT_DEG, MAX_TILT_DEG))
     pose[4] = center_pose[4] + float(np.clip(dry, -MAX_TILT_DEG, MAX_TILT_DEG))
-    pose[5] = center_pose[5]  # keep taught roll / face the sheet
+    # Tip roll is free while aiming. Joint 6 then turns the picture horizontal.
+    pose[5] = center_pose[5] + float(np.clip(drz, -MAX_TILT_DEG, MAX_TILT_DEG))
     return clamp_pose(pose, center_pose)
 
 
-def calib_poses(center_pose: list[float]) -> list[tuple[str, list[float]]]:
+def ik_same(robot: Hitbot, pose: list[float], center_joints: list[float]) -> bool:
+    _code, joints = robot.inverse_code(pose, center_joints)
+    return joints is not None and same_arm_config(joints, center_joints)
+
+
+def max_reachable_scale(
+    robot: Hitbot,
+    center_pose: list[float],
+    center_joints: list[float],
+    dx: float,
+    dy: float,
+    dz: float,
+) -> float:
+    """Largest fraction of this camera-frame offset that keeps the taught arm."""
+    if ik_same(robot, _pose_at(center_pose, dx, dy, dz, 0.0, 0.0), center_joints):
+        return 1.0
+    best = 0.0
+    lo = 0.0
+    hi = 1.0
+    for _ in range(8):
+        mid = 0.5 * (lo + hi)
+        trial = _pose_at(center_pose, dx * mid, dy * mid, dz * mid, 0.0, 0.0)
+        if ik_same(robot, trial, center_joints):
+            best = mid
+            lo = mid
+        else:
+            hi = mid
+    return best
+
+
+def measure_stroke(robot: Hitbot, center_pose: list[float], center_joints: list[float]) -> dict:
+    """Reachable slide and approach from this board center. No motion."""
+    stroke = {
+        "xp": MAX_XY_MM * max_reachable_scale(robot, center_pose, center_joints, MAX_XY_MM, 0.0, 0.0),
+        "xn": MAX_XY_MM * max_reachable_scale(robot, center_pose, center_joints, -MAX_XY_MM, 0.0, 0.0),
+        "yp": MAX_XY_MM * max_reachable_scale(robot, center_pose, center_joints, 0.0, MAX_XY_MM, 0.0),
+        "yn": MAX_XY_MM * max_reachable_scale(robot, center_pose, center_joints, 0.0, -MAX_XY_MM, 0.0),
+        "zp": MAX_Z_MM * max_reachable_scale(robot, center_pose, center_joints, 0.0, 0.0, MAX_Z_MM),
+        "zn": MAX_Z_BACK_MM * max_reachable_scale(robot, center_pose, center_joints, 0.0, 0.0, -MAX_Z_BACK_MM),
+    }
+    return stroke
+
+
+def measure_image_axes(
+    robot: Hitbot,
+    center_pose: list[float],
+    center_joints: list[float],
+) -> dict:
+    """See which camera-frame slide moves the sheet right and down. Returns to center."""
+    axes = {
+        "x_sign": -1.0,
+        "y_sign": -1.0,
+        "pitch_sign": -1.0,
+        "yaw_sign": -1.0,
+        "px_per_mm": 0.8,
+        "px_per_deg": 8.0,
+    }
+    move_near(robot, center_pose, center_pose, center_joints, speed=SPEED)
+    time.sleep(0.1)
+    left, right = detect_pair()
+    if not views_seen(left, right):
+        return axes
+    if camera_single():
+        u0 = float(left["u"])
+        v0 = float(left["v"])
+    else:
+        u0 = 0.5 * (float(left["u"]) + float(right["u"]))
+        v0 = 0.5 * (float(left["v"]) + float(right["v"]))
+    w = float(left["w"])
+
+    def probe(dx: float, dy: float, drx: float, dry: float = 0.0) -> tuple[float, float] | None:
+        pose = _pose_at(center_pose, dx, dy, 0.0, drx, dry)
+        if not move_near(robot, pose, center_pose, center_joints, speed=SPEED):
+            return None
+        keep_horizontal(robot)
+        time.sleep(0.12)
+        left_p, right_p = detect_pair()
+        move_near(robot, center_pose, center_pose, center_joints, speed=SPEED)
+        keep_horizontal(robot)
+        time.sleep(0.08)
+        if not views_seen(left_p, right_p):
+            return None
+        if camera_single():
+            u1 = float(left_p["u"])
+            v1 = float(left_p["v"])
+        else:
+            u1 = 0.5 * (float(left_p["u"]) + float(right_p["u"]))
+            v1 = 0.5 * (float(left_p["v"]) + float(right_p["v"]))
+        return u1 - u0, v1 - v0
+
+    moved = probe(30.0, 0.0, 0.0)
+    if moved and abs(moved[0]) > 0.002:
+        axes["x_sign"] = 1.0 if moved[0] > 0.0 else -1.0
+        axes["px_per_mm"] = abs(moved[0]) * w / 30.0
+    moved = probe(0.0, 30.0, 0.0)
+    if moved and abs(moved[1]) > 0.002:
+        axes["y_sign"] = 1.0 if moved[1] > 0.0 else -1.0
+    moved = probe(0.0, 0.0, 8.0)
+    if moved and abs(moved[1]) > 0.002:
+        axes["pitch_sign"] = 1.0 if moved[1] > 0.0 else -1.0
+        axes["px_per_deg"] = abs(moved[1]) * float(left["h"]) / 8.0
+    moved = probe(0.0, 0.0, 0.0, 8.0)
+    if moved and abs(moved[0]) > 0.002:
+        axes["yaw_sign"] = 1.0 if moved[0] > 0.0 else -1.0
+    return axes
+
+
+def _dx_for_sheet(stroke: dict, axes: dict, sheet_right: bool, scale: float = 1.0) -> float:
+    """Camera-frame dx that moves the sheet right or left in the image."""
+    x_sign = float(axes.get("x_sign") or -1.0)
+    want_positive_u = sheet_right
+    dx_positive = want_positive_u == (x_sign > 0.0)
+    mag = float(stroke.get("xp") or 0.0) if dx_positive else float(stroke.get("xn") or 0.0)
+    return (mag if dx_positive else -mag) * scale
+
+
+def _dy_for_sheet(stroke: dict, axes: dict, sheet_down: bool, scale: float = 1.0) -> float:
+    """Camera-frame dy that moves the sheet down or up in the image."""
+    y_sign = float(axes.get("y_sign") or -1.0)
+    dy_positive = sheet_down == (y_sign > 0.0)
+    mag = float(stroke.get("yp") or 0.0) if dy_positive else float(stroke.get("yn") or 0.0)
+    return (mag if dy_positive else -mag) * scale
+
+
+def calib_poses(
+    center_pose: list[float],
+    stroke: dict | None = None,
+    axes: dict | None = None,
+) -> list[tuple[str, list[float]]]:
     """Method poses: slide the sheet across the image, then tilt. Face the board.
 
     Translation is a flat grid in front of the sheet (camera keeps looking at it).
-    That is not an orbit around the chart.
+    That is not an orbit around the chart. Slide distances follow the stroke
+    measured from this board center, so both sides of the image are commanded.
     """
     poses: list[tuple[str, list[float]]] = []
     seen: set[tuple[float, ...]] = set()
+    stroke = stroke or {}
+    xp = float(stroke.get("xp") or 120.0)
+    xn = float(stroke.get("xn") or 120.0)
+    yp = float(stroke.get("yp") or 80.0)
+    yn = float(stroke.get("yn") or 120.0)
+    zp = float(stroke.get("zp") or 80.0)
+    zp = min(zp, max(0.0, CHART_DISTANCE_MM - CLOSER_DEPTH_MM))
+    zn = float(stroke.get("zn") or 30.0)
+    axes = axes or {"x_sign": -1.0, "y_sign": -1.0}
+    left = _dx_for_sheet(stroke, axes, False)
+    right = _dx_for_sheet(stroke, axes, True)
+    up = _dy_for_sheet(stroke, axes, False)
+    down = _dy_for_sheet(stroke, axes, True)
 
     def add(label: str, dx: float, dy: float, dz: float, drx: float, dry: float) -> None:
         pose = _pose_at(center_pose, dx, dy, dz, drx, dry)
@@ -1485,53 +1918,54 @@ def calib_poses(center_pose: list[float]) -> list[tuple[str, list[float]]]:
         seen.add(key)
         poses.append((label, pose))
 
-    # 1) Head-on at board center, about 50 cm.
+    # 1) Head-on at board center, about 40 cm.
     add("center", 0, 0, 0, 0, 0)
 
-    # 2) Camera-frame slides. +X moves the sheet left in the image, +Y moves it up.
-    # One horizontal side of this cell has only a short stroke, so the far
-    # slides are asymmetric. move_near shortens a slide the arm cannot reach.
+    # 2) Image-directed slides to the measured stroke on every side.
     for dx, dy, name in (
-        (40.0, 0.0, "sheet left"),
-        (-40.0, 0.0, "sheet right short"),
-        (120.0, 0.0, "sheet left far"),
-        (180.0, 0.0, "sheet left farther"),
-        (0.0, 80.0, "sheet up"),
-        (0.0, -100.0, "sheet down"),
-        (0.0, 110.0, "sheet up far"),
-        (0.0, -150.0, "sheet down far"),
-        (120.0, 80.0, "corner up-left"),
-        (120.0, -100.0, "corner down-left"),
-        (-40.0, 80.0, "corner up-right"),
-        (-40.0, -100.0, "corner down-right"),
+        (0.5 * left, 0.0, "sheet left"),
+        (0.5 * right, 0.0, "sheet right"),
+        (left, 0.0, "sheet left far"),
+        (right, 0.0, "sheet right far"),
+        (0.0, 0.5 * up, "sheet up"),
+        (0.0, 0.5 * down, "sheet down"),
+        (0.0, up, "sheet up far"),
+        (0.0, down, "sheet down far"),
+        (left, up, "corner up-left"),
+        (left, down, "corner down-left"),
+        (right, up, "corner up-right"),
+        (right, down, "corner down-right"),
     ):
         add("slide " + name, dx, dy, 0, 0, 0)
 
-    # 3) Closer pass, about 30 cm. Corner cells are collected across these poses.
-    # A single closer view still misses some corners; the union is what counts.
-    for dz, name in ((120.0, "closer"), (170.0, "closer 2"), (200.0, "corner depth")):
-        add("Z " + name, 0, 0, dz, 0, 0)
-    for dx, dy, dz, name in (
-        (60.0, -50.0, 200.0, "close down-left"),
-        (-50.0, -50.0, 200.0, "close down-right"),
-        (-60.0, 0.0, 200.0, "close right"),
-        (-70.0, 60.0, 200.0, "close up-right"),
-        (-70.0, -70.0, 200.0, "close lower-right"),
-        (-100.0, -60.0, 200.0, "close corner lower-right"),
-        (-120.0, -60.0, 200.0, "close corner lower-right far"),
-        (-120.0, 60.0, 210.0, "close corner upper-right"),
-        (80.0, -70.0, 200.0, "close lower-left"),
-        (0.0, -70.0, 200.0, "close down"),
-        (80.0, 0.0, 200.0, "close left"),
-    ):
-        add("slide " + name, dx, dy, dz, 0, 0)
-    add("close corner upper-right tilt", -120.0, 60.0, 200.0, -12.0, 12.0)
-    for drx, dry in ((12.0, 0.0), (-12.0, 0.0), (0.0, 12.0), (0.0, -12.0)):
-        add("close tilt Rx%+.0f Ry%+.0f" % (drx, dry), 0, 0, 200.0, drx, dry)
+    # 3) Closest approach this pose can make, then slides at that depth.
+    # The sheet grows in the image, which is what carries corners into the edge cells.
+    if zp >= 20.0:
+        add("Z closer", 0, 0, 0.5 * zp, 0, 0)
+        add("Z corner depth", 0, 0, zp, 0, 0)
+        close_left = 0.9 * left
+        close_right = 0.9 * right
+        close_up = 0.9 * up
+        close_down = 0.9 * down
+        for dx, dy, name in (
+            (close_left, 0.0, "close left"),
+            (close_right, 0.0, "close right"),
+            (0.0, close_up, "close up"),
+            (0.0, close_down, "close down"),
+            (close_left, close_up, "close corner upper-left"),
+            (close_left, close_down, "close corner lower-left"),
+            (close_right, close_up, "close corner upper-right"),
+            (close_right, close_down, "close corner lower-right"),
+        ):
+            add("slide " + name, dx, dy, zp, 0, 0)
+        for drx, dry in ((12.0, 0.0), (-12.0, 0.0), (0.0, 12.0), (0.0, -12.0)):
+            add("close tilt Rx%+.0f Ry%+.0f" % (drx, dry), 0, 0, zp, drx, dry)
 
-    # 4) Back near 50 cm: short distance steps, then tilts. Facing stays on the sheet.
-    for dz, name in ((-30.0, "farther"), (40.0, "nearer")):
-        add("Z " + name, 0, 0, dz, 0, 0)
+    # 4) Back near 40 cm: short distance steps, then tilts. Facing stays on the sheet.
+    if zn >= 10.0:
+        add("Z farther", 0, 0, -zn, 0, 0)
+    if zp >= 20.0:
+        add("Z nearer", 0, 0, min(40.0, zp), 0, 0)
     for drx, dry in (
         (12.0, 0.0),
         (-12.0, 0.0),
@@ -1555,14 +1989,276 @@ def calib_poses(center_pose: list[float]) -> list[tuple[str, list[float]]]:
     return poses
 
 
+def _board_extent(eye: dict) -> tuple[float, float, float, float]:
+    xs = [float(p[0]) for p in eye["corners"]]
+    ys = [float(p[1]) for p in eye["corners"]]
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def _px_to_mm(px: float, range_mm: float, fx: float) -> float:
+    if px <= 0.0:
+        return 0.0
+    return float(range_mm) * math.tan(math.atan(float(px) / max(float(fx), 1.0)))
+
+
+def _cell_shift_mm(eye: dict, cell: int, range_mm: float) -> tuple[float, float]:
+    """Camera-frame slide that moves this eye's board toward one grid cell."""
+    x0, x1, y0, y1 = _board_extent(eye)
+    w = float(eye["w"])
+    h = float(eye["h"])
+    cw = w / GRID
+    ch = h / GRID
+    col = cell % GRID
+    row = cell // GRID
+    # Inset keeps the corner inside the cell, not on the boundary.
+    inset = 12.0
+    need_left = 0.0
+    need_right = 0.0
+    need_up = 0.0
+    need_down = 0.0
+    if col == 0:
+        need_left = x0 - (cw - inset)
+    elif col == GRID - 1:
+        need_right = ((GRID - 1) * cw + inset) - x1
+    elif x1 < col * cw or x0 > (col + 1) * cw:
+        mid = 0.5 * (x0 + x1)
+        target = (col + 0.5) * cw
+        if mid > target:
+            need_left = mid - target
+        else:
+            need_right = target - mid
+    if row == 0:
+        need_up = y0 - (ch - inset)
+    elif row == GRID - 1:
+        need_down = ((GRID - 1) * ch + inset) - y1
+    elif y1 < row * ch or y0 > (row + 1) * ch:
+        mid = 0.5 * (y0 + y1)
+        target = (row + 0.5) * ch
+        if mid > target:
+            need_up = mid - target
+        else:
+            need_down = target - mid
+    fx = approx_fx_px(w)
+    dx = _px_to_mm(need_left, range_mm, fx) - _px_to_mm(need_right, range_mm, fx)
+    dy = _px_to_mm(need_up, range_mm, fx) - _px_to_mm(need_down, range_mm, fx)
+    return dx, dy
+
+
+def _missing_edge_cells(cover_l: set[int], cover_r: set[int]) -> list[int]:
+    corners = [0, 4, 20, 24]
+    edges = [1, 2, 3, 5, 9, 10, 14, 15, 19, 21, 22, 23]
+    missing = []
+    for cell in corners + edges:
+        if not cell_covered(cell, cover_l, cover_r):
+            missing.append(cell)
+    return missing
+
+
+def _cell_gap_px(eye: dict, cell: int) -> tuple[float, float]:
+    """Pixels the board must move so a corner can enter this cell. +x right, +y down."""
+    x0, x1, y0, y1 = _board_extent(eye)
+    w = float(eye["w"])
+    h = float(eye["h"])
+    cw = w / GRID
+    ch = h / GRID
+    col = cell % GRID
+    row = cell // GRID
+    inset = 10.0
+    gap_x = 0.0
+    gap_y = 0.0
+    if col == 0 and x0 > cw - inset:
+        gap_x = (cw - inset) - x0
+    elif col == GRID - 1 and x1 < (GRID - 1) * cw + inset:
+        gap_x = ((GRID - 1) * cw + inset) - x1
+    elif col not in (0, GRID - 1):
+        if x1 < col * cw:
+            gap_x = col * cw + inset - x1
+        elif x0 > (col + 1) * cw:
+            gap_x = (col + 1) * cw - inset - x0
+    if row == 0 and y0 > ch - inset:
+        gap_y = (ch - inset) - y0
+    elif row == GRID - 1 and y1 < (GRID - 1) * ch + inset:
+        gap_y = ((GRID - 1) * ch + inset) - y1
+    elif row not in (0, GRID - 1):
+        if y1 < row * ch:
+            gap_y = row * ch + inset - y1
+        elif y0 > (row + 1) * ch:
+            gap_y = (row + 1) * ch - inset - y0
+    return gap_x, gap_y
+
+
+def recover_coverage(
+    robot: Hitbot,
+    center_pose: list[float],
+    center_joints: list[float],
+    stroke: dict,
+    axes: dict,
+    samples: list[dict],
+    cover_l: set[int],
+    cover_r: set[int],
+) -> None:
+    """Steer the sheet into edge and corner cells the path did not reach."""
+    xp = float(stroke.get("xp") or 0.0)
+    xn = float(stroke.get("xn") or 0.0)
+    yp = float(stroke.get("yp") or 0.0)
+    yn = float(stroke.get("yn") or 0.0)
+    zp = float(stroke.get("zp") or 0.0)
+    zp = min(zp, max(0.0, CHART_DISTANCE_MM - CLOSER_DEPTH_MM))
+    x_sign = float(axes.get("x_sign") or -1.0)
+    y_sign = float(axes.get("y_sign") or -1.0)
+    pitch_sign = float(axes.get("pitch_sign") or -1.0)
+    yaw_sign = float(axes.get("yaw_sign") or -1.0)
+    px_per_mm = max(0.3, float(axes.get("px_per_mm") or 0.8))
+    px_per_deg = max(2.0, float(axes.get("px_per_deg") or 8.0))
+
+    def note_view(left, right) -> None:
+        if not views_ok(left, right):
+            return
+        left, right = wait_still(left, "left")
+        keep_view(samples, cover_l, cover_r, left, right, robot.flange())
+        with lock:
+            state["left"] = public_eye(left)
+            state["right"] = public_eye(right)
+            state["samples"] = len(samples)
+            state["cover_l"] = sorted(cover_l)
+            state["cover_r"] = sorted(cover_r)
+
+    for cell in _missing_edge_cells(cover_l, cover_r):
+        if stop_flag.is_set() or robot.stopped():
+            return
+        if cell_covered(cell, cover_l, cover_r):
+            continue
+        dx = 0.0
+        dy = 0.0
+        dz = 0.0
+        drx = 0.0
+        dry = 0.0
+        drz = 0.0
+        label = "recover cell %d" % cell
+        with lock:
+            state["target"] = label
+        for _step in range(16):
+            if stop_flag.is_set() or robot.stopped():
+                return
+            pose = _pose_at(center_pose, dx, dy, dz, drx, dry, drz)
+            set_msg(
+                "Recover cell %d · slide %.0f, %.0f mm · pitch %.0f° · yaw %.0f° · roll %.0f°"
+                % (cell, dx, dy, drx, dry, drz)
+            )
+            try:
+                reached = move_near(
+                    robot, pose, center_pose, center_joints, speed=SPEED, exact=True, unfold=True
+                )
+            except HitbotError as exc:
+                if stop_flag.is_set() or robot.stopped() or str(exc) == "stopped":
+                    return
+                if "did not answer" not in str(exc):
+                    raise
+                time.sleep(0.8)
+                reached = move_near(
+                    robot, pose, center_pose, center_joints, speed=SPEED, exact=True, unfold=True
+                )
+            if not reached:
+                # The taught far pose needs tilt and roll as well as the long slide.
+                for trial_rx, trial_ry, trial_rz in (
+                    (drx - 8.0, dry, drz),
+                    (drx + 8.0, dry, drz),
+                    (drx, dry - 8.0, drz),
+                    (drx, dry + 8.0, drz),
+                    (drx, dry, drz - 8.0),
+                    (drx, dry, drz + 8.0),
+                    (drx - 16.0, dry - 16.0, drz),
+                    (drx - 16.0, dry + 16.0, drz),
+                    (drx + 16.0, dry - 16.0, drz),
+                    (drx + 16.0, dry + 16.0, drz),
+                    (drx, dry, drz - 16.0),
+                    (drx, dry, drz + 16.0),
+                    (-26.0, -32.0, -12.0),
+                    (-26.0, 32.0, 12.0),
+                    (26.0, -32.0, 12.0),
+                    (26.0, 32.0, -12.0),
+                ):
+                    trial_rx = float(np.clip(trial_rx, -MAX_TILT_DEG, MAX_TILT_DEG))
+                    trial_ry = float(np.clip(trial_ry, -MAX_TILT_DEG, MAX_TILT_DEG))
+                    trial_rz = float(np.clip(trial_rz, -MAX_TILT_DEG, MAX_TILT_DEG))
+                    pose = _pose_at(center_pose, dx, dy, dz, trial_rx, trial_ry, trial_rz)
+                    if move_near(
+                        robot,
+                        pose,
+                        center_pose,
+                        center_joints,
+                        speed=SPEED,
+                        exact=True,
+                        unfold=True,
+                    ):
+                        drx, dry, drz = trial_rx, trial_ry, trial_rz
+                        reached = True
+                        break
+            if not reached:
+                break
+            keep_horizontal(robot)
+            time.sleep(0.12)
+            left, right = detect_pair()
+            if not views_ok(left, right):
+                dx *= 0.75
+                dy *= 0.75
+                drx *= 0.75
+                dry *= 0.75
+                drz *= 0.75
+                continue
+            note_view(left, right)
+            if cell_covered(cell, cover_l, cover_r):
+                break
+            gap_l = _cell_gap_px(left, cell)
+            if camera_single() or not right:
+                gap_x, gap_y = gap_l
+            else:
+                gap_r = _cell_gap_px(right, cell)
+                gap_x = gap_l[0] if abs(gap_l[0]) >= abs(gap_r[0]) else gap_r[0]
+                gap_y = gap_l[1] if abs(gap_l[1]) >= abs(gap_r[1]) else gap_r[1]
+            if abs(gap_x) < 4.0 and abs(gap_y) < 4.0:
+                break
+            # gap > 0 means the board must move right or down in the image.
+            # The far corner pose is about 400 mm from board center, past the facing stroke.
+            step_x = float(np.clip(gap_x / px_per_mm, -80.0, 80.0))
+            step_y = float(np.clip(gap_y / px_per_mm, -80.0, 80.0))
+            next_dx = float(np.clip(dx + step_x * x_sign, -MAX_XY_MM, MAX_XY_MM))
+            next_dy = float(np.clip(dy + step_y * y_sign, -MAX_XY_MM, MAX_XY_MM))
+            stuck_x = abs(next_dx - dx) < 2.0 and abs(gap_x) >= 4.0
+            stuck_y = abs(next_dy - dy) < 2.0 and abs(gap_y) >= 4.0
+            dx, dy = next_dx, next_dy
+            if abs(gap_y) >= 4.0:
+                pitch_delta = float(np.clip(abs(gap_y) / px_per_deg, 1.0, 6.0))
+                if (gap_y > 0.0) != (pitch_sign > 0.0):
+                    pitch_delta = -pitch_delta
+                drx = float(np.clip(drx + pitch_delta, -MAX_TILT_DEG, MAX_TILT_DEG))
+            if stuck_x or abs(gap_x) >= 40.0:
+                yaw_delta = float(np.clip(abs(gap_x) / px_per_deg, 1.0, 6.0))
+                if (gap_x > 0.0) != (yaw_sign > 0.0):
+                    yaw_delta = -yaw_delta
+                dry = float(np.clip(dry + yaw_delta, -MAX_TILT_DEG, MAX_TILT_DEG))
+            if stuck_x or stuck_y:
+                roll_delta = float(np.clip(max(abs(gap_x), abs(gap_y)) / px_per_deg, 1.0, 6.0))
+                if cell in (0, 20):
+                    roll_delta = -roll_delta
+                drz = float(np.clip(drz + roll_delta, -MAX_TILT_DEG, MAX_TILT_DEG))
+            if stuck_y and abs(dz) < 1.0 and zp >= 20.0:
+                dz = min(zp, 40.0)
+        move_near(robot, center_pose, center_pose, center_joints, speed=SPEED, exact=True)
+        keep_horizontal(robot)
+    move_near(robot, center_pose, center_pose, center_joints, speed=SPEED_APPROACH, exact=True)
+    keep_horizontal(robot)
+
+
 def keep_view(samples: list[dict], cover_l: set[int], cover_r: set[int], left, right, flange) -> bool:
-    if not left or not right or left["n"] < MIN_CORNERS or right["n"] < MIN_CORNERS:
+    if not views_ok(left, right):
         return False
     before_l = len(cover_l)
     before_r = len(cover_r)
     cover_l.update(left["cells"])
-    cover_r.update(right["cells"])
-    added = len(cover_l) > before_l or len(cover_r) > before_r
+    if right:
+        cover_r.update(right["cells"])
+    added = len(cover_l) > before_l or (not camera_single() and len(cover_r) > before_r)
     moved = True
     if samples:
         last = samples[-1]["flange"]
@@ -1601,16 +2297,15 @@ def guided_run() -> None:
         set_phase("setup", "Preparing the arm…")
         robot.prepare()
         set_phase("setup", "Checking camera level…")
-        level = level_camera(robot)
+        level = level_camera(robot, update_center=False)
         set_phase(
             "setup",
             "Camera leveled (roll %.1f deg). Moving to the board center." % level["roll_deg"],
         )
         center_joints = list(state["center"]["joints"])
-        if state.get("level_j6") is not None:
-            center_joints[5] = float(state["level_j6"])
         robot.move_joints(center_joints, speed=SPEED_APPROACH)
         time.sleep(0.15)
+        level = level_camera(robot, update_center=True)
         center_pose = robot.flange()
         center_joints = robot.joints()
         cramped = cramped_pose_note(center_joints)
@@ -1619,28 +2314,38 @@ def guided_run() -> None:
             raise RuntimeError(
                 (cramped or "Board center leaves too little stroke. ")
                 + "Reach check %d/%d. Release, unfold the arm (joint 1 away from ±175, elbow open), "
-                "aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start."
+                + (
+                    "aim CAM0 at the sheet at 40 cm, Save board center, Hold, then Start."
+                    if camera_single()
+                    else "aim both eyes at the sheet at 40 cm, Save board center, Hold, then Start."
+                )
                 % (ok_reach, total_reach)
             )
-        set_phase("setup", "Checking that both eyes see the ChArUco sheet at board center…")
+        set_phase(
+            "setup",
+            "Checking that CAM0 sees the ChArUco sheet at board center…"
+            if camera_single()
+            else "Checking that both eyes see the ChArUco sheet at board center…",
+        )
         left0 = right0 = None
         for _ in range(4):
             left0, right0 = detect_pair()
             with lock:
                 state["left"] = public_eye(left0)
                 state["right"] = public_eye(right0)
-            if (
-                left0
-                and right0
-                and left0["n"] >= MIN_CORNERS
-                and right0["n"] >= MIN_CORNERS
-            ):
+            if views_ok(left0, right0):
                 break
             time.sleep(0.1)
-        if not left0 or not right0 or left0["n"] < MIN_CORNERS or right0["n"] < MIN_CORNERS:
+        if not views_ok(left0, right0):
+            if camera_single():
+                raise RuntimeError(
+                    "ChArUco sheet not detected at board center (CAM0 %s). "
+                    "Release cobot, aim CAM0 at the sheet at 40 cm, Save board center, Hold, then Start."
+                    % (left0["n"] if left0 else 0)
+                )
             raise RuntimeError(
                 "ChArUco sheet not detected at board center (left %s, right %s). "
-                "Release cobot, aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start."
+                "Release cobot, aim both eyes at the sheet at 40 cm, Save board center, Hold, then Start."
                 % (
                     left0["n"] if left0 else 0,
                     right0["n"] if right0 else 0,
@@ -1651,21 +2356,32 @@ def guided_run() -> None:
             raise RuntimeError("could not measure the chart distance at board center")
         if not (DEPTH_MIN_MM <= float(depth["range_mm"]) <= DEPTH_MAX_MM):
             raise RuntimeError(
-                "chart distance is %.0f mm, not 500 mm. "
-                "Release, set the lens face 50 cm from the sheet, Save board center, then Start."
+                "chart distance is %.0f mm, not 400 mm. "
+                "Release, set the lens face 40 cm from the sheet, Save board center, then Start."
                 % float(depth["range_mm"])
             )
-        set_phase(
-            "setup",
-            "Chart distance %.0f mm (left %.0f, right %.0f). Starting the coverage path."
-            % (
-                float(depth["range_mm"]),
-                float(depth["left_mm"] or 0.0),
-                float(depth["right_mm"] or 0.0),
-            ),
-        )
+        if camera_single():
+            set_phase(
+                "setup",
+                "Chart distance %.0f mm (CAM0 %.0f). Starting the coverage path."
+                % (float(depth["range_mm"]), float(depth["left_mm"] or 0.0)),
+            )
+        else:
+            set_phase(
+                "setup",
+                "Chart distance %.0f mm (left %.0f, right %.0f). Starting the coverage path."
+                % (
+                    float(depth["range_mm"]),
+                    float(depth["left_mm"] or 0.0),
+                    float(depth["right_mm"] or 0.0),
+                ),
+            )
         keep_view(samples, cover_l, cover_r, left0, right0, center_pose)
-        poses = calib_poses(center_pose)
+        set_phase("setup", "Measuring the slide the arm can make from board center…")
+        stroke = measure_stroke(robot, center_pose, center_joints)
+        set_phase("setup", "Measuring which slide moves the sheet in the image…")
+        axes = measure_image_axes(robot, center_pose, center_joints)
+        poses = calib_poses(center_pose, stroke, axes)
         set_phase(
             "capture",
             "Method path: %d poses — slide sheet across the image, then tilt. Facing the board."
@@ -1691,13 +2407,17 @@ def guided_run() -> None:
             except HitbotError as exc:
                 if stop_flag.is_set() or robot.stopped() or str(exc) == "stopped":
                     break
-                raise
+                if "did not answer" not in str(exc):
+                    raise
+                time.sleep(0.8)
+                reached = move_near(robot, pose, center_pose, center_joints, speed=SPEED)
             if not reached:
                 skipped_reach += 1
                 set_msg("Pose %s not reachable. Skipping." % label)
                 continue
             if stop_flag.is_set() or robot.stopped():
                 break
+            keep_horizontal(robot)
             time.sleep(0.12)
             left, right = detect_pair()
             with lock:
@@ -1705,12 +2425,18 @@ def guided_run() -> None:
                 state["right"] = public_eye(right)
                 state["flange"] = robot.flange()
                 state["joints"] = robot.joints()
-            if not left or not right or left["n"] < MIN_CORNERS or right["n"] < MIN_CORNERS:
+            if not views_ok(left, right):
                 skipped_board += 1
-                set_msg(
-                    "Board weak at %s (L %s R %s). Skipping."
-                    % (label, left["n"] if left else 0, right["n"] if right else 0)
-                )
+                if camera_single():
+                    set_msg(
+                        "Board weak at %s (CAM0 %s). Skipping."
+                        % (label, left["n"] if left else 0)
+                    )
+                else:
+                    set_msg(
+                        "Board weak at %s (L %s R %s). Skipping."
+                        % (label, left["n"] if left else 0, right["n"] if right else 0)
+                    )
                 continue
             left, right = wait_still(left, "left")
             keep_view(samples, cover_l, cover_r, left, right, robot.flange())
@@ -1729,12 +2455,28 @@ def guided_run() -> None:
             robot.halt()
             set_phase("stopped", "Stopped. Holding this pose.", views=len(samples))
         else:
+            if _missing_edge_cells(cover_l, cover_r):
+                set_phase(
+                    "capture",
+                    "Steering the sheet into the edge and corner cells still empty.",
+                    views=len(samples),
+                )
+                recover_coverage(
+                    robot, center_pose, center_joints, stroke, axes, samples, cover_l, cover_r
+                )
             move_near(robot, center_pose, center_pose, center_joints, speed=SPEED_APPROACH)
             if len(samples) < MIN_SAMPLES:
+                if camera_single():
+                    raise RuntimeError(
+                        "need at least %d views, have %d "
+                        "(%d poses unreachable, %d with no board). "
+                        "Re-save board center with the sheet filling CAM0 at 40 cm, then Start."
+                        % (MIN_SAMPLES, len(samples), skipped_reach, skipped_board)
+                    )
                 raise RuntimeError(
                     "need at least %d paired views, have %d "
                     "(%d poses unreachable, %d with no board). "
-                    "Re-save board center with the sheet filling both eyes at 50 cm, then Start."
+                    "Re-save board center with the sheet filling both eyes at 40 cm, then Start."
                     % (MIN_SAMPLES, len(samples), skipped_reach, skipped_board)
                 )
             set_phase(
@@ -1745,6 +2487,13 @@ def guided_run() -> None:
             )
             missing = missing_corners(cover_l, cover_r)
             if missing:
+                if camera_single():
+                    raise RuntimeError(
+                        "corner cells still empty after the path: %s. "
+                        "CAM0 coverage %d/25. "
+                        "The previous calibration file was kept."
+                        % (missing, len(cover_l))
+                    )
                 raise RuntimeError(
                     "corner cells still empty after the path: %s. "
                     "Left coverage %d/25, right coverage %d/25. "
@@ -1753,15 +2502,16 @@ def guided_run() -> None:
                 )
             result = solve_fisheye(samples)
             result["cover_left"] = sorted(cover_l)
-            result["cover_right"] = sorted(cover_r)
+            if not result.get("single"):
+                result["cover_right"] = sorted(cover_r)
             set_phase(
                 "saving",
                 "Calculation finished. Saving the calibration file…",
                 views=len(samples),
-                rms_left=result["rms_left"],
-                rms_right=result["rms_right"],
-                rms_stereo=result["rms_stereo"],
-                baseline_mm=result["baseline_mm"],
+                rms_left=result.get("rms_left"),
+                rms_right=result.get("rms_right"),
+                rms_stereo=result.get("rms_stereo"),
+                baseline_mm=result.get("baseline_mm"),
             )
             push_result(result)
             with lock:
@@ -1769,19 +2519,15 @@ def guided_run() -> None:
                 store = state.get("store") or {}
             set_phase(
                 "done",
-                "Calibration complete. Left RMS %.3f px · right RMS %.3f px · stereo RMS %.3f px · baseline %.2f mm. %s"
-                % (
-                    result["rms_left"],
-                    result["rms_right"],
-                    result["rms_stereo"],
-                    result["baseline_mm"],
+                done_message(
+                    result,
                     ("Saved on SoM " + SOM_KEEP) if store.get("on_som") else "SoM write not verified",
                 ),
                 views=len(samples),
-                rms_left=result["rms_left"],
-                rms_right=result["rms_right"],
-                rms_stereo=result["rms_stereo"],
-                baseline_mm=result["baseline_mm"],
+                rms_left=result.get("rms_left"),
+                rms_right=result.get("rms_right"),
+                rms_stereo=result.get("rms_stereo"),
+                baseline_mm=result.get("baseline_mm"),
             )
         # Success: return to rest for unload. Failures stay at board center so the sheet stays in view.
         if state.get("phase") == "done" and state.get("rest"):
@@ -1830,8 +2576,18 @@ def guided_run() -> None:
             state["running"] = False
             state["target"] = None
             missing = state.get("result") is None
+            run_msg = state.get("msg")
+            run_phase = state.get("phase")
         if missing:
-            restore_saved_result()
+            # Reload a solve already on this camera, and keep the run message.
+            # A camera with no saved file used to replace every Start error
+            # with "This camera has no saved cobot calibration."
+            restore_saved_result(announce_missing=False)
+            with lock:
+                if run_msg:
+                    state["msg"] = run_msg
+                if run_phase:
+                    state["phase"] = run_phase
 
 
 def start_worker() -> None:
@@ -1903,7 +2659,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Drop any old proxy first. The controller accepts one live client.
                 robot = None
                 time.sleep(0.2)
-                candidate = Hitbot(host, timeout=4.0)
+                candidate = Hitbot(host, timeout=8.0)
                 try:
                     info = candidate.connect()
                 except Exception as exc:
@@ -1938,6 +2694,8 @@ class Handler(BaseHTTPRequestHandler):
                     state["firmware"] = firmware
                     state["sdk"] = sdk
                     state["released"] = bool(released)
+                    if not state.get("running"):
+                        state["phase"] = "idle"
                     state["msg"] = (
                         "Connected to Hitbot at %s, XML-RPC port 20003. Cobot is released — hand-guide, then Hold."
                         % host
@@ -2005,7 +2763,14 @@ class Handler(BaseHTTPRequestHandler):
                 if robot is None:
                     raise RuntimeError("connect the Hitbot first")
                 depth = measure_chart_depth()
-                if depth["left_n"] < MIN_CORNERS or depth["right_n"] < MIN_CORNERS or depth.get("range_mm") is None:
+                if camera_single():
+                    if depth["left_n"] < MIN_CORNERS or depth.get("range_mm") is None:
+                        raise RuntimeError(
+                            "CAM0 must see the ChArUco sheet before board center is saved "
+                            "(CAM0 %d)."
+                            % depth["left_n"]
+                        )
+                elif depth["left_n"] < MIN_CORNERS or depth["right_n"] < MIN_CORNERS or depth.get("range_mm") is None:
                     raise RuntimeError(
                         "both eyes must see the ChArUco sheet before board center is saved "
                         "(left %d, right %d)."
@@ -2019,22 +2784,34 @@ class Handler(BaseHTTPRequestHandler):
                 band = ""
                 if not (DEPTH_MIN_MM <= float(depth["range_mm"]) <= DEPTH_MAX_MM):
                     band = (
-                        " Measured chart distance is %.0f mm, not 500 mm. "
-                        "Move the lens face to 50 cm before Start."
+                        " Measured chart distance is %.0f mm, not 400 mm. "
+                        "Move the lens face to 40 cm before Start."
                         % float(depth["range_mm"])
                     )
                 tail = " Cobot still released — press Hold when finished teaching." if state.get("released") else ""
-                set_msg(
-                    "Board center saved. Chart distance %.0f mm (left %.0f, right %.0f).%s%s%s"
-                    % (
-                        float(depth["range_mm"]),
-                        float(depth["left_mm"] or 0.0),
-                        float(depth["right_mm"] or 0.0),
-                        band,
-                        note,
-                        tail,
+                if camera_single():
+                    set_msg(
+                        "Board center saved. Chart distance %.0f mm (CAM0 %.0f).%s%s%s"
+                        % (
+                            float(depth["range_mm"]),
+                            float(depth["left_mm"] or 0.0),
+                            band,
+                            note,
+                            tail,
+                        )
                     )
-                )
+                else:
+                    set_msg(
+                        "Board center saved. Chart distance %.0f mm (left %.0f, right %.0f).%s%s%s"
+                        % (
+                            float(depth["range_mm"]),
+                            float(depth["left_mm"] or 0.0),
+                            float(depth["right_mm"] or 0.0),
+                            band,
+                            note,
+                            tail,
+                        )
+                    )
                 self._send(200, snapshot())
                 return
             if self.path == "/cobot/suggest-center":
@@ -2090,11 +2867,10 @@ class Handler(BaseHTTPRequestHandler):
                         state["released"] = False
                 robot.prepare()
                 set_msg("Leveling the camera with joint 6, then moving to the board center.")
-                level = level_camera(robot)
+                level_camera(robot, update_center=False)
                 center_joints = list(state["center"]["joints"])
-                if state.get("level_j6") is not None:
-                    center_joints[5] = float(state["level_j6"])
                 robot.move_joints(center_joints, speed=SPEED)
+                level = level_camera(robot, update_center=True)
                 refresh_level()
                 refresh_robot()
                 set_msg(
@@ -2111,7 +2887,7 @@ class Handler(BaseHTTPRequestHandler):
                 robot.arm()
                 if state.get("released"):
                     raise RuntimeError("hold the cobot first")
-                level = level_camera(robot)
+                level = level_camera(robot, update_center=False)
                 refresh_level()
                 refresh_robot()
                 set_msg("Camera horizontal. Roll %.1f deg. Joint 6 is %.2f deg." % (level["roll_deg"], robot.joints()[5]))

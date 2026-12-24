@@ -29,6 +29,7 @@
         <a href="optics.html">光学</a>
         <a href="software.html">软件</a>
         <a class="active" href="calibration.html">标定</a>
+        <a href="npu.html">NPU</a>
         <a href="datasheet.html">规格书</a>
       </nav>
       <div class="lang"><a href="../calibration.html">EN</a><a class="on" href="calibration.html">中文</a></div>
@@ -38,10 +39,10 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">双 SC233HGS 与双 AR0235 · 版本 1.3.6</div>
+      <div class="kicker">双 SC233HGS、双 AR0235 与双 OX05B1S · 版本 1.3.6。单 SC233HGS · 版本 1.3.7</div>
       <h1>标定</h1>
       <p class="lead">CameVision EGO 在同一页上有两条标定路径。手动标定测量 NPU 深度图用的视差。协作臂标定从 ChArUco 板测量鱼眼内参和立体位姿。同一页还做鱼眼对焦测试。两条标定路径写入不同的文件。</p>
-      <p class="note">本版本的协作臂标定和对焦测试用于双 SC233HGS 镜像和双 AR0235 镜像。标定页跟随现场页所选的语言。</p>
+      <p class="note">本版本的协作臂标定和对焦测试用于双 SC233HGS 镜像、双 AR0235 镜像、双 OX05B1S 镜像和单 SC233HGS 镜像。单 SC233HGS 使用 CAM0。标定页跟随现场页所选的语言。</p>
     </div>
   </div>
 
@@ -51,9 +52,9 @@
       <table>
         <tr><th>路径</th><th>标定板</th><th>测量内容</th><th>文件</th></tr>
         <tr><td>手动</td><td>11×8 内角点，手持，距离 1.00 m</td><td>1 m 处的视差，以及 NPU 深度图使用的焦距</td><td><code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code></td></tr>
-        <tr><td>协作臂</td><td>15×11 ChArUco，方格 50 mm，距离 50 cm</td><td>每只眼睛的鱼眼相机矩阵和四个畸变系数，然后是立体旋转、平移和基线</td><td><code>/userdata/charuco_calib.json</code> 和 <code>/userdata/camevision/charuco_calib.json</code></td></tr>
+        <tr><td>协作臂</td><td>15×11 ChArUco，方格 50 mm，距离 40 cm</td><td>每只眼睛的鱼眼相机矩阵和四个畸变系数，然后是立体旋转、平移和基线</td><td><code>/userdata/charuco_calib.json</code> 和 <code>/userdata/camevision/charuco_calib.json</code></td></tr>
       </table>
-      <p>深度页使用 <code>npu_depth.json</code>。完成的协作臂求解不写这个文件。深度提示“先标定相机”仍指向手动 NPU 文件。协作臂文件是立体鱼眼标定。</p>
+      <p>双目图像的深度页使用 <code>npu_depth.json</code>。完成的协作臂求解不写这个文件。单 SC233HGS 的深度页运行 CAM0 的 NPU 模型，并使用完成的协作臂文件 <code>/userdata/camevision/charuco_calib.json</code> 和 IMU0。这些读数是毫米。</p>
       <p><code>/userdata</code> 在 eMMC 上，断电后仍在。没有完成的协作臂求解不会替换已保存的 <code>charuco_calib.json</code>。主机读回 SoM 上的两份副本并核对字节，然后才报告已写入 SoM。不要编造这两个标定文件。</p>
     </div>
   </section>
@@ -71,6 +72,8 @@
       <p>手动 NPU 求解使用相同的相机编号：JSON 字段 <code>left</code> 是 <code>cam0</code>，字段 <code>right</code> 是 <code>cam1</code>。</p>
       <p>双 SC233HGS 开始出流后，两只已安装的传感器读数为 <code>horizontal_flip=1</code> 和 <code>vertical_flip=1</code>。<code>/proc/rkisp-vir0</code> 和 <code>/proc/rkisp-vir2</code> 显示 <code>AWBGAIN ON</code>。两只眼睛的 3A prepare 都完成之后，才开始任一只眼睛的出流。如果一只眼睛先出流，这只眼睛会停在偏蓝的 IQ 白平衡，两幅画面不再一致。</p>
       <p>双 AR0235 由 <code>camevision-stereo.sh</code> 启动 AR0235 现场页。<code>GET /stat</code> 含有 <code>sensor</code> 字段 <code>AR0235</code>。标定页读取该字段，并显示 AR0235 像素和 639 px 起始焦距。</p>
+      <p>双 OX05B1S 由 <code>camevision-stereo.sh</code> 启动 OX05B1S 现场页。<code>GET /stat</code> 含有 <code>sensor</code> 字段 <code>OX05B1S</code>。标定页读取该字段，并显示 OX05B1S 像素和 814 px 起始焦距。现场画面是 2592×1944。</p>
+      <p>单 SC233HGS 的 <code>GET /stat</code> 含有 <code>single</code> 1。标定页显示 CAM0 和 IMU0，顶栏与双目页相同：开始、停止并保存、重置、对焦测试、协作臂。手动标定在这一幅画面上使用 11×8 标定板。保存的方格间距和输入的距离给出焦距。板中心的深度模型数值和这个距离给出毫米尺度。在这张镜像上，更近的表面模型数值更小。IMU0 的滚转和俯仰与文件一起保存。深度使用 CAM0 和 IMU0。页面由这一幅画面算出第二幅画面，用 IMU0 滚转把这一对画面调平，再做匹配。相机移动时，上一幅画面就是第二幅画面。米制尺度来自己知的标定板距离。一次完成的标定写入 <code>/userdata/ego_calib.json</code> 和 <code>/userdata/camevision/npu_depth.json</code>。不要编造这个文件。这张镜像上的协作臂路径只读取 <code>/snap0</code> 和 IMU0，走同一组位姿，并在 CAM0 覆盖四个角格之后写入 <code>/userdata/camevision/charuco_calib.json</code>。该文件是 CAM0 的鱼眼内参。毫米深度使用该文件和 IMU0。这张镜像上的对焦测试只测量 CAM0。这张镜像使用与双 SC233HGS 相同的 SC233HGS IQ 文件。CAM0 的 3A prepare 完成之后，这路相机才开始出流。<code>/proc/rkisp-vir0</code> 显示 <code>AWBGAIN ON</code>。</p>
     </div>
   </section>
 
@@ -90,7 +93,7 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>手动标定</h2>
       <p>手动标定板是 11×8 内角点。竖直手持，正对相机，距离 1.00 m。整块格子要占满标定页两幅画面的大部分。等到角点锁定，再把板移到标出的格子。覆盖中心和四个角，然后按 Stop &amp; save。</p>
       <p>Stop 至少需要 3 幅被接受的画面。求解取水平视差的中位数和垂直偏差的中位数。1 m 处的视差必须大于 1 px。像素焦距等于视差 × 1000 mm / 73.0 mm。NPU 文件保存该焦距、视差、垂直偏差、73.0 mm 基线、1000 mm 距离，以及观察到的深度范围。</p>
-      <p>相机上的手动路径是 <code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code> 和 <code>/cal/reset</code>。双 SC233HGS 的 Reset 删除 <code>/userdata/ego_calib.json</code>。双 AR0235 的 Reset 删除 <code>/userdata/camevision/ar0235-calib.json</code>。深度视图读取的是完成的手动标定所写入的 <code>npu_depth.json</code>。</p>
+      <p>相机上的手动路径是 <code>/cal/start</code>、<code>/cal/sample</code>、<code>/cal/stop</code> 和 <code>/cal/reset</code>。双 SC233HGS 的 Reset 删除 <code>/userdata/ego_calib.json</code>。双 AR0235 的 Reset 删除 <code>/userdata/camevision/ar0235-calib.json</code>。双 OX05B1S 的 Reset 删除 <code>/userdata/camevision/ox05b1s-calib.json</code>。深度视图读取的是完成的手动标定所写入的 <code>npu_depth.json</code>。</p>
     </div>
   </section>
 
@@ -99,18 +102,18 @@ adb forward tcp:8083 tcp:8083</pre>
       <h2>ChArUco 板</h2>
       <table>
         <tr><th>项目</th><th>数值</th></tr>
-        <tr><td>图像</td><td>双 SC233HGS 或双 AR0235，1920×1200</td></tr>
+        <tr><td>图像</td><td>双 SC233HGS 或双 AR0235，1920×1200。双 OX05B1S，2592×1944</td></tr>
         <tr><td>方格</td><td>15 × 11</td></tr>
         <tr><td>方格边长</td><td>50 mm</td></tr>
         <tr><td>标记边长</td><td>37.5 mm</td></tr>
         <tr><td>字典</td><td><code>DICT_4X4_100</code></td></tr>
         <tr><td>板面</td><td>750 × 550 mm</td></tr>
-        <tr><td>板中心距离</td><td>镜头前端到板面 50 cm</td></tr>
+        <tr><td>板中心距离</td><td>镜头前端到板面 40 cm</td></tr>
         <tr><td>文件中保存的眼距</td><td>73.0 mm</td></tr>
-        <tr><td>起始焦距</td><td>双 SC233HGS：597 px。像素 3.00 µm，镜头焦距 1.79 mm。双 AR0235：639 px。像素 2.80 µm，镜头焦距 1.79 mm。求解会测出实际数值</td></tr>
-        <tr><td>这支镜头的最近对焦</td><td>20 cm。协作臂标定使用 50 cm</td></tr>
+        <tr><td>起始焦距</td><td>双 SC233HGS：597 px。像素 3.00 µm，镜头焦距 1.79 mm。双 AR0235：639 px。像素 2.80 µm，镜头焦距 1.79 mm。双 OX05B1S：814 px。像素 2.20 µm，镜头焦距 1.79 mm。求解会测出实际数值</td></tr>
+        <tr><td>这支镜头的最近对焦</td><td>20 cm。协作臂标定使用 40 cm</td></tr>
       </table>
-      <p>在 50 cm 处，750×550 mm 的板盖住这支广角镜头的中部，到不了画面的四个角。手臂移动相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格仍是 50 mm。</p>
+      <p>在 40 cm 处，750×550 mm 的板在这支广角镜头里更大，整块板仍在画面里。手臂移动相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格仍是 50 mm。</p>
       <p>板面不是 750×550 mm，或方格不是 50 mm，测得的基线会被缩放。标记不是 37.5 mm，就对不上标定板。标记用来识别方格。标定用的点是棋盘内角点。一只眼睛至少要有 8 个已编号棋盘角点，这一画面才使用。</p>
       <p>印制尺寸是标定的尺度。板面要平整，一个方向不能被拉长。固定板面，运行期间不能移动。光线要均匀。方格上的窗光反射会减少角点检出。</p>
     </div>
@@ -150,38 +153,38 @@ adb forward tcp:8083 tcp:8083</pre>
       <ol>
         <li>输入机器人 IP，按 Connect。页面读取关节、法兰、故障、控制器和固件。Connect 读取 <code>GetSoftwareVersion</code> 和 <code>GetSDKVersion</code>。</li>
         <li>按 Release cobot。手臂进入拖动示教。手拖到装卸相机的位置。按 Save current pose as rest。</li>
-        <li>手拖到标定页的两只眼睛都在 50 cm 看到板面、板面靠近两幅画面中部、手臂展开。按 Save current pose as board center。这次保存会做行程检查。按 Hold cobot。</li>
-        <li>Suggest ideal pose 需要 CAM0 画面里能看到板。它估计板的位姿，把相机移向光轴上的 50 cm，保持当前朝向，并把结果存为板中心。一次建议移动限制在 120 mm。只在板面已经可见时使用。</li>
+        <li>手拖到标定页的两只眼睛都在 40 cm 看到板面、板面靠近两幅画面中部、手臂展开。单 SC233HGS 上，CAM0 必须看到板面。按 Save current pose as board center。这次保存会做行程检查。按 Hold cobot。</li>
+        <li>Suggest ideal pose 需要 CAM0 画面里能看到板。它估计板的位姿，把相机移向光轴上的 40 cm，保持当前朝向，并把结果存为板中心。一次建议移动限制在 120 mm。只在板面已经可见时使用。</li>
         <li>按 Start calibration。Start 需要已保存的休息点和板中心。如果手臂仍处于松开状态，Start 会先锁住它。</li>
-        <li>手臂用关节 6 把相机调平，把调平后的关节 6 写入已保存的板中心，以速度 35 移到该板中心，并检查两只眼睛都看到至少 8 个棋盘角点。</li>
-        <li>然后以速度 28 走位姿表。相机始终朝向板面。路径是在板前方平移，再改变距离，再做俯仰和偏航。不是绕板环绕。</li>
+        <li>手臂用关节 6 把相机调平，以速度 35 移到已保存的板中心，再调平一次，把该板中心的关节 6 写入已保存的板中心，并检查两只眼睛都看到至少 8 个棋盘角点。</li>
+        <li>然后以速度 28 走位姿表。相机始终朝向板面。路径是在板前方平移，再改变距离，再做俯仰和偏航。角格补采还可以滚转相机前端。每次移动后，关节 6 把画面转到水平。不是绕板环绕。</li>
         <li>Stop 停在当前位姿。完成的运行回到休息点。碰撞停在故障发生的位置。其他失败会尝试回到板中心，然后停住。</li>
       </ol>
       <p>手臂够不到足够的抽样平移时，板中心会被拒绝。局促位姿检查会标出关节 1 达到或超过 ±140°、关节 2 达到或低于 −140° 或达到或高于 60°、关节 3 达到或超过 ±130°。关节 1 接近 ±175°、肩部折叠、或肘部接近止挡时，画面平面内平移的行程不够。</p>
-      <p>行程检查在不运动的情况下，对 10 个位姿求逆解：中心、板面向右 40 mm、板面向左 120 mm、向下 100 mm、向上 80 mm、左上角和左下角、两个 12° 倾斜、以及靠近 160 mm。只有关节 2 和关节 3 与示教板中心相差不超过 55° 的解才计入。这 10 个位姿中计入的少于 5 个时，Start 停止。</p>
+      <p>行程检查在不运动的情况下，对 10 个位姿求逆解：中心、板面向右 40 mm、板面向左 120 mm、向下 100 mm、向上 80 mm、左上角和左下角、两个 12° 倾斜、以及靠近 150 mm。只有关节 2 和关节 3 与示教板中心相差不超过 55° 的解才计入。这 10 个位姿中计入的少于 5 个时，Start 停止。</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <h2>调平</h2>
-      <p>Level now 可以不做。Start calibration 和 Move to board center 已经先调平。调平读取 IMU 横滚，按该横滚向一个方向转动关节 6，若横滚落入 3° 以内就保留。若这次转动使横滚变差超过 1°，手臂回到起始关节，再试另一个方向。两个方向都不能把横滚带到 3° 以内时，运行停止并报告测得的横滚。</p>
+      <p>Level now 可以不做。Start calibration、Move to board center，以及标定中的每一次移动，都会调平相机。调平读取新 IMU 样本的横滚中位数，按该横滚转动关节 6。若横滚变小但仍在 3° 以外，关节 6 再按剩下的横滚转动。若这次转动使横滚变差超过 1°，手臂回到起始关节，再试另一个方向。这些转动之后横滚仍在 3° 以外时，运行停止并报告测得的横滚。运行中的调平不改写已保存的板中心。只有手臂已经在该板中心时，才写入板中心的关节 6。</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <h2>位姿表</h2>
-      <p>锁定的方法是：朝向板面，在相机坐标系里平移，改变距离，倾斜 Rx 和 Ry，不绕板旋转。+X 让板面在画面里向左。+Y 让板面在画面里向上。+Z 让相机靠近板面。每个命令位姿都限制在板中心周围画面平面 220 mm 以内，距离从远离 40 mm 到靠近 210 mm，倾斜 20°。滚转保持示教朝向。这个工位有一侧水平行程较短，所以远端平移并不对称。表中有 50 个不重复位姿。靠近这一段大约在 30 cm，仍远于 20 cm 的最近对焦。</p>
+      <p>锁定的方法是：朝向板面，在相机坐标系里平移，改变距离，倾斜 Rx 和 Ry，不绕板旋转。+X 让板面在画面里向左。+Y 让板面在画面里向上。+Z 让相机靠近板面。每个命令位姿都限制在板中心周围画面平面 450 mm 以内，距离从远离 140 mm 到靠近 150 mm，倾斜 40°。正对板面的平移到不了边格时，角格补采可以使用这段全程。相机前端可以做俯仰、偏航和滚转来到达该格，手臂也可以展开第 1 到第 5 轴，肘部保持示教的一侧。短平移不算到达该格。每次移动后，第 6 轴把画面转到水平。路径开始前，主机测量这个板中心位姿每一侧能走的行程，以及仍有逆解的最近靠近距离。两侧都用这个行程。靠近这一段使用该靠近距离；手臂能够到达时，仍远于 20 cm 的最近对焦。路径走完后若还有边格或角格是空的，主机读取两只眼睛，把板面送进那一格。</p>
       <table>
-        <tr><th>顺序</th><th>位姿</th><th>数量</th></tr>
-        <tr><td>1</td><td>板中心，正对，约 50 cm</td><td>1</td></tr>
-        <tr><td>2</td><td>相机坐标系平移：板面向左 40 mm，板面向右 40 mm，板面向左 120 mm，板面向左 180 mm，向上 80 mm，向下 100 mm，向上 110 mm，向下 150 mm，以及这些远端平移的四个角</td><td>12</td></tr>
-        <tr><td>3</td><td>靠近：向板面 120 mm、170 mm、200 mm</td><td>3</td></tr>
-        <tr><td>4</td><td>约 30 cm 处的靠近平移，包括右下角和右上角</td><td>11</td></tr>
-        <tr><td>5</td><td>靠近时右上角加 12° 倾斜，然后在靠近距离上做四个 12° 倾斜</td><td>5</td></tr>
-        <tr><td>6</td><td>回到约 50 cm：远离 30 mm，靠近 40 mm</td><td>2</td></tr>
-        <tr><td>7</td><td>中心倾斜：俯仰和偏航 ±12°、±18°，四个 12° 组合，以及四个 18° 与 10° 的组合</td><td>16</td></tr>
+        <tr><th>顺序</th><th>位姿</th></tr>
+        <tr><td>1</td><td>板中心，正对，约 40 cm</td></tr>
+        <tr><td>2</td><td>相机坐标系平移：向左、向右、向上、向下走到测得行程的一半和全程，以及全程平移的四个角</td></tr>
+        <tr><td>3</td><td>能到达的最近靠近距离，并在该距离上平移和走到四个角</td></tr>
+        <tr><td>4</td><td>靠近距离上的四个 12° 倾斜</td></tr>
+        <tr><td>5</td><td>回到约 40 cm：远离一步，靠近一步</td></tr>
+        <tr><td>6</td><td>中心倾斜：俯仰和偏航 ±12°、±18°，四个 12° 组合，以及四个 18° 与 10° 的组合</td></tr>
+        <tr><td>7</td><td>角格补采：用实时画面把板面送进仍空着的边格或角格</td></tr>
       </table>
       <p>某个位姿没有能保持示教肘部的逆解时，主机按同一方向尝试 0.75、0.50、0.33 和 0.20 的偏移，然后跳过。任一只眼睛少于 8 个角点的位姿也会跳过。主机走完整张表，不会在 18 个画面后提前结束。求解仍至少需要 16 个成对画面。</p>
     </div>
@@ -202,7 +205,7 @@ adb forward tcp:8083 tcp:8083</pre>
   <section>
     <div class="wrap">
       <h2>求解</h2>
-      <p>模型是 OpenCV 鱼眼。每只眼睛单独用 <code>cv2.fisheye.calibrate</code> 求解，标志为 <code>CALIB_RECOMPUTE_EXTRINSIC</code> 和 <code>CALIB_FIX_SKEW</code>。起始相机矩阵在双 SC233HGS 上使用 597 px，在双 AR0235 上使用 639 px，并使用图像中心。起始畸变为零。整组画面失败时，求解器改用每隔一幅的画面再试。每只眼睛至少需要 16 幅可用画面。</p>
+      <p>模型是 OpenCV 鱼眼。每只眼睛单独用 <code>cv2.fisheye.calibrate</code> 求解，标志为 <code>CALIB_RECOMPUTE_EXTRINSIC</code> 和 <code>CALIB_FIX_SKEW</code>。起始相机矩阵在双 SC233HGS 上使用 597 px，在双 AR0235 上使用 639 px，在双 OX05B1S 上使用 814 px，并使用图像中心。起始畸变为零。整组画面失败时，求解器改用每隔一幅的画面再试。每只眼睛至少需要 16 幅可用画面。</p>
       <p>立体求解只保留两只眼睛都看到的角点编号。OpenCV 鱼眼立体标定要求每一幅保留画面的角点数量相同，因此求解器对保留画面的编号求交。若交集少于 8 个角点，就丢掉角点最少的画面，直到至少 16 幅画面共享至少 8 个角点。内参保持不变（<code>CALIB_FIX_INTRINSIC</code>）。结果是一个旋转和一个平移。基线是这段平移的长度。</p>
       <p>页面随后显示左误差、右误差、立体误差、基线、SoM 写入是否已核对，以及成对画面数。三个误差都是像素重投影误差。</p>
     </div>
@@ -223,7 +226,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td><code>T_mm</code></td><td>以毫米计的立体平移</td></tr>
         <tr><td><code>baseline_mm</code></td><td><code>T_mm</code> 的长度</td></tr>
         <tr><td><code>eye_distance_mm</code></td><td>73.0</td></tr>
-        <tr><td><code>chart_distance_mm</code></td><td>500</td></tr>
+        <tr><td><code>chart_distance_mm</code></td><td>400</td></tr>
         <tr><td><code>rms_left</code>，<code>rms_right</code>，<code>rms_stereo</code></td><td>以像素计的重投影误差</td></tr>
         <tr><td><code>reprojection_px</code></td><td>同样的三个误差</td></tr>
       </table>
@@ -266,7 +269,8 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td>板中心关节，度</td><td>−61.040，−110.224，83.281，26.183，115.185，−0.122</td></tr>
       </table>
       <p>规格书上的板级立体基线是 75.0 mm。求解把 73.0 mm 存为眼距。文件里的基线是求解平移的长度。上面的休息点和板中心关节是那一个工位的位姿。新工位从自己的休息点和自己的板面重新示教。</p>
-      <p>双 AR0235 使用相同的 50 个位姿、相同的角格和相同的文件。该镜像的起始焦距是 639 px。完成的 AR0235 求解写入该板上测得的数字。不要把 SC233HGS 文件拷到 AR0235 板上。</p>
+      <p>双 AR0235 使用相同的按行程生成的路径、相同的角格和相同的文件。该镜像的起始焦距是 639 px。完成的 AR0235 求解写入该板上测得的数字。不要把 SC233HGS 文件拷到 AR0235 板上。</p>
+      <p>双 OX05B1S 使用相同的按行程生成的路径、相同的角格和相同的文件。该镜像的起始焦距是 814 px。完成的 OX05B1S 求解写入该板上测得的数字。不要把 SC233HGS 文件或 AR0235 文件拷到 OX05B1S 板上。</p>
     </div>
   </section>
 
@@ -280,7 +284,7 @@ adb forward tcp:8083 tcp:8083</pre>
         <img src="../assets/focus-fisheye.png" alt="对焦测试在每只眼睛上标出 15 个斜方格和两条上升刻度">
         <figcaption>鱼眼图卡上的对焦测试。每只眼睛标出 15 个斜方格、线读数和两条上升刻度。页面上的数字是那一次现场读数，不是保存的标定文件。</figcaption>
       </figure>
-      <p>相机路径是 <code>/focus/start</code>、<code>/focus/stat</code> 和 <code>/focus/stop</code>。图卡图片是 <code>/iso12233.png</code>。测量程序是 <code>tools/ego_mtf.py</code>。双 SC233HGS 和双 AR0235 都提供这些路径。上图是双 SC233HGS 页面。</p>
+      <p>相机路径是 <code>/focus/start</code>、<code>/focus/stat</code> 和 <code>/focus/stop</code>。图卡图片是 <code>/iso12233.png</code>。测量程序是 <code>tools/ego_mtf.py</code>。双 SC233HGS、双 AR0235、双 OX05B1S 和单 SC233HGS 都提供这些路径。单 SC233HGS 上，图卡占满这一幅实时画面。上图是双 SC233HGS 页面。</p>
     </div>
   </section>
 
@@ -337,11 +341,11 @@ adb forward tcp:8083 tcp:8083</pre>
         <tr><td><code>POST /cobot/hold</code></td><td>退出拖动示教并使能运动</td></tr>
         <tr><td><code>POST /cobot/save-rest</code></td><td>把当前位姿存为休息点</td></tr>
         <tr><td><code>POST /cobot/save-center</code></td><td>把当前位姿存为板中心</td></tr>
-        <tr><td><code>POST /cobot/suggest-center</code></td><td>计算 50 cm 正对位姿。发送 <code>{"move": true}</code> 则移动并保存</td></tr>
+        <tr><td><code>POST /cobot/suggest-center</code></td><td>计算 40 cm 正对位姿。发送 <code>{"move": true}</code> 则移动并保存</td></tr>
         <tr><td><code>POST /cobot/goto-rest</code></td><td>移到休息点</td></tr>
         <tr><td><code>POST /cobot/goto-center</code></td><td>先调平相机，再移到板中心</td></tr>
         <tr><td><code>POST /cobot/level</code></td><td>用关节 6 调平相机</td></tr>
-        <tr><td><code>POST /cobot/board</code></td><td>更改检测使用的标定板字段。距离保持 500 mm</td></tr>
+        <tr><td><code>POST /cobot/board</code></td><td>更改检测使用的标定板字段。距离保持 400 mm</td></tr>
         <tr><td><code>POST /cobot/start</code></td><td>运行位姿表并求解</td></tr>
         <tr><td><code>POST /cobot/stop</code></td><td>停止并保持当前位姿</td></tr>
       </table>

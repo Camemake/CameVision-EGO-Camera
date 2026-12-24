@@ -80,7 +80,11 @@ def push_dir(s: str, src: Path, dst: str) -> None:
 
 def _two_sensors(names: str) -> bool:
     text = (names or "").replace("\x00", "")
-    return text.count("camevision-sc233hgs") >= 2 or text.count("camevision-ar0235") >= 2
+    return (
+        text.count("camevision-sc233hgs") >= 2
+        or text.count("camevision-ar0235") >= 2
+        or text.count("camevision-ox05b1s") >= 2
+    )
 
 
 def _module_names(s: str) -> str:
@@ -94,7 +98,9 @@ def _module_names(s: str) -> str:
             "/proc/device-tree/i2c@21120000/sc233hgs@30/rockchip,camera-module-name "
             "/proc/device-tree/i2c-gpio-cam1/sc233hgs@30/rockchip,camera-module-name "
             "/proc/device-tree/i2c@21120000/ar0235@36/rockchip,camera-module-name "
-            "/proc/device-tree/i2c-gpio-cam1/ar0235@36/rockchip,camera-module-name; "
+            "/proc/device-tree/i2c-gpio-cam1/ar0235@36/rockchip,camera-module-name "
+            "/proc/device-tree/i2c@21120000/ox05b1s@36/rockchip,camera-module-name "
+            "/proc/device-tree/i2c-gpio-cam1/ox05b1s@36/rockchip,camera-module-name; "
             "do if [ -e \"$n\" ]; then cat \"$n\"; fi; echo; done",
         ],
         capture_output=True,
@@ -221,11 +227,84 @@ def deploy_ar0235(s: str) -> None:
     print("OVERLAY_OK", flush=True)
 
 
+def _ox_overlay() -> Path | None:
+    for cand in (
+        ROOT / "sensors" / "ox05b1s-stereo" / "restore" / "CameVision-EGO-OX05B1S" / "overlay",
+        ROOT / "restore" / "CameVision-EGO-OX05B1S" / "overlay",
+    ):
+        if (cand / "ego_stereo.py").is_file():
+            return cand
+    return None
+
+
+def deploy_ox05b1s(s: str) -> None:
+    """Copy the Two OX05B1S live page, calibration page, and focus files. USB stays ADB."""
+    ov = _ox_overlay()
+    stereo_cands = [Path(__file__).resolve().parent / "ego_stereo_ox.py", ROOT / "tools" / "ego_stereo_ox.py"]
+    if ov is not None:
+        stereo_cands.insert(0, ov / "ego_stereo.py")
+    stereo = first_file(*stereo_cands)
+    if stereo is None:
+        raise SystemExit("missing OX05B1S ego_stereo.py")
+    text = stereo.read_text(encoding="utf-8", errors="replace")
+    if "OX05B1S" not in text or "/focus/start" not in text:
+        raise SystemExit(f"refusing {stereo}: not the OX05B1S page with the focus test")
+
+    def pick(name: str) -> Path | None:
+        cands = [ROOT / "tools" / name, Path(__file__).resolve().parent / name]
+        if ov is not None:
+            cands.insert(0, ov / name)
+        return first_file(*cands)
+
+    calib = pick("ego_calib.html")
+    mtf = pick("ego_mtf.py")
+    chart = pick("iso12233.png")
+    if calib is None or mtf is None or chart is None:
+        raise SystemExit("missing OX05B1S calibration page, ego_mtf.py, or iso12233.png")
+    for src, dst in (
+        (stereo, "/userdata/ego_stereo.py"),
+        (calib, "/userdata/ego_calib.html"),
+        (mtf, "/userdata/ego_mtf.py"),
+        (chart, "/userdata/iso12233.png"),
+    ):
+        push(s, src, dst, timeout=60)
+    adb(
+        s,
+        "shell",
+        "sed -i 's/\\r$//' /userdata/ego_stereo.py /userdata/ego_calib.html /userdata/ego_mtf.py; "
+        "kill $(ps | awk '/ego_stereo.py/ && !/awk/ {print $1}') 2>/dev/null; "
+        "sleep 1; sh /userdata/camevision-stereo.sh",
+        timeout=40,
+    )
+    check = subprocess.run(
+        [
+            ADB, "-s", s, "shell",
+            "n=0; while [ $n -lt 30 ]; do "
+            "st=$(wget -q -O - http://127.0.0.1:8081/stat 2>/dev/null || true); "
+            "echo \"$st\"; "
+            "echo \"$st\" | grep -q '\"sensor\":\"OX05B1S\"' && exit 0; "
+            "n=$((n+1)); sleep 1; done; exit 1",
+        ],
+        capture_output=True,
+        timeout=45,
+    )
+    out = ((check.stdout or b"") + (check.stderr or b"")).decode("utf-8", "replace")
+    if out.strip():
+        print(out, end="" if out.endswith("\n") else "\n", flush=True)
+    if check.returncode != 0:
+        raise SystemExit("OX05B1S live page did not return after the overlay copy")
+    print("OVERLAY_OK", flush=True)
+
+
 def deploy(s: str, pylib: bool = True) -> None:
     names = _module_names(s)
     if names.count("camevision-ar0235") >= 2:
         print("camera-module-name", names.replace("\n", " ").strip(), flush=True)
         deploy_ar0235(s)
+        return
+    if names.count("camevision-ox05b1s") >= 2:
+        print("camera-module-name", names.replace("\n", " ").strip(), flush=True)
+        deploy_ox05b1s(s)
         return
     s = ensure_camevision_dtb(s)
     stereo = first_file(ROOT / "tools" / "ego_stereo.py", OV / "ego_stereo.py")

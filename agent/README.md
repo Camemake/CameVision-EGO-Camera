@@ -16,9 +16,11 @@ Start with [START.md](START.md). Then open the guide for the job.
 | [PHONE.md](PHONE.md) | Write or extend a phone app |
 | [RECORD.md](RECORD.md) | Read a recording, timestamps, and IMU files |
 | [FLASH.md](FLASH.md) | Flash an image and open ADB |
+| [NPU.md](NPU.md) | Run and extend the NPU pose code |
 | [TOOLS.md](TOOLS.md) | See which file each coding tool loads |
 
 Repository: https://github.com/Camemake/CameVision-EGO-Camera  
 Documentation: https://camemake.github.io/CameVision-EGO-Camera/  
 Release images and the Windows package: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6  
+Single Sensor source release: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.7  
 Phone app: https://github.com/Camemake/CameVision-App

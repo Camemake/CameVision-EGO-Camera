@@ -1,8 +1,8 @@
 # Cobot control
 
-Release 1.3.6 adds cobot calibration on the Two SC233HGS image and the Two AR0235 image. The camera serves the pictures, the calibration page, and the IMU JSON. The cobot programs run on the PC. Two SC233HGS starts the fisheye solve at 597 px. Two AR0235 starts it at 639 px.
+Release 1.3.6 adds cobot calibration on the Two SC233HGS image, the Two AR0235 image, and the Two OX05B1S image. Release 1.3.7 adds the same cobot path on One SC233HGS. The camera serves the pictures, the calibration page, and the IMU JSON. The cobot programs run on the PC. Two SC233HGS and One SC233HGS start the fisheye solve at 597 px. Two AR0235 starts it at 639 px. Two OX05B1S starts it at 814 px.
 
-The pose list has 50 poses. The camera slides in the camera frame, moves closer so the sheet reaches the corner cells, then returns near 50 cm for the tilts. The host walks the whole list. After the path, corner cells 0, 4, 20, and 24 must be covered on both eyes. If a corner cell is still empty, the previous `charuco_calib.json` is kept. The focus test is on the same calibration page and is not part of the cobot solve.
+The host measures the slide and approach this board-center pose can make, then builds the path from that stroke. The camera slides in the camera frame on both sides, moves to the closest reachable approach so the sheet reaches the corner cells, then returns near 40 cm for the tilts. If an edge cell or a corner cell is still empty, the host steers the sheet from the live picture. The camera tip may turn in pitch, yaw, and roll to reach that cell, and joints 1 through 5 may unfold while the elbow stays on the taught side. A short slide is not treated as reaching that cell. After each move, joint 6 turns the picture horizontal. Mid-run leveling does not rewrite the saved board center. After the path, corner cells 0, 4, 20, and 24 must be covered. On a stereo image both eyes must cover those cells. On One SC233HGS, CAM0 must cover those cells, and the saved file is the CAM0 fisheye intrinsic. If a corner cell is still empty, the previous `charuco_calib.json` is kept. The focus test is on the same calibration page and is not part of the cobot solve. Depth in millimetres still uses the manual NPU file.
 
 The calibration procedure is on the [Calibration](https://camemake.github.io/CameVision-EGO-Camera/calibration.html) page.
 
@@ -153,11 +153,11 @@ The host listens on `127.0.0.1:8082`. POST bodies are JSON.
 | `POST /cobot/hold` | Leave drag teach and enable motion |
 | `POST /cobot/save-rest` | Save the current pose as rest |
 | `POST /cobot/save-center` | Save the current pose as board center |
-| `POST /cobot/suggest-center` | Compute a facing pose at 50 cm. Send `{"move": true}` to move and save |
+| `POST /cobot/suggest-center` | Compute a facing pose at 40 cm. Send `{"move": true}` to move and save |
 | `POST /cobot/goto-rest` | Move to rest |
 | `POST /cobot/goto-center` | Level the camera, then move to board center |
 | `POST /cobot/level` | Level the camera with joint 6 |
-| `POST /cobot/board` | Change the chart fields. Distance stays 500 mm |
+| `POST /cobot/board` | Change the chart fields. Distance stays 400 mm |
 | `POST /cobot/start` | Run the pose list and solve |
 | `POST /cobot/stop` | Stop and hold the current pose |
 

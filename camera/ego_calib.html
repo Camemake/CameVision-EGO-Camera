@@ -35,7 +35,7 @@
  .lg-need{background:#f7b0b0} .lg-next{background:var(--pink)} .lg-have{background:#8fd9a4}
  .views{flex:1;display:flex;min-width:0;gap:10px;padding:10px;background:var(--bg)}
  .pane{flex:1;position:relative;min-width:0;background:#111;border-radius:10px;overflow:hidden}
- img.v{width:100%;height:100%;object-fit:contain;display:block;background:#111;transform:scale(-1,-1)}
+ img.v{width:100%;height:100%;object-fit:contain;display:block;background:#111}
  canvas.ov{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
  .tag{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.9);padding:6px 8px;border-radius:8px;z-index:2;font:12px Consolas,monospace}
  .lock{position:absolute;left:10px;bottom:10px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.9);z-index:2;font:12px Consolas,monospace}
@@ -165,7 +165,7 @@
 <div class="cobot-banner" id="cobotBanner">
   <div class="cobot-steps" id="cobotSteps">
     <span id="step1"><em>1</em>Connect robot</span>
-    <span id="step2"><em>2</em>Board center · 50 cm</span>
+    <span id="step2"><em>2</em>Board center · 40 cm</span>
     <span id="step3"><em>3</em>Start · levels first</span>
     <span id="step4"><em>4</em>Capture → solve</span>
   </div>
@@ -179,7 +179,7 @@
     <button class="btn" id="cobotGo" onclick="cobotPost('/cobot/start')">Start calibration<small>Levels, then slide across the image and tilt</small></button>
     <button class="btn stop hide" id="cobotStop" onclick="cobotPost('/cobot/stop')">Stop<small>Stops the run. Robot holds its pose</small></button>
     <button class="btn reset" id="cobotRest" onclick="cobotPost('/cobot/goto-rest')">Return to rest<small>Load and unload pose</small></button>
-    <button class="btn" id="cobotSuggest" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Face sheet at 50 cm · open arm · save as board center</small></button>
+    <button class="btn" id="cobotSuggest" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Face sheet at 40 cm · open arm · save as board center</small></button>
     <button class="btn reset" id="cobotRelease" onclick="cobotPost('/cobot/release')">Release cobot<small>Free drag to teach rest and board center</small></button>
     <button class="btn hide" id="cobotHold" onclick="cobotPost('/cobot/hold')">Hold cobot<small>Lock pose. Servos on for programmed moves</small></button>
   </div>
@@ -228,11 +228,11 @@
     <div class="card overview">
       <h2 id="overviewTitle">Overview</h2>
       <div class="ov-status" id="ovStatus">Connect the robot, then start from the top bar.</div>
-      <p id="cobotLead">Camera on the flange · ChArUco image guides the poses · 50 cm chart distance · eye distance 73 mm</p>
+      <p id="cobotLead">Camera on the flange · ChArUco image guides the poses · 40 cm chart distance · eye distance 73 mm</p>
       <div class="meta">
         <div><span id="ovLblBoard">Board</span><b id="ovBoard">15 × 11 · 50 mm</b></div>
         <div><span id="ovLblSheet">Sheet</span><b id="ovSheet">750 × 550 mm</b></div>
-        <div><span id="ovLblDist">Distance</span><b id="ovDist">50 cm</b></div>
+        <div><span id="ovLblDist">Distance</span><b id="ovDist">40 cm</b></div>
         <div><span id="ovLblPhase">Phase</span><b id="ovPhase">idle</b></div>
         <div><span id="ovLblCoverL">Left coverage</span><b id="ovCoverL">0 / 25</b></div>
         <div><span id="ovLblCoverR">Right coverage</span><b id="ovCoverR">0 / 25</b></div>
@@ -276,7 +276,7 @@
 
     <div class="card">
       <h2 id="levelTitle">Horizontal check</h2>
-      <p id="levelLead">Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.</p>
+      <p id="levelLead">Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, when you Move to board center, and after each calibration move.</p>
       <div class="meta">
         <div><span id="lvlLblCam">Camera</span><b id="levelState">—</b></div>
         <div><span id="lvlLblRoll">Roll</span><b id="levelRoll">—</b></div>
@@ -284,7 +284,7 @@
         <div><span id="lvlLblLimit">Limit</span><b>3°</b></div>
       </div>
       <div class="act">
-        <button class="btn reset" id="levelBtn" onclick="cobotPost('/cobot/level')">Level now<small>Optional. Start and Move to board center already level the camera first.</small></button>
+        <button class="btn reset" id="levelBtn" onclick="cobotPost('/cobot/level')">Level now<small>Optional. Start, Move to board center, and each calibration move already level the camera.</small></button>
       </div>
     </div>
 
@@ -299,11 +299,11 @@
 
     <div class="card">
       <h2 id="centerTitle">Board center</h2>
-      <p id="centerLead">Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.</p>
+      <p id="centerLead">Start pose in front of the ChArUco sheet at 40 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 40 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.</p>
       <div class="posegrid" id="centerGrid"></div>
       <div class="act">
-        <button class="btn" id="suggestSideBtn" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small></button>
-        <button class="btn reset" id="saveCenterBtn" onclick="cobotPost('/cobot/save-center')">Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small></button>
+        <button class="btn" id="suggestSideBtn" onclick="cobotPost('/cobot/suggest-center',{move:true})">Suggest ideal pose<small>Auto: 40 cm · centered · comfortable joints · saves board center</small></button>
+        <button class="btn reset" id="saveCenterBtn" onclick="cobotPost('/cobot/save-center')">Save current pose as board center<small>Camera faces the middle of the sheet at 40 cm.</small></button>
         <button class="btn reset" id="gotoCenterBtn" onclick="cobotPost('/cobot/goto-center')">Move to board center<small>Joint move to the saved sheet-center pose.</small></button>
       </div>
     </div>
@@ -311,7 +311,7 @@
     <div class="card">
       <h2 id="charucoTitle">ChArUco board</h2>
       <p id="boardText">15 × 11 squares, 50 mm square, 37.5 mm marker, DICT_4X4_100. Sheet 750 × 550 mm.</p>
-      <p id="boardDist"><b>50 cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.</p>
+      <p id="boardDist"><b>40 cm</b> from the front of the lens to the chart. The board-center pose is this distance, sheet facing the camera.</p>
       <div class="meta">
         <div><span id="boardLblViews">Paired views</span><b id="viewN">0</b></div>
         <div><span id="boardLblNext">Next target</span><b id="nextTarget">—</b></div>
@@ -371,6 +371,19 @@ const NAMES=[["TL","TC","TR"],["ML","C","MR"],["BL","BC","BR"]];
 const NEED={C:1,TL:1,TR:1,BL:1,BR:1};
 let last=null, focus=null, cobot=null, mode="cal", t0=performance.now();
 let calLang="en";
+let previewRot=180;
+function applyPreviewRot(rot){
+  rot=parseInt(rot,10);
+  if(rot===360) rot=0;
+  if(rot!==0 && rot!==90 && rot!==180 && rot!==270) rot=180;
+  previewRot=rot;
+  const turn=rot===180?"scale(-1,-1)":"none";
+  document.querySelectorAll("img.v").forEach(img=>{ img.style.transform=turn; });
+}
+function previewXY(sx, sy, cw, ch){
+  if(previewRot===180) return [cw-1-sx, ch-1-sy];
+  return [sx, sy];
+}
 const COBOT="http://127.0.0.1:8082";
 function n(v,d){return (v===undefined||Number.isNaN(+v))?"-":Number(v).toFixed(d)}
 function zhOn(){return calLang==="zh";}
@@ -380,9 +393,9 @@ function setHtml(id, html){const el=document.getElementById(id); if(el) el.inner
 const POSE_ZH={
   "center":"板中心",
   "slide sheet left":"平移 · 板向左",
-  "slide sheet right short":"平移 · 板向右（短）",
+  "slide sheet right":"平移 · 板向右",
   "slide sheet left far":"平移 · 板向左（远）",
-  "slide sheet left farther":"平移 · 板向左（更远）",
+  "slide sheet right far":"平移 · 板向右（远）",
   "slide sheet up":"平移 · 板向上",
   "slide sheet down":"平移 · 板向下",
   "slide sheet up far":"平移 · 板向上（远）",
@@ -404,7 +417,10 @@ const POSE_ZH={
   "slide close corner upper-right":"靠近 · 右上角",
   "slide close lower-left":"靠近 · 左下侧",
   "slide close down":"靠近 · 向下",
+  "slide close up":"靠近 · 向上",
   "slide close left":"靠近 · 左侧",
+  "slide close corner upper-left":"靠近 · 左上角",
+  "slide close corner lower-left":"靠近 · 左下角",
   "close corner upper-right tilt":"靠近 · 右上角倾斜",
   "Z farther":"稍远",
   "Z nearer":"稍近"
@@ -418,6 +434,8 @@ const PHASE_ZH={
 function poseLabel(label){
   if(!zhOn() || label==null || label==="") return label;
   if(POSE_ZH[label]) return POSE_ZH[label];
+  const recover=String(label).match(/^recover cell (\d+)$/);
+  if(recover) return "补采格子 "+recover[1];
   const close=String(label).match(/^close tilt Rx([+-]?\d+) Ry([+-]?\d+)$/);
   if(close) return "靠近倾斜 · 俯仰 "+close[1]+"° · 偏航 "+close[2]+"°";
   const tilt=String(label).match(/^tilt Rx([+-]?\d+) Ry([+-]?\d+)$/);
@@ -543,10 +561,10 @@ function zhMsg(text){
     [/^Calibration complete\. Left RMS ([0-9.]+) px · right RMS ([0-9.]+) px · stereo RMS ([0-9.]+) px · baseline ([0-9.]+) mm\. Saved on SoM (.+)\.$/, "标定完成。左眼误差 $1 px · 右眼误差 $2 px · 立体误差 $3 px · 基线 $4 mm。已保存在 SoM $5。"],
     [/^Calibration complete\. Left RMS ([0-9.]+) px · right RMS ([0-9.]+) px · stereo RMS ([0-9.]+) px · baseline ([0-9.]+) mm\. SoM write not verified$/, "标定完成。左眼误差 $1 px · 右眼误差 $2 px · 立体误差 $3 px · 基线 $4 mm。SoM 写入未确认。"],
     [/^corner cells still empty after the path: (.+)\. Left coverage (\d+)\/25, right coverage (\d+)\/25\. The previous calibration file was kept\.$/, function(_, miss, l, r){return "路径走完后角格仍空："+zhMsg(miss)+"。左覆盖 "+l+"/25，右覆盖 "+r+"/25。先前的标定文件已保留。";}],
-    [/^need at least (\d+) paired views, have (\d+) \((\d+) poses unreachable, (\d+) with no board\)\. Re-save board center with the sheet filling both eyes at 50 cm, then Start\.$/, "至少需要 $1 组成对画面，现在有 $2 组（$3 个位姿不可达，$4 个没有标定板）。请在 50 cm 处让板占满两眼后重新保存板中心，再开始。"],
+    [/^need at least (\d+) paired views, have (\d+) \((\d+) poses unreachable, (\d+) with no board\)\. Re-save board center with the sheet filling both eyes at 40 cm, then Start\.$/, "至少需要 $1 组成对画面，现在有 $2 组（$3 个位姿不可达，$4 个没有标定板）。请在 40 cm 处让板占满两眼后重新保存板中心，再开始。"],
     [/^need at least (\d+) paired views, have (\d+)$/, "至少需要 $1 组成对画面，现在有 $2 组。"],
-    [/^ChArUco sheet not detected at board center \(left (\S+), right (\S+)\)\. Release cobot, aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start\.$/, "板中心没有检测到 ChArUco 板（左 $1，右 $2）。请松开协作臂，在 50 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
-    [/^chart distance is (\d+) mm, not 500 mm\. Release, set the lens face 50 cm from the sheet, Save board center, then Start\.$/, "标定板距离是 $1 mm，不是 500 mm。请松开，把镜头前端放到距板 50 cm，保存板中心，再开始。"],
+    [/^ChArUco sheet not detected at board center \(left (\S+), right (\S+)\)\. Release cobot, aim both eyes at the sheet at 40 cm, Save board center, Hold, then Start\.$/, "板中心没有检测到 ChArUco 板（左 $1，右 $2）。请松开协作臂，在 40 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
+    [/^chart distance is (\d+) mm, not 400 mm\. Release, set the lens face 40 cm from the sheet, Save board center, then Start\.$/, "标定板距离是 $1 mm，不是 400 mm。请松开，把镜头前端放到距板 40 cm，保存板中心，再开始。"],
     [/^both eyes must see the ChArUco sheet before board center is saved \(left (\d+), right (\d+)\)\.$/, "保存板中心前，两只眼睛都必须看到 ChArUco 板（左 $1，右 $2）。"],
     [/^Suggest ideal pose needs the ChArUco sheet in the left eye\. Release, point the cameras at the sheet, Hold, then Suggest again\.$/, "建议理想位姿需要左眼看到 ChArUco 板。请松开，把相机对准标定板，锁住，再建议一次。"],
     [/^no comfortable IK for an ideal board-center\. Release and drag closer to mid-reach in front of the sheet, then Suggest again\.$/, "理想板中心没有舒适的逆解。请松开，拖到标定板前方、接近行程中段，再建议一次。"],
@@ -612,9 +630,9 @@ function zhMsg(text){
   const phrases=[
     [" Cobot still released — press Hold when finished teaching."," 协作臂仍处于松开状态，示教完成后请按锁住。"],
     [" Measured chart distance is "," 测得标定板距离为 "],
-    [" mm, not 500 mm. Move the lens face to 50 cm before Start."," mm，不是 500 mm。开始前把镜头前端放到 50 cm。"],
+    [" mm, not 400 mm. Move the lens face to 40 cm before Start."," mm，不是 400 mm。开始前把镜头前端放到 40 cm。"],
     [" Reach check "," 可达检查 "],
-    [" sample slides+tilts — the arm cannot move enough from this board center. Unfold the arm, keep joint 1 away from ±175, camera facing the sheet at 50 cm, Save again."," 组平移和倾斜样本 — 从这个板中心手臂移动不够。请展开手臂，让第 1 轴离开 ±175，相机在 50 cm 处正对标定板，再保存一次。"],
+    [" sample slides+tilts — the arm cannot move enough from this board center. Unfold the arm, keep joint 1 away from ±175, camera facing the sheet at 40 cm, Save again."," 组平移和倾斜样本 — 从这个板中心手臂移动不够。请展开手臂，让第 1 轴离开 ±175，相机在 40 cm 处正对标定板，再保存一次。"],
     [" sample poses OK."," 组样本位姿可达。"],
     [" Arm pose looks cramped: "," 手臂姿态偏紧："],
     [" Press Suggest ideal pose (sheet must be visible), or Release and re-teach with the arm more open."," 请按建议理想位姿（必须能看到标定板），或松开后用更展开的手臂重新示教。"],
@@ -630,7 +648,7 @@ function zhMsg(text){
     ["]. Prefer a pose inside that range so MoveJ can return here."," ]。请选这个范围内的位姿，关节运动才能回到这里。"],
     ["Board center leaves too little stroke. ","板中心留给后续移动的行程太小。"],
     ["Reach check ","可达检查 "],
-    [". Release, unfold the arm (joint 1 away from ±175, elbow open), aim both eyes at the sheet at 50 cm, Save board center, Hold, then Start.", "。请松开，展开手臂（第 1 轴离开 ±175，肘部打开），在 50 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
+    [". Release, unfold the arm (joint 1 away from ±175, elbow open), aim both eyes at the sheet at 40 cm, Save board center, Hold, then Start.", "。请松开，展开手臂（第 1 轴离开 ±175，肘部打开），在 40 cm 处让两眼对准标定板，保存板中心，锁住，再开始。"],
     ["Saved on SoM ","已保存在 SoM "],
     ["SoM write not verified","SoM 写入未确认"],
     [" Back at the rest point."," 已回到休息位。"],
@@ -656,8 +674,8 @@ function imgBox(img){
 }
 function mapPt(s, box, sx, sy){
   const cw=s.cap_w||1920, ch=s.cap_h||1200;
-  const dx=cw-1-sx, dy=ch-1-sy;
-  return [box.x+(dx/cw)*box.w, box.y+(dy/ch)*box.h];
+  const p=previewXY(sx, sy, cw, ch);
+  return [box.x+(p[0]/cw)*box.w, box.y+(p[1]/ch)*box.h];
 }
 function mapBox(s, box, b){
   if(!b) return null;
@@ -790,8 +808,8 @@ function draw(cnv, img, s){
     corners.forEach(p=>{
       const sx=p[0], sy=p[1];
       const cw=(s.cap_w||1920), ch=(s.cap_h||1200);
-      const dx=cw-1-sx, dy=ch-1-sy;
-      const px=box.x+(dx/cw)*box.w, py=box.y+(dy/ch)*box.h;
+      const turned=previewXY(sx, sy, cw, ch);
+      const px=box.x+(turned[0]/cw)*box.w, py=box.y+(turned[1]/ch)*box.h;
       ctx.fillRect(px-2,py-2,4,4);
     });
   }
@@ -804,6 +822,7 @@ function draw(cnv, img, s){
 }
 function render(s){
   last=s;
+  if(s.rotate!==undefined) applyPreviewRot(s.rotate);
   const locked=!!s.last_ok;
   ll.className=lr.className="lock "+(locked?"on":"off");
   ll.textContent=lr.textContent=locked?T("LOCKED  d ","已锁定  视差 ")+n(s.last_dx,1)+" px":T("searching on NPU","NPU 搜索中");
@@ -1087,7 +1106,7 @@ function drawCobot(cnv, img, s, eye){
   const corners=(det&&det.corners)||[];
   ctx.fillStyle="#e84b8a";
   corners.forEach(p=>{
-    const pt=mapPt({cap_w:1920,cap_h:1200}, box, p[0], p[1]);
+    const pt=mapPt({cap_w:(s.cap_w||(last&&last.cap_w)||1920), cap_h:(s.cap_h||(last&&last.cap_h)||1200)}, box, p[0], p[1]);
     ctx.fillRect(pt[0]-2, pt[1]-2, 4, 4);
   });
   ctx.restore();
@@ -1135,7 +1154,7 @@ function renderCobot(s){
   const b=s.board||{};
   ovBoard.textContent=(b.squares_x||15)+" × "+(b.squares_y||11)+" · "+(b.square_mm||50)+" mm";
   ovSheet.textContent=((b.squares_x||15)*(b.square_mm||50))+" × "+((b.squares_y||11)*(b.square_mm||50))+" mm";
-  ovDist.textContent=((b.distance_mm||500)/10)+" cm";
+  ovDist.textContent=((b.distance_mm||400)/10)+" cm";
   ovPhase.textContent=phaseLabel(s.phase||"idle");
   ovCoverL.textContent=coverL+" / 25";
   ovCoverR.textContent=coverR+" / 25";
@@ -1235,7 +1254,10 @@ function toggleCobot(){
 async function tick(){
   try{
     if(mode==="focus") renderFocus(await api("/focus/stat"));
-    else if(mode==="cobot") renderCobot(await cobotApi("/cobot/stat"));
+    else if(mode==="cobot"){
+      try{ await api("/cal/stat"); }catch(e){}
+      renderCobot(await cobotApi("/cobot/stat"));
+    }
     else render(await api("/cal/stat"));
   }catch(e){
     if(mode==="focus"){
@@ -1274,8 +1296,8 @@ en:`<h2>Calibration method</h2>
 <p>The board is a ChArUco board: black and white checker squares, with a coded marker inside the white squares. The current board is 15×11 squares, 50 mm square, 37.5 mm marker, dictionary DICT_4X4_100. The sheet is 750×550 mm.</p>
 <h3>Chart size and camera distance</h3>
 <p>The printed sheet is 750 mm wide and 550 mm tall. Each checker square is 50 mm. Each marker is 37.5 mm. These sizes are the scale of the calibration. Every checker corner is placed on the board in millimetres from the 50 mm square. A sheet that is not 750×550 mm, or a square that is not 50 mm, scales the measured camera-to-chart distance and the measured baseline. The marker must be 37.5 mm or the IDs do not match the board.</p>
-<p>The camera-to-chart distance at the board-center pose is 50 cm. Measure it from the front of the lens to the face of the sheet. The sheet faces the camera, and the optical axis meets the middle of the sheet. The closest focus of this lens is 20 cm, so 50 cm is a sharp working distance. The hand-held 11×8 checkerboard stays at 1.00 m. This ChArUco run uses 50 cm.</p>
-<p>At 50 cm the 750×550 mm sheet covers the middle of this wide lens. It does not reach the four corners of the picture. The chart stays near 50 cm. The robot translates and tilts the camera so the same sheet lands in the edges and corners of both eyes. The square size stays 50 mm at every pose.</p>
+<p>The camera-to-chart distance at the board-center pose is 40 cm. Measure it from the front of the lens to the face of the sheet. The sheet faces the camera, and the optical axis meets the middle of the sheet. The closest focus of this lens is 20 cm, so 40 cm is a sharp working distance. The hand-held 11×8 checkerboard stays at 1.00 m. This ChArUco run uses 40 cm.</p>
+<p>At 40 cm the 750×550 mm sheet is larger in this wide lens, and the whole sheet stays in the picture. The chart stays near 40 cm. The robot translates and tilts the camera so the same sheet lands in the edges and corners of both eyes. The square size stays 50 mm at every pose.</p>
 <p>The checker part and the marker part do different jobs. Both jobs are required for the intrinsic solve and for the extrinsic solve.</p>
 <ul>
 <li>The coded markers are detected first. Each marker has an ID. The IDs tell the software which square is which, even when only part of the board is in the picture, and even when the board is tilted. A plain checkerboard has no IDs, so a partial view cannot be placed on the board.</li>
@@ -1289,7 +1311,7 @@ en:`<h2>Calibration method</h2>
 <p>During the run, the camera serves one snap from each eye. The PC host detects the ChArUco corners, moves the cobot, and solves the fisheye intrinsics and the stereo extrinsics. The board does not run that solve.</p>
 <h3>How the views are gathered</h3>
 <p>The robot first checks the horizontal position. Joint 6 rolls the camera. The two IMUs measure roll. The picture must be level within 3°. A roll near 90° means the camera is vertical, and joint 6 turns until the picture is horizontal.</p>
-<p>The run starts at the saved board-center pose, with both eyes seeing the sheet. Save board center only when both eyes see the sheet. The host measures the board-center distance and Start stops unless that distance is between 450 mm and 550 mm. The robot then slides in the camera image plane, not in the robot base X/Y, because on this mount base Y is the viewing direction. At about 50 cm the sheet covers the middle of both images. The path then moves closer, to about 30 cm, so the same sheet reaches the image corners. After that it returns near 50 cm and tilts pitch and yaw. The camera keeps facing the sheet. The path has 50 poses. Capture does not stop early. A new file is written only when both eyes have all four corner cells. A reach check runs when you Save board center and again at Start.</p>
+<p>The run starts at the saved board-center pose, with both eyes seeing the sheet. Save board center only when both eyes see the sheet. The host measures the board-center distance and Start stops unless that distance is between 350 mm and 450 mm. The host then measures how far this pose can slide left, right, up, and down, and how far it can approach the sheet. The robot slides in the camera image plane, not in the robot base X/Y, because on this mount base Y is the viewing direction. Both sides use that measured stroke. At about 40 cm the whole sheet stays in both images. The path then moves to the closest approach this pose can make, so the sheet grows and reaches farther toward the image corners. After that it returns near 40 cm and tilts pitch and yaw. The camera keeps facing the sheet. If an edge cell or a corner cell is still empty, the host reads the live eyes and steers the sheet into that cell. The camera tip may turn in pitch, yaw, and roll to reach that cell, and the arm may unfold joints 1 through 5 while the elbow stays on the taught side. A short slide is not treated as reaching that cell. After each move, joint 6 turns the picture horizontal. Capture does not stop early. A new file is written only when both eyes have all four corner cells. A reach check runs when you Save board center and again at Start.</p>
 <p>A view is kept only when both eyes see at least 8 identified checker corners and the camera is still. The run needs at least 16 paired views. Coverage is the union of the kept views on each 5×5 grid.</p>
 <h3>How the intrinsics are calculated</h3>
 <p>For one eye, every kept view gives a set of board points and a set of pixel points. The fisheye solver estimates the camera matrix and four distortion coefficients so that the projected board points land on the detected checker corners. The same calculation runs separately for the left eye and the right eye. The result of each eye is the reprojection error in pixels. A large error means the views, the board size, or the detections are not good enough.</p>
@@ -1297,7 +1319,7 @@ en:`<h2>Calibration method</h2>
 <p>The stereo solve uses only checker corners whose IDs are present in both eyes of the same view. The two intrinsic results stay fixed. The solver estimates one rotation and one translation from the right camera to the left camera. The length of that translation is the measured baseline. It is compared with the 73 mm eye distance. The stereo reprojection error is stored with the result.</p>
 <p>The file is written only after both intrinsic solves and the stereo solve finish. It contains the camera matrices, the distortion coefficients, the rotation, the translation, the measured baseline, the 73 mm eye distance, the view count, and the three errors. The same file is kept on the SoM eMMC partition /userdata, with a second copy under /userdata/camevision, so a reboot or a page update does not drop the calibration.</p>
 <h3>Why a 6-axis cobot is required</h3>
-<p>A wide lens is measured at the corners of the image, not only in the center. The board has to appear near the left edge, the right edge, the top, the bottom, and all four corners of both eyes. The working distance stays 50 cm. Small shifts around that distance, and several tilts, change the view. A straight shift changes where the board sits. A tilt changes the angle between the board and the lens. Distortion, focal length, and the stereo pose cannot be separated from center views alone.</p>
+<p>A wide lens is measured at the corners of the image, not only in the center. The board has to appear near the left edge, the right edge, the top, the bottom, and all four corners of both eyes. The working distance stays 40 cm. Small shifts around that distance, and several tilts, change the view. A straight shift changes where the board sits. A tilt changes the angle between the board and the lens. Distortion, focal length, and the stereo pose cannot be separated from center views alone.</p>
 <p>A 6-axis arm can translate the camera in X, Y, and Z and rotate it in roll, pitch, and yaw. Those six motions put the sheet into every part of both lenses and then tilt it, while the two cameras stay fixed to each other on the flange. Joint 6 holds the picture horizontal, so the roll of the camera does not mix with the stereo geometry.</p>
 <p>The same joint poses can be repeated. The rest pose is the load and unload position. The board-center pose is the start of the run. The image decides the poses between them. A hand-held board changes distance, blur, and the instant of the two pictures. The stereo extrinsic solve needs both eyes to see the same checker corners in the same frame, with the camera pair held rigid. The cobot holds that pair still at each stop, then moves to the next uncovered part of the lens.</p>
 <p>The 6-axis path also keeps the camera out of the robot body. The flange pose, the joint limits, and the horizontal check are read before each move. The run ends at the rest pose, where the camera can be loaded and unloaded.</p>`,
@@ -1309,8 +1331,8 @@ zh:`<h2>标定方法</h2>
 <p>标定板是 ChArUco 板：黑白棋盘格，白格内有编码标记。当前板为 15×11 格，方格 50 mm，标记 37.5 mm，字典 DICT_4X4_100。板面 750×550 mm。</p>
 <h3>板面尺寸和相机距离</h3>
 <p>印制板宽 750 mm，高 550 mm。每个棋盘方格 50 mm。每个标记 37.5 mm。这些尺寸是标定的尺度。每个棋盘角点按 50 mm 方格放到板上，单位是毫米。板面不是 750×550 mm，或方格不是 50 mm，测得的相机到板距离和测得的基线都会被缩放。标记必须是 37.5 mm，否则编号与标定板对不上。</p>
-<p>板中心位姿上，相机到标定板的距离是 50 cm。从镜头前端量到板面。板面正对相机，光轴对准板的中心。这支镜头的最近对焦距离是 20 cm，所以 50 cm 是清晰的工作距离。手持 11×8 棋盘仍用 1.00 m。这次 ChArUco 标定用 50 cm。</p>
-<p>在 50 cm 处，750×550 mm 的板盖住这支广角镜头的中部，到不了画面的四个角。标定板保持在 50 cm 附近。机器人平移并倾斜相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格尺寸仍是 50 mm。</p>
+<p>板中心位姿上，相机到标定板的距离是 40 cm。从镜头前端量到板面。板面正对相机，光轴对准板的中心。这支镜头的最近对焦距离是 20 cm，所以 40 cm 是清晰的工作距离。手持 11×8 棋盘仍用 1.00 m。这次 ChArUco 标定用 40 cm。</p>
+<p>在 40 cm 处，750×550 mm 的板在这支广角镜头里更大，整块板仍在画面里。标定板保持在 40 cm 附近。机器人平移并倾斜相机，让同一块板落到两只眼睛的边缘和四角。每个位姿的方格尺寸仍是 50 mm。</p>
 <p>棋盘部分和标记部分做的工作不同。内参求解和外参求解都需要这两部分。</p>
 <ul>
 <li>先检测编码标记。每个标记有编号。编号告诉软件哪一格是哪一格，即使画面里只有一部分板，即使板是倾斜的。普通棋盘没有编号，局部画面无法对应到板上的位置。</li>
@@ -1324,7 +1346,7 @@ zh:`<h2>标定方法</h2>
 <p>运行过程中，相机提供每只眼睛的一张抓图。电脑主机检测 ChArUco 角点，移动协作臂，并求解鱼眼内参和立体外参。板上不跑这次求解。</p>
 <h3>怎样采集画面</h3>
 <p>机器人先检查水平位置。第 6 轴让相机滚转。两个 IMU 测量滚转角。画面水平误差必须在 3° 以内。滚转接近 90° 表示相机是竖的，第 6 轴转到画面水平为止。</p>
-<p>运行从已保存的板中心位姿开始，两只眼睛都要看到标定板。只有两只眼睛都看到标定板时，才保存板中心。主机测量板中心距离，距离不在 450 mm 到 550 mm 之间时，开始会停止。随后在相机画面平面内平移，不按机器人基座的 X/Y 平移，因为这个安装上基座 Y 是观察方向。约 50 cm 处，标定板只盖住两幅画面的中部。路径再靠近到约 30 cm，让同一块板到达画面四角。然后回到 50 cm 附近，做俯仰和偏航。相机始终朝向标定板。路径有 50 个位姿，采集不提前结束。只有两只眼睛的四个角格都有角点时，才写入新文件。保存板中心时做一次可达检查，开始时再做一次。</p>
+<p>运行从已保存的板中心位姿开始，两只眼睛都要看到标定板。只有两只眼睛都看到标定板时，才保存板中心。主机测量板中心距离，距离不在 350 mm 到 450 mm 之间时，开始会停止。主机再测量这个位姿能向左、向右、向上、向下平移多远，以及能向板面靠近多远。随后在相机画面平面内平移，不按机器人基座的 X/Y 平移，因为这个安装上基座 Y 是观察方向。两侧都用测得的行程。约 40 cm 处，整块标定板仍在两幅画面里。路径再靠近到这个位姿能到达的最近距离，让板面变大并更靠近画面四角。然后回到 40 cm 附近，做俯仰和偏航。相机始终朝向标定板。若还有边格或角格是空的，主机读取实时画面，把板面送进那一格。相机前端可以做俯仰、偏航和滚转来到达该格，手臂也可以展开第 1 到第 5 轴，肘部保持示教的一侧。短平移不算到达该格。每次移动后，第 6 轴把画面转到水平。采集不提前结束。只有两只眼睛的四个角格都有角点时，才写入新文件。保存板中心时做一次可达检查，开始时再做一次。</p>
 <p>只有两只眼睛都看到至少 8 个已编号棋盘角点、并且相机停稳时，这一幅才保留。运行至少需要 16 组成对画面。覆盖是各保留画面在每只眼睛 5×5 格子上的并集。</p>
 <h3>内参怎样计算</h3>
 <p>对一只眼睛，每一幅保留的画面给出一组板面点和一组像素点。鱼眼求解估计相机矩阵和四个畸变系数，使投影后的板面点落在检出的棋盘角点上。左眼和右眼分开计算。每只眼睛的结果是像素重投影误差。误差大，说明画面、板尺寸或检测还不够好。</p>
@@ -1332,7 +1354,7 @@ zh:`<h2>标定方法</h2>
 <p>立体求解只使用同一幅画面里两只眼睛都有的棋盘角点编号。两个内参结果保持不变。求解器估计从右相机到左相机的一个旋转和一个平移。这段平移的长度就是测得的基线，并与 73 mm 眼距比较。立体的重投影误差与结果一起保存。</p>
 <p>两个内参求解和立体求解都完成之后才写文件。文件包含相机矩阵、畸变系数、旋转、平移、测得的基线、73 mm 眼距、画面数量和三个误差。同一文件保存在 SoM 的 eMMC 分区 /userdata，并在 /userdata/camevision 再留一份，重启或更新页面也不会丢掉标定。</p>
 <h3>为什么必须用 6 轴协作机器人</h3>
-<p>宽镜头要在图像边角测量，不能只测中心。标定板必须出现在两只眼睛的左缘、右缘、上缘、下缘和四个角。工作距离保持 50 cm。在这个距离附近做小的前后移动，并从几个倾角观察。平移只改变板在画面中的位置。倾斜改变板与镜头之间的角度。只看中心画面，无法把畸变、焦距和立体位姿分开。</p>
+<p>宽镜头要在图像边角测量，不能只测中心。标定板必须出现在两只眼睛的左缘、右缘、上缘、下缘和四个角。工作距离保持 40 cm。在这个距离附近做小的前后移动，并从几个倾角观察。平移只改变板在画面中的位置。倾斜改变板与镜头之间的角度。只看中心画面，无法把畸变、焦距和立体位姿分开。</p>
 <p>6 轴手臂可以在 X、Y、Z 上移动相机，并做滚转、俯仰、偏航。这六个运动把标定板送到两只镜头的各个部位，再把它倾斜，同时两台相机固定在法兰上，彼此不动。第 6 轴保持画面水平，相机滚转就不会混进立体几何。</p>
 <p>同一组关节位姿可以重复。休息位是装卸位置。板中心位姿是运行起点。中间位姿由图像决定。手持标定板会改变距离、清晰度和两张图的时刻。立体外参求解要求两只眼睛在同一帧看到相同的棋盘角点，并且这对相机保持刚性。协作机器人在每个停点把这对相机停稳，再移到镜头上下一块未覆盖的区域。</p>
 <p>6 轴路径也让相机离开机器人本体。每次移动前读取法兰位姿、关节限位和水平检查。运行结束回到休息位，在那里装卸相机。</p>`
@@ -1341,7 +1363,7 @@ function fillBoard(b){
   b=b||{};
   const sx=b.squares_x||15, sy=b.squares_y||11, sq=b.square_mm||50, mk=b.marker_mm||37.5;
   const dict=b.dictionary||"DICT_4X4_100";
-  const dist=b.distance_mm||500;
+  const dist=b.distance_mm||400;
   const cm=dist/10;
   if(calLang==="zh"){
     boardText.textContent=sx+"×"+sy+" 格，方格 "+sq+" mm，标记 "+mk+" mm，"+dict+"。板面 "+(sx*sq)+"×"+(sy*sq)+" mm。";
@@ -1396,8 +1418,8 @@ function applyChrome(){
   }
   overviewTitle.textContent=zh?"总览":"Overview";
   cobotLead.textContent=zh
-    ?"法兰上的相机 · ChArUco 图像引导位姿 · 标定距离 50 cm · 眼距 73 mm"
-    :"Camera on the flange · ChArUco image guides the poses · 50 cm chart distance · eye distance 73 mm";
+    ?"法兰上的相机 · ChArUco 图像引导位姿 · 标定距离 40 cm · 眼距 73 mm"
+    :"Camera on the flange · ChArUco image guides the poses · 40 cm chart distance · eye distance 73 mm";
   setTxt("ovLblBoard", zh?"标定板":"Board");
   setTxt("ovLblSheet", zh?"板面":"Sheet");
   setTxt("ovLblDist", zh?"距离":"Distance");
@@ -1424,19 +1446,19 @@ function applyChrome(){
   setTxt("poseTitle", zh?"实时位姿":"Live pose");
   setTxt("poseLead", zh?"当前法兰位姿，工具 0。单位是毫米和度。":"Current flange pose, tool 0. Millimetres and degrees.");
   setTxt("levelTitle", zh?"水平检查":"Horizontal check");
-  setTxt("levelLead", zh?"第 6 轴让相机滚转。两个 IMU 测量滚转。水平表示画面在 3° 以内持平。按开始标定，以及移到板中心时，协作臂都会先自动调平。":"Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, and also when you Move to board center.");
+  setTxt("levelLead", zh?"第 6 轴让相机滚转。两个 IMU 测量滚转。水平表示画面在 3° 以内持平。按开始标定、移到板中心，以及每次标定移动之后，协作臂都会自动调平。":"Joint 6 rolls the camera. The IMUs measure roll. Horizontal means the picture is level, within 3°. The cobot levels automatically when you Start calibration, when you Move to board center, and after each calibration move.");
   setTxt("lvlLblCam", zh?"相机":"Camera");
   setTxt("lvlLblRoll", zh?"滚转":"Roll");
   setTxt("lvlLblJ6", zh?"第 6 轴":"Joint 6");
   setTxt("lvlLblLimit", zh?"限值":"Limit");
-  levelBtn.innerHTML=zh?"立即调平<small>可选。开始和移到板中心时，已经会先把相机调平。</small>":"Level now<small>Optional. Start and Move to board center already level the camera first.</small>";
+  levelBtn.innerHTML=zh?"立即调平<small>可选。开始、移到板中心，以及每次标定移动时，都会把相机调平。</small>":"Level now<small>Optional. Start, Move to board center, and each calibration move already level the camera.</small>";
   setTxt("restTitle", zh?"休息位":"Rest point");
   setHtml("restLead", zh?"在这里装卸相机。运行结束会回到这个位姿。用顶栏的<b>松开机器人</b>用手引导，然后保存。":"Load and unload the camera here. The run returns to this pose when it finishes. Use <b>Release cobot</b> in the top bar to hand-guide, then Save.");
   saveRestBtn.innerHTML=zh?"把当前位姿存为休息位<small>保存机器人此刻的关节和法兰位姿。回到休息位在顶栏。</small>":"Save current pose as rest<small>Stores the joints and flange pose the robot is holding now. Return to rest is in the top bar.</small>";
   setTxt("centerTitle", zh?"板中心":"Board center");
-  setHtml("centerLead", zh?"ChArUco 板前方 50 cm 的起始位姿，两只眼睛都要看到板。优先用顶栏的<b>建议理想位姿</b>：它把板放在光轴上、距离 50 cm，并选一组展开的关节。也可以松开、用手引导、再保存。保存时会做可达检查。":"Start pose in front of the ChArUco sheet at 50 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 50 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.");
-  suggestSideBtn.innerHTML=zh?"建议理想位姿<small>自动：50 cm · 居中 · 舒适关节 · 存为板中心</small>":"Suggest ideal pose<small>Auto: 50 cm · centered · comfortable joints · saves board center</small>";
-  saveCenterBtn.innerHTML=zh?"把当前位姿存为板中心<small>相机在 50 cm 处正对板面中央。</small>":"Save current pose as board center<small>Camera faces the middle of the sheet at 50 cm.</small>";
+  setHtml("centerLead", zh?"ChArUco 板前方 40 cm 的起始位姿，两只眼睛都要看到板。优先用顶栏的<b>建议理想位姿</b>：它把板放在光轴上、距离 40 cm，并选一组展开的关节。也可以松开、用手引导、再保存。保存时会做可达检查。":"Start pose in front of the ChArUco sheet at 40 cm, both eyes seeing the board. Prefer <b>Suggest ideal pose</b> in the top bar: it aims the sheet on-axis at 40 cm and picks an open-arm IK. Or Release, hand-guide, Save. A reach check runs on Save.");
+  suggestSideBtn.innerHTML=zh?"建议理想位姿<small>自动：40 cm · 居中 · 舒适关节 · 存为板中心</small>":"Suggest ideal pose<small>Auto: 40 cm · centered · comfortable joints · saves board center</small>";
+  saveCenterBtn.innerHTML=zh?"把当前位姿存为板中心<small>相机在 40 cm 处正对板面中央。</small>":"Save current pose as board center<small>Camera faces the middle of the sheet at 40 cm.</small>";
   gotoCenterBtn.innerHTML=zh?"移到板中心<small>关节运动到已保存的板中心位姿。</small>":"Move to board center<small>Joint move to the saved sheet-center pose.</small>";
   setTxt("charucoTitle", zh?"ChArUco 标定板":"ChArUco board");
   setTxt("boardLblViews", zh?"成对画面":"Paired views");
@@ -1469,7 +1491,7 @@ function applyChrome(){
   setTxt("stageDoneTitle", zh?"结果":"Result");
   if(zh){
     step1.innerHTML="<em>1</em>连接机器人";
-    step2.innerHTML="<em>2</em>板中心 · 50 cm";
+    step2.innerHTML="<em>2</em>板中心 · 40 cm";
     step3.innerHTML="<em>3</em>开始 · 先自动水平";
     step4.innerHTML="<em>4</em>采集 → 求解";
     cobotGo.innerHTML="开始标定<small>先水平，再平移覆盖画面并倾斜</small>";
@@ -1477,7 +1499,7 @@ function applyChrome(){
     cobotRest.innerHTML="回到休息位<small>装卸位姿</small>";
     cobotRelease.innerHTML="松开机器人<small>自由拖动，便于示教休息位与板中心</small>";
     cobotHold.innerHTML="锁住机器人<small>锁定位姿，恢复程序运动</small>";
-    cobotSuggest.innerHTML="建议理想位姿<small>正对板约 50 cm · 展开手臂 · 存为板中心</small>";
+    cobotSuggest.innerHTML="建议理想位姿<small>正对板约 40 cm · 展开手臂 · 存为板中心</small>";
     liveLblService.textContent="服务";
     liveLblLink.textContent="连接";
     liveLblCam.textContent="相机";
@@ -1492,7 +1514,7 @@ function applyChrome(){
     resLblV.textContent="成对画面";
   }else{
     step1.innerHTML="<em>1</em>Connect robot";
-    step2.innerHTML="<em>2</em>Board center · 50 cm";
+    step2.innerHTML="<em>2</em>Board center · 40 cm";
     step3.innerHTML="<em>3</em>Start · levels first";
     step4.innerHTML="<em>4</em>Capture → solve";
     cobotGo.innerHTML="Start calibration<small>Levels, then slide across the image and tilt</small>";
@@ -1500,7 +1522,7 @@ function applyChrome(){
     cobotRest.innerHTML="Return to rest<small>Load and unload pose</small>";
     cobotRelease.innerHTML="Release cobot<small>Free drag to teach rest and board center</small>";
     cobotHold.innerHTML="Hold cobot<small>Lock pose. Servos on for programmed moves</small>";
-    cobotSuggest.innerHTML="Suggest ideal pose<small>Face sheet at 50 cm · open arm · save as board center</small>";
+    cobotSuggest.innerHTML="Suggest ideal pose<small>Face sheet at 40 cm · open arm · save as board center</small>";
     liveLblService.textContent="Service";
     liveLblLink.textContent="Link";
     liveLblCam.textContent="Camera";
@@ -1522,12 +1544,17 @@ function applyChrome(){
 let sensorName="";
 function fillSensorOptics(){
   const ar=sensorName==="AR0235";
+  const ox=sensorName==="OX05B1S";
   const en=document.getElementById("sensorOptics");
   const zh=document.getElementById("sensorOpticsZh");
-  if(en) en.textContent=ar
+  if(en) en.textContent=ox
+    ?"The image size is 2592×1944. The OX05B1S pixel is 2.20 µm. The lens focal length is 1.79 mm, so the starting focal length is about 814 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model."
+    :ar
     ?"The image size is 1920×1200. The AR0235 pixel is 2.80 µm. The lens focal length is 1.79 mm, so the starting focal length is about 639 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model."
     :"The image size is 1920×1200. The SC233HGS pixel is 3.00 µm. The lens focal length is 1.79 mm, so the starting focal length is about 597 px. The solve measures the real values. The lens field is wide and the distortion is strong, so the model is the fisheye model.";
-  if(zh) zh.textContent=ar
+  if(zh) zh.textContent=ox
+    ?"图像尺寸是 2592×1944。OX05B1S 像素是 2.20 µm。镜头焦距是 1.79 mm，因此起始焦距约为 814 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。"
+    :ar
     ?"图像尺寸是 1920×1200。AR0235 像素是 2.80 µm。镜头焦距是 1.79 mm，因此起始焦距约为 639 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。"
     :"图像尺寸是 1920×1200。SC233HGS 像素是 3.00 µm。镜头焦距是 1.79 mm，因此起始焦距约为 597 px。求解会测出实际数值。镜头视场宽，畸变强，所以使用鱼眼模型。";
 }
@@ -1556,6 +1583,7 @@ function toggleEssay(){
 async function loadMainLang(){
   try{
     const cfg=await (await fetch("/cfg",{cache:"no-store"})).json();
+    if(cfg.rotate!==undefined) applyPreviewRot(cfg.rotate);
     const next=cfg.lang==="zh"?"zh":"en";
     if(next!==calLang || !document.documentElement.lang) setCalLang(next);
   }catch(e){
@@ -1563,6 +1591,7 @@ async function loadMainLang(){
     else applyChrome();
   }
 }
+applyPreviewRot(180);
 loadMainLang();
 loadSensorName();
 setInterval(loadMainLang, 1500);

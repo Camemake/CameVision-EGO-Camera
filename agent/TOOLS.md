@@ -14,6 +14,7 @@ agent/
   PHONE.md
   RECORD.md
   FLASH.md
+  NPU.md
   PRODUCT.md
   TOOLS.md
   cursor/rules/

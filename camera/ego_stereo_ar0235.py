@@ -5544,6 +5544,8 @@ def send_mjpeg(conn: socket.socket, key: str) -> None:
         seen = -1
         idle_check = time.monotonic()
         while True:
+            if key in ("ov0", "ov1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 seq = int(shared.get("live_seq_" + key) or 0)
                 jpg = latest.get(key) or b""
@@ -7445,6 +7447,8 @@ def handle(conn: socket.socket) -> None:
             b"/snapr1": "raw1",
         }.get(path)
         if snap:
+            if snap in ("ov0", "ov1", "raw0", "raw1"):
+                shared["want_raw"] = time.monotonic()
             with lock:
                 jpg = latest[snap]
             if not jpg:

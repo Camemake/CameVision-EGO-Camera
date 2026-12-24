@@ -57,9 +57,9 @@ Do not stop every Python process. The lamp program, the IMU program, and the liv
 
 The live page already owns the ISP path while it is running. A second program that opens `/dev/video24` or `/dev/video32` will fight that page.
 
-For a custom capture program, stop the live page first, then open the V4L2 nodes. CAM0 is `/dev/video24`. CAM1 is `/dev/video32`. After a stream start, both mounted SC233HGS sensors read `horizontal_flip=1` and `vertical_flip=1`. `/proc/rkisp-vir0` shows `AWBGAIN ON`. A stereo image also shows it on `/proc/rkisp-vir2`.
+For a custom capture program, stop the live page first, then open the V4L2 nodes. CAM0 is `/dev/video24`. CAM1 is `/dev/video32`. After a stream start, both mounted SC233HGS sensors read `horizontal_flip=1` and `vertical_flip=1`. `/proc/rkisp-vir0` shows `AWBGAIN ON`. A stereo image also shows it on `/proc/rkisp-vir2`. One SC233HGS uses the same SC233HGS IQ file as Two SC233HGS, and the 3A prepare finishes before CAM0 starts streaming. Depth on One SC233HGS calculates the second view from CAM0 and IMU0.
 
-For a program that should leave the live page running, read pictures and IMU samples over HTTP. See [API.md](API.md).
+For a program that should leave the live page running, read pictures and IMU samples over HTTP. See [API.md](API.md). On One SC233HGS, pose detection is `camera-single/cv_ego_pose.py`. See [NPU.md](NPU.md).
 
 Native libraries used by the live page:
 
