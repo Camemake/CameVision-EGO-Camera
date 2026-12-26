@@ -22,5 +22,5 @@ Start with [START.md](START.md). Then open the guide for the job.
 Repository: https://github.com/Camemake/CameVision-EGO-Camera  
 Documentation: https://camemake.github.io/CameVision-EGO-Camera/  
 Release images and the Windows package: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6  
-Single Sensor source release: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.7  
+1.3.7 source release: https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.7  
 Phone app: https://github.com/Camemake/CameVision-App

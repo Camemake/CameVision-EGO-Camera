@@ -50,7 +50,9 @@ On the SC233HGS, OX05B1S, and AR0235 stereo images the right picture is CAM0 (`/
 - One SC233HGS is the 1.3.7 image. The firmware name is `1.3.7`.
 - The calibration page shows CAM0 and IMU0, with the same Start, Focus test, and Cobot menu. Manual calibration writes `/userdata/camevision/npu_depth.json` after the 11×8 board is measured at the entered distance. The cobot path calibrates CAM0 only and writes `/userdata/camevision/charuco_calib.json` after a finished solve. The same page runs the fisheye focus test on CAM0.
 - Pose detection runs on the NPU. Top is the view from above the hand and marks the arm from the elbow to the fingertips. Wrist is the camera hanging under the wrist and follows the fingers.
-- The pose code is on the [NPU algorithms](https://camemake.github.io/CameVision-EGO-Camera/npu.html) page. The module is [`camera-single/cv_ego_pose.py`](camera-single/cv_ego_pose.py).
+- The same Pose, Top, and Wrist controls run on Two SC233HGS. Selecting Pose shows one picture, CAM0, with the dual-camera overlay. The stereo module is [`camera/cv_ego_pose.py`](camera/cv_ego_pose.py).
+- The live page leaves stereo millimetre measuring off. The example modules are [`camera/cv_ego_stereo_depth.py`](camera/cv_ego_stereo_depth.py) and [`camera/cv_ego_distance.py`](camera/cv_ego_distance.py). A custom program uses this board's finished `/userdata/camevision/charuco_calib.json`.
+- The pose code is on the [NPU algorithms](https://camemake.github.io/CameVision-EGO-Camera/npu.html) page. One SC233HGS uses [`camera-single/cv_ego_pose.py`](camera-single/cv_ego_pose.py). Two SC233HGS firmware name stays `1.3.6`. The flash package remains [V1.3.6](https://github.com/Camemake/CameVision-EGO-Camera/releases/tag/V1.3.6).
 
 ## Release 1.3.6
 

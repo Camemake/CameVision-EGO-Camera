@@ -5765,13 +5765,9 @@ def pose_loop() -> None:
         last_seq = seq
         t_pose = time.monotonic()
         try:
-            # After the hands are locked, a half-size decode keeps pose with the live picture.
             mode = "wrist" if str(CFG.get("pose_mode") or "top") == "wrist" else "top"
-            full = mode == "wrist" or (not npu.tracks) or npu.body_hold <= 0 or ("extra" in npu.tracks)
-            flag = cv2.IMREAD_COLOR if full else cv2.IMREAD_REDUCED_COLOR_2
-            img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), flag)
-            if img is None and flag != cv2.IMREAD_COLOR:
-                img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+            # Half-size colour decode keeps the hand crops sharp enough and cuts the pose wait.
+            img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_REDUCED_COLOR_2)
             if img is None:
                 time.sleep(0.01)
                 continue

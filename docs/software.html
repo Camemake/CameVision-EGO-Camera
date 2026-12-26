@@ -137,6 +137,7 @@ sync</pre>
       <p>For SLAM, visual-inertial work, or a recording on its own, use the timestamp files and the IMU files from the same take. Pair each frame time with the IMU samples from that eye. Each IMU stays with its picture. Swap exchanges the pictures and keeps each IMU with its picture.</p>
       <p>Depth is the map on the page. It is one picture, not a mosaic, and it uses the same turn as the colour picture. On One SC233HGS a finished cobot calibration writes <code>/userdata/camevision/charuco_calib.json</code>. Fine depth then runs the CAM0 NPU models and uses that fisheye calibration and IMU0. Each point is a distance in millimetres. The depth page shows the centre distance. Five fixed millimetre readings stay on <code>GET /stat</code> as <code>depth_points</code>. The example is <code>camera-single/cv_ego_distance.py</code>. A finished manual calibration writes <code>/userdata/camevision/npu_depth.json</code>.</p>
       <p>On One SC233HGS the top menu has a Pose switch. Pose starts off. Top is the view from above the hand: the live page runs elbow, wrist, hand, and finger pose on the NPU, and the picture marks the arm from the elbow to the fingertips. Wrist is the camera hanging under the wrist joint: the picture shows the fingers, and a grab can hide part of the hand. <code>GET /pose</code> returns the same landmarks and the active <code>mode</code>. <code>POST /cfg</code> with <code>pose=1</code> or <code>pose=0</code> sets the switch. <code>pose_mode=top</code> or <code>pose_mode=wrist</code> sets the mode. The code is on the <a href="npu.html">NPU algorithms</a> page.</p>
+      <p>On Two SC233HGS the same Pose, Top, and Wrist controls run on CAM0. Selecting Pose shows one picture, CAM0, with the dual-camera overlay. Cameras returns the two eye pictures. The live page leaves stereo millimetre measuring off. The example is <code>camera/cv_ego_distance.py</code>.</p>
     </div>
   </section>
 
@@ -636,7 +637,7 @@ python tools/cv_ego_overlay_deploy.py</pre>
           <td>Pose</td>
           <td><a href="https://github.com/Camemake/CameVision-EGO-Camera/blob/main/camera-single/cv_ego_pose.py"><code>camera-single/cv_ego_pose.py</code></a></td>
           <td><code>/userdata/cv_ego_pose.py</code> · <code>/userdata/models</code></td>
-          <td>One SC233HGS NPU pose. Top marks elbow to fingertips. Wrist follows the fingers under the wrist. <code>GET /pose</code>. See <a href="npu.html">NPU algorithms</a>.</td>
+          <td>NPU pose on One SC233HGS and Two SC233HGS. Top marks elbow to fingertips. Wrist follows the fingers under the wrist. <code>GET /pose</code>. See <a href="npu.html">NPU algorithms</a>.</td>
         </tr>
         <tr>
           <td>Record (board)</td>

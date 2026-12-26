@@ -162,39 +162,44 @@ def _decode_pose(heads, keypoints, score_thr: float = 0.35):
     indexes = []
     strides = (8, 16, 32)
     offset = 0
+    bins = np.arange(16, dtype=np.float32)
     for head, stride in zip(heads, strides):
         feat = head[0]
         conf = _sigmoid(feat[64])
         grid_h, grid_w = conf.shape
         ys, xs = np.where(conf >= score_thr)
-        for y, x in zip(ys.tolist(), xs.tolist()):
-            dfl = feat[:64, y, x].reshape(4, 16)
-            dfl = dfl - dfl.max(axis=1, keepdims=True)
+        if ys.size:
+            dfl = feat[:64, ys, xs].reshape(ys.size, 4, 16)
+            dfl = dfl - dfl.max(axis=2, keepdims=True)
             prob = np.exp(dfl)
-            prob /= prob.sum(axis=1, keepdims=True)
-            dist = (prob * np.arange(16, dtype=np.float32)).sum(axis=1)
-            cx = (x + 0.5) * stride
-            cy = (y + 0.5) * stride
+            prob /= np.maximum(prob.sum(axis=2, keepdims=True), 1e-6)
+            dist = (prob * bins).sum(axis=2)
+            cx = (xs.astype(np.float32) + 0.5) * stride
+            cy = (ys.astype(np.float32) + 0.5) * stride
             boxes.append(
-                (
-                    cx - dist[0] * stride,
-                    cy - dist[1] * stride,
-                    cx + dist[2] * stride,
-                    cy + dist[3] * stride,
+                np.stack(
+                    (
+                        cx - dist[:, 0] * stride,
+                        cy - dist[:, 1] * stride,
+                        cx + dist[:, 2] * stride,
+                        cy + dist[:, 3] * stride,
+                    ),
+                    axis=1,
                 )
             )
-            scores.append(float(conf[y, x]))
-            indexes.append(offset + y * grid_w + x)
+            scores.append(conf[ys, xs].astype(np.float32))
+            indexes.append(offset + ys * grid_w + xs)
         offset += grid_h * grid_w
     if not boxes:
         return []
-    boxes = np.asarray(boxes, dtype=np.float32)
-    scores = np.asarray(scores, dtype=np.float32)
+    boxes = np.concatenate(boxes, axis=0)
+    scores = np.concatenate(scores, axis=0)
+    indexes = np.concatenate(indexes, axis=0)
     keep = _nms(boxes, scores, 0.45)
     kpt = keypoints[0]
     people = []
     for i in keep:
-        pts = np.array(kpt[:, :, indexes[i]], dtype=np.float32, copy=True)
+        pts = np.array(kpt[:, :, int(indexes[i])], dtype=np.float32, copy=True)
         if pts.shape != (17, 3):
             pts = pts.reshape(17, 3)
         people.append({"score": float(scores[i]), "box": boxes[i], "kpt": pts})
@@ -218,7 +223,14 @@ class PoseNpu:
         self.wrist_hold = None
         self.wrist_miss = 0
         self.wrist_skip = 0
+        self.last_arms = {}
+        self.fit_arms = []
         self.mode = "top"
+        self.prev_gray = None
+        self.published = None
+        self.motion_mean = 99.0
+        self.motion_local = 99.0
+        self.palm_tick = 0
 
     def reset(self) -> None:
         self.last_rot = {}
@@ -228,21 +240,224 @@ class PoseNpu:
         self.wrist_hold = None
         self.wrist_miss = 0
         self.wrist_skip = 0
+        self.last_arms = {}
+        self.fit_arms = []
+        self.prev_gray = None
+        self.published = None
+        self.motion_mean = 99.0
+        self.motion_local = 99.0
+        self.palm_tick = 0
+
+    def _frame_motion(self, bgr):
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+        small = cv2.resize(gray, (160, 100), interpolation=cv2.INTER_AREA)
+        if self.prev_gray is None:
+            self.prev_gray = small
+            self.motion_mean = 99.0
+            self.motion_local = 99.0
+            return self.motion_mean, self.motion_local
+        delta = np.abs(small.astype(np.int16) - self.prev_gray.astype(np.int16))
+        self.prev_gray = small
+        self.motion_mean = float(delta.mean())
+        blocks = delta.reshape(10, 10, 16, 10).mean(axis=(1, 3))
+        self.motion_local = float(blocks.max())
+        return self.motion_mean, self.motion_local
+
+    def _still_scene(self) -> bool:
+        return self.motion_mean < 1.4 and self.motion_local < 8.0
+
+    def _copy_pose(self, pose: dict) -> dict:
+        arms = []
+        for arm in pose.get("arms") or []:
+            arms.append(
+                {
+                    "side": arm["side"],
+                    "elbow": list(arm["elbow"]),
+                    "wrist": list(arm["wrist"]),
+                }
+            )
+        hands = []
+        for hand in pose.get("hands") or []:
+            hands.append(
+                {
+                    "score": hand.get("score"),
+                    "handed": hand.get("handed"),
+                    "wrist": list(hand.get("wrist") or []),
+                    "landmarks": [list(pt) for pt in hand.get("landmarks") or []],
+                    "tips": [dict(tip) for tip in hand.get("tips") or []],
+                    "rot": hand.get("rot"),
+                }
+            )
+        return {
+            "arms": arms,
+            "hands": hands,
+            "people": pose.get("people") or 0,
+            "mode": pose.get("mode") or self.mode,
+            "stats": dict(pose.get("stats") or {}),
+        }
+
+    def _blend_value(self, old, new, dead: float = 2.4, alpha: float = 0.82) -> float:
+        if old is None:
+            return float(new)
+        if self.motion_mean >= 2.0 or self.motion_local >= 10.0:
+            dead = 1.0
+            alpha = 0.96
+        if abs(float(new) - float(old)) < dead:
+            return float(old)
+        return float(old) + alpha * (float(new) - float(old))
+
+    def _stabilize(self, pose: dict) -> dict:
+        last = self.published
+        if not last:
+            return pose
+        used = set()
+        for hand in pose.get("hands") or []:
+            best = None
+            best_gap = 1e9
+            for i, prev in enumerate(last.get("hands") or []):
+                if i in used:
+                    continue
+                gap = float(
+                    np.hypot(
+                        float(hand["wrist"][0]) - float(prev["wrist"][0]),
+                        float(hand["wrist"][1]) - float(prev["wrist"][1]),
+                    )
+                )
+                if gap < best_gap:
+                    best_gap = gap
+                    best = (i, prev)
+            if best is None or best_gap > 80.0:
+                continue
+            used.add(best[0])
+            prev = best[1]
+            marks = []
+            for i, pt in enumerate(hand.get("landmarks") or []):
+                old = prev["landmarks"][i] if i < len(prev.get("landmarks") or []) else pt
+                marks.append(
+                    [
+                        round(self._blend_value(old[0], pt[0]), 1),
+                        round(self._blend_value(old[1], pt[1]), 1),
+                    ]
+                )
+            hand["landmarks"] = marks
+            if marks:
+                hand["wrist"] = [marks[0][0], marks[0][1]]
+            tips = []
+            for tip in hand.get("tips") or []:
+                idx = {"thumb": 4, "index": 8, "middle": 12, "ring": 16, "pinky": 20}.get(tip.get("name"))
+                if idx is not None and idx < len(marks):
+                    tips.append({"name": tip["name"], "x": marks[idx][0], "y": marks[idx][1]})
+                else:
+                    tips.append(dict(tip))
+            hand["tips"] = tips
+        used_arms = set()
+        for arm in pose.get("arms") or []:
+            best = None
+            best_gap = 1e9
+            for i, prev in enumerate(last.get("arms") or []):
+                if i in used_arms or prev.get("side") != arm.get("side"):
+                    continue
+                gap = float(
+                    np.hypot(
+                        float(arm["wrist"][0]) - float(prev["wrist"][0]),
+                        float(arm["wrist"][1]) - float(prev["wrist"][1]),
+                    )
+                )
+                if gap < best_gap:
+                    best_gap = gap
+                    best = (i, prev)
+            if best is None or best_gap > 80.0:
+                continue
+            used_arms.add(best[0])
+            prev = best[1]
+            arm["elbow"] = [
+                round(self._blend_value(prev["elbow"][0], arm["elbow"][0]), 1),
+                round(self._blend_value(prev["elbow"][1], arm["elbow"][1]), 1),
+                arm["elbow"][2],
+            ]
+            arm["wrist"] = [
+                round(self._blend_value(prev["wrist"][0], arm["wrist"][0]), 1),
+                round(self._blend_value(prev["wrist"][1], arm["wrist"][1]), 1),
+                arm["wrist"][2],
+            ]
+        return pose
+
+    def _rot_order(self, last: int) -> list[int]:
+        last = int(last) % 4
+        return [last, (last + 2) % 4, (last + 1) % 4, (last + 3) % 4]
+
+    def _dedup_people(self, people):
+        kept = []
+        for person in people:
+            wrists = [person["kpt"][idx] for idx in (9, 10) if float(person["kpt"][idx][2]) >= 0.18]
+            duplicate = False
+            for other in kept:
+                for idx in (9, 10):
+                    other_wrist = other["kpt"][idx]
+                    if float(other_wrist[2]) < 0.18:
+                        continue
+                    for wrist in wrists:
+                        if float(np.hypot(float(wrist[0]) - float(other_wrist[0]), float(wrist[1]) - float(other_wrist[1]))) < 90.0:
+                            duplicate = True
+                            break
+                    if duplicate:
+                        break
+                if duplicate:
+                    break
+            if not duplicate:
+                kept.append(person)
+        return kept
 
     def infer(self, bgr: np.ndarray, mode: str = "top") -> dict:
         mode = "wrist" if str(mode) == "wrist" else "top"
         if mode != self.mode:
             self.reset()
             self.mode = mode
-        if mode == "wrist":
-            return self._infer_wrist(bgr)
-        return self._infer_top(bgr)
+        self._frame_motion(bgr)
+        still = self._still_scene()
+        ready = False
+        if self.published is not None:
+            if mode == "wrist":
+                hands = self.published.get("hands") or []
+                ready = bool(hands) and all(float(hand.get("score") or 0.0) >= 0.55 for hand in hands)
+            else:
+                arms = self.published.get("arms") or []
+                hands = self.published.get("hands") or []
+                ready = (
+                    bool(arms)
+                    and len(hands) >= min(2, max(1, len(arms)))
+                    and all(float(hand.get("score") or 0.0) >= 0.24 for hand in hands)
+                    and self._pose_hands_fit(self.published)
+                )
+        if still and ready:
+            frozen = self._copy_pose(self.published)
+            frozen["stats"] = {
+                "still": 1,
+                "held": 1,
+                "motion": round(self.motion_mean, 3),
+                "local": round(self.motion_local, 3),
+                "hand_runs": 0,
+                "track": 0,
+                "search": 0,
+                "palm": 0,
+            }
+            return frozen
+        pose = self._infer_wrist(bgr) if mode == "wrist" else self._infer_top(bgr)
+        pose = self._stabilize(pose)
+        pose.setdefault("stats", {})
+        pose["stats"]["still"] = 0
+        pose["stats"]["motion"] = round(self.motion_mean, 3)
+        pose["stats"]["local"] = round(self.motion_local, 3)
+        self.published = self._copy_pose(pose)
+        return pose
 
     def _infer_top(self, bgr: np.ndarray) -> dict:
         import time
 
         t0 = time.monotonic()
         self.stats = {"hand_runs": 0, "track": 0, "search": 0, "palm": 0, "held": 0}
+        if self.motion_local >= 10.0 or self.motion_mean >= 2.0:
+            self.body_hold = 0
         if self.body_hold > 0 and self.held_people:
             people = self._held_people(bgr)
             self.body_hold -= 1
@@ -250,70 +465,121 @@ class PoseNpu:
         else:
             people = [person for person in self._people(bgr) if float(person.get("score") or 0.0) >= 0.35]
             people.sort(key=lambda person: float(person.get("score") or 0.0), reverse=True)
-            people = people[:1]
+            people = self._dedup_people(people)[:2]
             self._hold_people(bgr, people)
-            self.body_hold = 8 if len(self.tracks) >= 2 else 3
+            self.body_hold = 0
         self.stats["people_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
         arms = []
         hands = []
         pending = []
-        for person in people:
+        for person_i, person in enumerate(people):
             found = []
             for side, elbow_i, wrist_i in (("left", 7, 9), ("right", 8, 10)):
                 elbow = person["kpt"][elbow_i]
                 wrist = person["kpt"][wrist_i]
-                if float(wrist[2]) < 0.18 or float(elbow[2]) < 0.15:
+                if float(wrist[2]) < 0.18:
                     continue
+                if float(elbow[2]) < 0.15:
+                    held = self.last_arms.get("%d:%s" % (person_i, side))
+                    if not held:
+                        continue
+                    elbow = held["elbow"]
                 found.append((side, elbow, wrist))
             close = False
             if len(found) == 2:
                 gap = float(np.hypot(found[0][2][0] - found[1][2][0], found[0][2][1] - found[1][2][1]))
                 close = gap < max(70.0, 0.12 * float(bgr.shape[1]))
             for side, elbow, wrist in found:
+                key = "%d:%s" % (person_i, side)
                 arms.append(
                     {
                         "side": side,
+                        "key": key,
                         "elbow": [round(float(elbow[0]), 1), round(float(elbow[1]), 1), round(float(elbow[2]), 3)],
                         "wrist": [round(float(wrist[0]), 1), round(float(wrist[1]), 1), round(float(wrist[2]), 3)],
                     }
                 )
-                choices = []
-                hand = self._track_hand(bgr, elbow, wrist, side)
+                wrist_inside = (
+                    8.0 <= float(wrist[0]) < float(bgr.shape[1] - 8)
+                    and 8.0 <= float(wrist[1]) < float(bgr.shape[0] - 8)
+                )
+                track_key = self._track_side(key, wrist) if wrist_inside else key
+                hand = self._track_hand(bgr, elbow, wrist, track_key) if wrist_inside else None
                 if hand is not None:
                     self.stats["track"] = int(self.stats.get("track") or 0) + 1
-                elif not self.stats.get("held"):
-                    self.stats["search"] = int(self.stats.get("search") or 0) + 1
-                    hand = self._hand_from_arm(bgr, elbow, wrist, side)
-                if hand is not None:
-                    choices.append(hand)
-                pending.append((float(wrist[0]), float(wrist[1]), hand, choices, close, elbow, wrist, side))
+                pending.append([float(wrist[0]), float(wrist[1]), hand, close, elbow, wrist, side, key, wrist_inside])
+        unlocked = [item for item in pending if item[2] is None and item[8]]
+        unlocked.sort(key=lambda item: float(item[5][2]), reverse=True)
+        unlocked = unlocked[:2]
+        search_cap = 4 if not self.tracks else 6
+        search_runs = 0
+        for n, item in enumerate(unlocked):
+            if search_runs >= search_cap:
+                break
+            remain_arms = len(unlocked) - n
+            remain_runs = search_cap - search_runs
+            share = max(2, remain_runs // max(remain_arms, 1))
+            self.stats["search"] = int(self.stats.get("search") or 0) + 1
+            before = int(self.stats.get("hand_runs") or 0)
+            item[2] = self._hand_from_arm(bgr, item[4], item[5], item[7], run_limit=share)
+            search_runs += int(self.stats.get("hand_runs") or 0) - before
+        pending = [tuple(item[:8]) for item in pending]
         pending.sort(key=lambda item: 0.0 if item[2] is None else -float(item[2]["score"]))
         claimed = []
-        for _wx, _wy, hand, choices, close, elbow, wrist, side in pending:
-            picked = self._pick_hand(hands, ([hand] if hand is not None else []) + choices)
+        locked_keys = set()
+        for _wx, _wy, hand, close, elbow, wrist, side, key in pending:
+            picked = self._pick_hand(hands, [hand] if hand is not None else [])
             if picked is not None:
-                gap = float(np.hypot(float(picked["wrist"][0]) - float(wrist[0]), float(picked["wrist"][1]) - float(wrist[1])))
-                if gap > max(64.0, 0.55 * float(np.hypot(float(wrist[0]) - float(elbow[0]), float(wrist[1]) - float(elbow[1])))):
+                ref = wrist
+                last = self.tracks.get(key)
+                if last and last.get("hand"):
+                    ref = last["hand"].get("wrist") or wrist
+                gap = float(np.hypot(float(picked["wrist"][0]) - float(ref[0]), float(picked["wrist"][1]) - float(ref[1])))
+                arm_gap = float(np.hypot(float(picked["wrist"][0]) - float(wrist[0]), float(picked["wrist"][1]) - float(wrist[1])))
+                length = float(np.hypot(float(wrist[0]) - float(elbow[0]), float(wrist[1]) - float(elbow[1])))
+                if gap > max(72.0, 0.70 * length) or arm_gap > max(110.0, 1.15 * length):
                     picked = None
             if picked is not None:
+                picked["handed"] = side
                 hands.append(picked)
-                claimed.append(side)
-                self._save_track(bgr, side, picked)
+                claimed.append(key)
+                locked_keys.add(key)
+                self._save_track(bgr, key, picked)
         extra = self._track_extra(bgr)
         if extra is not None and all(
             float(np.hypot(float(extra["wrist"][0]) - float(hand["wrist"][0]), float(extra["wrist"][1]) - float(hand["wrist"][1]))) >= 80.0
             for hand in hands
         ):
-            hands.append(extra)
-            claimed.append("extra")
-            self._save_track(bgr, "extra", extra)
-        for side in list(self.tracks):
-            if side not in claimed:
-                self.tracks.pop(side, None)
-        if len(hands) < 2 and not self.stats.get("held"):
+            best_arm = None
+            best_gap = 1e9
+            for arm in arms:
+                if arm["key"] in locked_keys:
+                    continue
+                gap = float(np.hypot(float(extra["wrist"][0]) - float(arm["wrist"][0]), float(extra["wrist"][1]) - float(arm["wrist"][1])))
+                if gap < best_gap:
+                    best_gap = gap
+                    best_arm = arm
+            if best_arm is not None and best_gap < 160.0:
+                elbow = best_arm["elbow"]
+                wrist = best_arm["wrist"]
+                length = float(np.hypot(float(wrist[0]) - float(elbow[0]), float(wrist[1]) - float(elbow[1])))
+                marks = np.asarray(extra.get("landmarks") or [], dtype=np.float32)
+                if self._hand_fits_arm(marks, elbow, wrist, length):
+                    extra["handed"] = best_arm["side"]
+                    hands.append(extra)
+                    claimed.append(best_arm["key"])
+                    locked_keys.add(best_arm["key"])
+                    if extra.get("rot") is not None:
+                        self.last_rot[best_arm["key"]] = int(extra.get("rot"))
+                    self._save_track(bgr, best_arm["key"], extra)
+        missing = [arm for arm in arms if arm["key"] not in locked_keys]
+        self.palm_tick = int(self.palm_tick) + 1
+        if missing and int(self.stats.get("hand_runs") or 0) < 6 and (self.palm_tick % 4 == 1):
             self.stats["palm"] = 1
             for palm in self._palms(bgr, 0.28):
                 hand = self._hand(bgr, palm)
+                if hand is None:
+                    hand = self._hand_from_palm(bgr, palm)
                 if hand is None:
                     continue
                 if any(
@@ -321,46 +587,62 @@ class PoseNpu:
                     for other in hands
                 ):
                     continue
-                hands.append(hand)
-                self._save_track(bgr, "extra", hand)
-                break
-        for arm in arms:
-            side = arm["side"]
-            if side in self.tracks:
-                continue
-            wx, wy = float(arm["wrist"][0]), float(arm["wrist"][1])
-            best = None
-            best_gap = 1e9
-            for hand in hands:
-                gap = float(np.hypot(float(hand["wrist"][0]) - wx, float(hand["wrist"][1]) - wy))
-                if gap < best_gap:
-                    best_gap = gap
-                    best = hand
-            if best is None or best_gap >= 80.0:
-                continue
-            closer_other = False
-            for other in arms:
-                if other["side"] == side:
-                    continue
-                other_gap = float(
-                    np.hypot(
-                        float(best["wrist"][0]) - float(other["wrist"][0]),
-                        float(best["wrist"][1]) - float(other["wrist"][1]),
-                    )
-                )
-                if other_gap + 8.0 < best_gap:
-                    closer_other = True
+                best_arm = None
+                best_gap = 1e9
+                for arm in missing:
+                    gap = float(np.hypot(float(hand["wrist"][0]) - float(arm["wrist"][0]), float(hand["wrist"][1]) - float(arm["wrist"][1])))
+                    if gap < best_gap:
+                        best_gap = gap
+                        best_arm = arm
+                if best_arm is not None and best_gap < 120.0:
+                    elbow = best_arm["elbow"]
+                    wrist = best_arm["wrist"]
+                    length = float(np.hypot(float(wrist[0]) - float(elbow[0]), float(wrist[1]) - float(elbow[1])))
+                    marks = np.asarray(hand.get("landmarks") or [], dtype=np.float32)
+                    if not self._hand_fits_arm(marks, elbow, wrist, length):
+                        continue
+                    hand["handed"] = best_arm["side"]
+                    hands.append(hand)
+                    claimed.append(best_arm["key"])
+                    locked_keys.add(best_arm["key"])
+                    if hand.get("rot") is not None:
+                        self.last_rot[best_arm["key"]] = int(hand.get("rot"))
+                    self._save_track(bgr, best_arm["key"], hand)
+                    missing = [arm for arm in missing if arm["key"] != best_arm["key"]]
+                if not missing:
                     break
-            if not closer_other:
-                self._save_track(bgr, side, best)
+        for key in list(self.tracks):
+            if key not in claimed:
+                self.tracks.pop(key, None)
+        # Freeze must judge the lock against the body wrists, not the followed wrists.
+        self.fit_arms = [
+            {
+                "side": arm["side"],
+                "elbow": list(arm["elbow"]),
+                "wrist": list(arm["wrist"]),
+            }
+            for arm in arms
+        ]
+        arms = self._follow_arms(arms, hands)
+        published = []
+        for arm in arms:
+            published.append(
+                {
+                    "side": arm["side"],
+                    "elbow": arm["elbow"],
+                    "wrist": arm["wrist"],
+                }
+            )
+        self.last_arms = {arm["key"]: arm for arm in arms}
         if not arms:
             self.tracks = {}
-            self.body_hold = 0
-        elif len(self.tracks) < 1:
+        if not self.stats.get("held"):
+            self.body_hold = 3 if self.tracks else 0
+        elif not self.tracks:
             self.body_hold = 0
         self.stats["total_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
         self.stats["tracks"] = len(self.tracks)
-        return {"arms": arms, "hands": hands, "people": len(people), "mode": "top", "stats": dict(self.stats)}
+        return {"arms": published, "hands": hands, "people": len(people), "mode": "top", "stats": dict(self.stats)}
 
     def _infer_wrist(self, bgr: np.ndarray) -> dict:
         import time
@@ -371,26 +653,18 @@ class PoseNpu:
         if hand is not None:
             self.stats["track"] = 1
             self.wrist_skip = 0
-        elif self.wrist_skip > 0:
-            self.wrist_skip -= 1
-            self.stats["held"] = 1
         else:
             self.stats["search"] = 1
             hand = self._search_wrist(bgr)
-            if hand is None:
-                self.wrist_skip = 2
         if hand is not None:
             self.wrist_hold = hand
             self.wrist_miss = 0
+            self.wrist_skip = 0
             self._save_track(bgr, "wrist", hand)
-        elif self.wrist_hold is not None and self.wrist_miss < 6:
-            # A grab can hide fingertips for a few frames. Keep the last finger pose.
-            self.wrist_miss += 1
-            self.stats["held"] = 1
-            hand = self.wrist_hold
         else:
             self.wrist_hold = None
             self.wrist_miss = 0
+            self.wrist_skip = 0
             self.tracks.pop("wrist", None)
         hands = [hand] if hand is not None else []
         self.stats["total_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
@@ -414,7 +688,7 @@ class PoseNpu:
             return None
         last_rot = int(last.get("rot") or self.last_rot.get("wrist", 0))
         best = None
-        for rot in (last_rot, (last_rot + 1) % 4, (last_rot + 3) % 4, (last_rot + 2) % 4):
+        for rot in self._rot_order(last_rot):
             hit = self._eval_wrist_crop(crop, rot, x0, y0, 0.32)
             if hit is None:
                 continue
@@ -424,7 +698,7 @@ class PoseNpu:
                 continue
             if best is None or score > best[0]:
                 best = (score, mapped, rot)
-            if score >= 0.78:
+            if score >= 0.62:
                 break
         if best is None:
             return None
@@ -540,6 +814,141 @@ class PoseNpu:
         half = max(72.0, 0.62 * float(max(bw, bh)))
         return (float(cx), float(cy), float(half))
 
+    def _hand_xy(self, mapped):
+        pts = np.asarray(mapped, dtype=np.float32)
+        if pts.ndim != 2 or pts.shape[0] < 21 or pts.shape[1] < 2:
+            return None
+        return pts[:, :2]
+
+    def _hand_fits_arm(self, mapped, elbow, wrist, length) -> bool:
+        xy = self._hand_xy(mapped)
+        if xy is None or float(length) < 12.0:
+            return False
+        wrist_err = float(np.hypot(float(xy[0, 0]) - float(wrist[0]), float(xy[0, 1]) - float(wrist[1])))
+        if wrist_err > max(56.0, 0.55 * float(length)):
+            return False
+        elbow_xy = np.array([float(elbow[0]), float(elbow[1])], np.float32)
+        wrist_xy = xy[0]
+        body_wrist = np.array([float(wrist[0]), float(wrist[1])], np.float32)
+        # Use the body forearm, not the landmark wrist: a shifted wrist tilts the axis
+        # and makes a compact hand look splayed.
+        arm = body_wrist - elbow_xy
+        arm_n = float(np.linalg.norm(arm))
+        if arm_n < 8.0:
+            return False
+        arm /= arm_n
+        span = float(max(xy[:, 0].max() - xy[:, 0].min(), xy[:, 1].max() - xy[:, 1].min()))
+        if span > max(88.0, 1.20 * float(length)):
+            return False
+        tips = xy[[4, 8, 12, 16, 20]]
+        tip_span = float(max(tips[:, 0].max() - tips[:, 0].min(), tips[:, 1].max() - tips[:, 1].min()))
+        palm = float(np.hypot(float(xy[5, 0] - xy[17, 0]), float(xy[5, 1] - xy[17, 1])))
+        if tip_span > max(48.0, 0.58 * float(length)):
+            return False
+        if palm >= 8.0 and tip_span > 2.15 * palm:
+            return False
+        # A stretched crop can score high while the fingertips splay off the real hand.
+        lat = 0.0
+        reach = 0.0
+        for tip in tips:
+            vec = tip - wrist_xy
+            lat = max(lat, abs(float(vec[0] * arm[1] - vec[1] * arm[0])))
+            reach = max(reach, float(np.hypot(float(vec[0]), float(vec[1]))))
+        if lat > max(34.0, 0.32 * float(length)):
+            return False
+        if reach > max(68.0, 1.00 * float(length)):
+            return False
+        tip_mid = tips.mean(axis=0)
+        if float(np.dot(tip_mid - wrist_xy, arm)) < 8.0:
+            return False
+        if float(np.linalg.norm(tip_mid - elbow_xy)) < float(np.linalg.norm(body_wrist - elbow_xy)) + 8.0:
+            return False
+        away = 0
+        for tip, mcp in ((4, 2), (8, 5), (12, 9), (16, 13), (20, 17)):
+            vec = xy[tip] - xy[mcp]
+            finger = float(np.linalg.norm(vec))
+            if finger >= 6.0 and float(np.dot(vec / finger, arm)) > 0.25:
+                away += 1
+        return away >= 3
+
+    def _pose_hands_fit(self, pose: dict) -> bool:
+        arms = self.fit_arms or pose.get("arms") or []
+        hands = pose.get("hands") or []
+        if not arms or not hands:
+            return False
+        used = set()
+        for hand in hands:
+            best = None
+            best_gap = 1e9
+            for i, arm in enumerate(arms):
+                if i in used:
+                    continue
+                gap = float(
+                    np.hypot(
+                        float(hand["wrist"][0]) - float(arm["wrist"][0]),
+                        float(hand["wrist"][1]) - float(arm["wrist"][1]),
+                    )
+                )
+                if gap < best_gap:
+                    best_gap = gap
+                    best = (i, arm)
+            if best is None:
+                return False
+            used.add(best[0])
+            arm = best[1]
+            length = float(
+                np.hypot(
+                    float(arm["wrist"][0]) - float(arm["elbow"][0]),
+                    float(arm["wrist"][1]) - float(arm["elbow"][1]),
+                )
+            )
+            if not self._hand_fits_arm(hand.get("landmarks") or [], arm["elbow"], arm["wrist"], length):
+                return False
+        return True
+
+    def _follow_arms(self, arms, hands):
+        used = set()
+        followed = []
+        for arm in arms:
+            best = None
+            best_gap = 1e9
+            for i, hand in enumerate(hands):
+                if i in used:
+                    continue
+                gap = float(
+                    np.hypot(
+                        float(hand["wrist"][0]) - float(arm["wrist"][0]),
+                        float(hand["wrist"][1]) - float(arm["wrist"][1]),
+                    )
+                )
+                if gap < best_gap:
+                    best_gap = gap
+                    best = (i, hand)
+            if best is None or best_gap > 140.0:
+                followed.append(arm)
+                continue
+            used.add(best[0])
+            hand = best[1]
+            dx = float(hand["wrist"][0]) - float(arm["wrist"][0])
+            dy = float(hand["wrist"][1]) - float(arm["wrist"][1])
+            followed.append(
+                {
+                    "side": arm["side"],
+                    "key": arm.get("key"),
+                    "elbow": [
+                        round(float(arm["elbow"][0]) + 0.35 * dx, 1),
+                        round(float(arm["elbow"][1]) + 0.35 * dy, 1),
+                        arm["elbow"][2],
+                    ],
+                    "wrist": [
+                        round(float(hand["wrist"][0]), 1),
+                        round(float(hand["wrist"][1]), 1),
+                        arm["wrist"][2],
+                    ],
+                }
+            )
+        return followed
+
     def _hold_people(self, bgr, people) -> None:
         h, w = bgr.shape[:2]
         held = []
@@ -581,10 +990,44 @@ class PoseNpu:
 
     def _save_track(self, bgr, side: str, hand: dict) -> None:
         h, w = bgr.shape[:2]
+        wrist = hand.get("wrist") or [0.0, 0.0]
+        prev = self.tracks.get(side) or {}
+        prev_wrist = prev.get("wrist_px")
+        vel = [0.0, 0.0]
+        if prev_wrist:
+            vel = [float(wrist[0]) - float(prev_wrist[0]), float(wrist[1]) - float(prev_wrist[1])]
         self.tracks[side] = {
             "landmarks": [[float(x) / float(w), float(y) / float(h)] for x, y in hand["landmarks"]],
-            "rot": int(self.last_rot.get(side, 0)),
+            "rot": int(hand.get("rot") if hand.get("rot") is not None else self.last_rot.get(side, 0)),
             "miss": 0,
+            "wrist_px": [float(wrist[0]), float(wrist[1])],
+            "vel": vel,
+            "hand": {
+                "score": hand.get("score"),
+                "handed": hand.get("handed"),
+                "wrist": list(hand.get("wrist") or []),
+                "landmarks": [list(pt) for pt in hand.get("landmarks") or []],
+                "tips": [dict(tip) for tip in hand.get("tips") or []],
+                "rot": int(hand.get("rot") if hand.get("rot") is not None else self.last_rot.get(side, 0)),
+            },
+        }
+
+    def _held_hand(self, bgr, side: str):
+        last = self.tracks.get(side)
+        if not last or not last.get("hand"):
+            return None
+        miss = int(last.get("miss") or 0) + 1
+        if miss > 2:
+            return None
+        last["miss"] = miss
+        held = last["hand"]
+        return {
+            "score": held.get("score"),
+            "handed": held.get("handed"),
+            "wrist": list(held.get("wrist") or []),
+            "landmarks": [list(pt) for pt in held.get("landmarks") or []],
+            "tips": [dict(tip) for tip in held.get("tips") or []],
+            "rot": held.get("rot"),
         }
 
     def _pack_hand(self, side: str, score: float, pts, rot: int) -> dict:
@@ -598,9 +1041,10 @@ class PoseNpu:
             "wrist": [round(float(pts[0, 0]), 1), round(float(pts[0, 1]), 1)],
             "landmarks": [[round(float(x), 1), round(float(y), 1)] for x, y, _z in pts],
             "tips": tips,
+            "rot": int(rot),
         }
 
-    def _eval_crop(self, crop, rot, x0, y0, elbow, wrist, length, min_score: float = 0.50):
+    def _eval_crop(self, crop, rot, x0, y0, elbow, wrist, length, min_score: float = 0.50, wrist_scale: float = 0.45):
         turned = np.ascontiguousarray(np.rot90(crop, rot))
         rgb = cv2.cvtColor(cv2.resize(turned, (HAND_SIZE, HAND_SIZE)), cv2.COLOR_BGR2RGB)
         landmarks, conf, _handed, _world = self.hand.run(rgb)
@@ -611,15 +1055,30 @@ class PoseNpu:
         pts = landmarks.reshape(21, 3).copy()
         mapped = self._map_hand(pts, rot, crop.shape[0], crop.shape[1], x0, y0)
         wrist_err = float(np.hypot(mapped[0, 0] - float(wrist[0]), mapped[0, 1] - float(wrist[1])))
-        if wrist_err > max(42.0, 0.45 * length):
+        if score < 0.70 and wrist_err > max(48.0, float(wrist_scale) * length):
             return None
-        tips = mapped[[4, 8, 12, 16, 20], :2]
-        tip_mid = tips.mean(axis=0)
-        elbow_xy = np.array([float(elbow[0]), float(elbow[1])], np.float32)
-        wrist_xy = np.array([float(wrist[0]), float(wrist[1])], np.float32)
-        if float(np.linalg.norm(tip_mid - elbow_xy)) < float(np.linalg.norm(wrist_xy - elbow_xy)) + 8.0:
+        if score >= 0.70 and wrist_err > max(72.0, 0.85 * length):
+            return None
+        if not self._hand_fits_arm(mapped, elbow, wrist, length):
             return None
         return score, mapped, rot, wrist_err
+
+    def _track_side(self, key: str, wrist) -> str:
+        if key in self.tracks:
+            return key
+        best = None
+        best_gap = 1e9
+        for other, last in self.tracks.items():
+            px = last.get("wrist_px") or (last.get("hand") or {}).get("wrist")
+            if not px:
+                continue
+            gap = float(np.hypot(float(px[0]) - float(wrist[0]), float(px[1]) - float(wrist[1])))
+            if gap < best_gap:
+                best_gap = gap
+                best = other
+        if best is not None and best_gap <= 180.0:
+            return best
+        return key
 
     def _track_hand(self, bgr, elbow, wrist, side: str):
         last = self.tracks.get(side)
@@ -633,39 +1092,46 @@ class PoseNpu:
         length = float(np.linalg.norm(direc))
         if length < 12:
             return None
-        wrist_gap = float(np.hypot(pts[0, 0] - float(wrist[0]), pts[0, 1] - float(wrist[1])))
-        if wrist_gap > max(72.0, 0.90 * length):
-            fails = self.stats.setdefault("track_fail", [])
-            fails.append({"side": side, "why": "wrist", "gap": round(wrist_gap, 1), "len": round(length, 1), "wh": [w, h]})
-            return None
+        vel = last.get("vel") or [0.0, 0.0]
+        wrist_xy = np.array([float(wrist[0]), float(wrist[1])], np.float32)
+        pred = np.array([float(pts[0, 0]) + float(vel[0]), float(pts[0, 1]) + float(vel[1])], np.float32)
         mn = pts.min(axis=0)
         mx = pts.max(axis=0)
-        center = 0.5 * (mn + mx)
-        half = max(56.0, 0.90 * float(max(mx[0] - mn[0], mx[1] - mn[1], 40.0)))
-        x0 = int(round(center[0] - half))
-        y0 = int(round(center[1] - half))
-        x1 = int(round(center[0] + half))
-        y1 = int(round(center[1] + half))
-        pad_l = max(0, -x0)
-        pad_t = max(0, -y0)
-        pad_r = max(0, x1 - w)
-        pad_b = max(0, y1 - h)
-        x0c, y0c = max(0, x0), max(0, y0)
-        x1c, y1c = min(w, x1), min(h, y1)
-        crop = bgr[y0c:y1c, x0c:x1c]
-        if crop.size == 0:
+        center = 0.5 * (mn + mx) + np.array([float(vel[0]), float(vel[1])], np.float32)
+        # Follow the current wrist. A crop wide enough to cover a jump makes the hand too small.
+        if float(np.hypot(float(wrist_xy[0] - pred[0]), float(wrist_xy[1] - pred[1]))) > 28.0:
+            center = 0.35 * center + 0.65 * wrist_xy
+            pred = wrist_xy
+        half = max(56.0, 1.10 * float(max(mx[0] - mn[0], mx[1] - mn[1], 40.0)))
+        crop, x0, y0 = self._square_crop(bgr, float(center[0]), float(center[1]), half)
+        if crop is None:
             return None
-        if pad_l or pad_t or pad_r or pad_b:
-            crop = cv2.copyMakeBorder(crop, pad_t, pad_b, pad_l, pad_r, cv2.BORDER_REPLICATE)
         last_rot = int(last.get("rot") or 0)
-        for rot in (last_rot, (last_rot + 1) % 4, (last_rot + 3) % 4, (last_rot + 2) % 4):
-            hit = self._eval_crop(crop, rot, x0, y0, elbow, wrist, length, 0.42)
+        max_jump = max(72.0, 0.70 * length)
+        for rot in (last_rot, 0, (last_rot + 2) % 4):
+            hit = self._eval_track(crop, rot, x0, y0, pred, max_jump)
             if hit is None:
                 continue
-            score, mapped, rot, wrist_err = hit
-            if score >= 0.45 and wrist_err <= max(48.0, 0.55 * length):
-                return self._pack_hand(side, score, mapped, rot)
+            score, mapped, rot = hit
+            return self._pack_hand(side, score, mapped, rot)
         return None
+
+    def _eval_track(self, crop, rot, x0, y0, pred, max_jump: float):
+        turned = np.ascontiguousarray(np.rot90(crop, rot))
+        rgb = cv2.cvtColor(cv2.resize(turned, (HAND_SIZE, HAND_SIZE)), cv2.COLOR_BGR2RGB)
+        landmarks, conf, _handed, _world = self.hand.run(rgb)
+        self.stats["hand_runs"] = int(self.stats.get("hand_runs") or 0) + 1
+        score = float(conf.reshape(-1)[0])
+        if score < 0.22:
+            return None
+        mapped = self._map_hand(landmarks.reshape(21, 3).copy(), rot, crop.shape[0], crop.shape[1], x0, y0)
+        jump = float(np.hypot(float(mapped[0, 0]) - float(pred[0]), float(mapped[0, 1]) - float(pred[1])))
+        if jump > float(max_jump):
+            return None
+        span = float(max(mapped[:, 0].max() - mapped[:, 0].min(), mapped[:, 1].max() - mapped[:, 1].min()))
+        if span < 18.0 or span > 150.0:
+            return None
+        return score, mapped, rot
 
     def _track_extra(self, bgr):
         last = self.tracks.get("extra")
@@ -692,25 +1158,25 @@ class PoseNpu:
             crop = cv2.copyMakeBorder(crop, pad_t, pad_b, pad_l, pad_r, cv2.BORDER_REPLICATE)
         last_rot = int(last.get("rot") or self.last_rot.get("extra", 0))
         best = None
-        for rot in (last_rot, (last_rot + 1) % 4, (last_rot + 3) % 4, (last_rot + 2) % 4):
+        for rot in self._rot_order(last_rot):
             turned = np.ascontiguousarray(np.rot90(crop, rot))
             rgb = cv2.cvtColor(cv2.resize(turned, (HAND_SIZE, HAND_SIZE)), cv2.COLOR_BGR2RGB)
             landmarks, conf, _handed, _world = self.hand.run(rgb)
             self.stats["hand_runs"] = int(self.stats.get("hand_runs") or 0) + 1
             score = float(conf.reshape(-1)[0])
-            if score < 0.45:
+            if score < 0.40:
                 continue
             mapped = self._map_hand(landmarks.reshape(21, 3).copy(), rot, crop.shape[0], crop.shape[1], x0, y0)
             if best is None or score > best[0]:
                 best = (score, mapped, rot)
-            if score >= 0.80:
+            if score >= 0.55:
                 break
         if best is None:
             return None
         score, mapped, rot = best
         return self._pack_hand("extra", score, mapped, rot)
 
-    def _hand_from_arm(self, bgr, elbow, wrist, side: str, side_shift: float = 0.0):
+    def _hand_from_arm(self, bgr, elbow, wrist, side: str, side_shift: float = 0.0, run_limit=None):
         h, w = bgr.shape[:2]
         direc = np.array([float(wrist[0] - elbow[0]), float(wrist[1] - elbow[1])], np.float32)
         length = float(np.linalg.norm(direc))
@@ -718,45 +1184,66 @@ class PoseNpu:
             return None
         direc /= length
         perp = np.array([-direc[1], direc[0]], np.float32)
-        best = None
-        last = int(self.last_rot.get(side, 0))
-        rotations = [last] + [rot for rot in range(4) if rot != last]
+        found = []
+        last = int(self.last_rot.get(side, 2))
         runs = 0
-        for shift, side_px in ((0.28 * length, 1.15 * length), (0.42 * length, 1.35 * length)):
-            center = (
-                np.array([float(wrist[0]), float(wrist[1])], np.float32)
-                + direc * shift
-                + perp * (side_shift * length)
-            )
-            half = max(70.0, side_px / 2.0)
-            x0 = int(max(0, center[0] - half))
-            y0 = int(max(0, center[1] - half))
-            x1 = int(min(w, center[0] + half))
-            y1 = int(min(h, center[1] + half))
-            crop = bgr[y0:y1, x0:x1]
-            if crop.size == 0:
-                continue
-            for rot in rotations:
-                if runs >= 6:
+        wrist_xy = np.array([float(wrist[0]), float(wrist[1])], np.float32)
+        crops = (
+            (wrist_xy + direc * (0.38 * length) + perp * (side_shift * length), max(48.0, 0.55 * length)),
+            (wrist_xy, max(52.0, 0.50 * length)),
+            (wrist_xy + direc * (0.55 * length) + perp * (side_shift * length), max(52.0, 0.58 * length)),
+        )
+        # A desk hand is often upright. Try 0° first, then the last rotation and 180°.
+        rot_pass = []
+        for rot in (0, last, 2, 1, 3):
+            if rot not in rot_pass:
+                rot_pass.append(rot)
+        max_runs = 6 if run_limit is None else max(3, min(6, int(run_limit)))
+        run_cap = 8 if run_limit is None else min(8, int(self.stats.get("hand_runs") or 0) + max(1, int(run_limit)))
+        for rot in rot_pass:
+            for center, half in crops:
+                crop, x0, y0 = self._square_crop(bgr, float(center[0]), float(center[1]), half)
+                if crop is None:
+                    continue
+                if runs >= max_runs or int(self.stats.get("hand_runs") or 0) >= run_cap:
                     break
                 runs += 1
-                hit = self._eval_crop(crop, rot, x0, y0, elbow, wrist, length)
+                hit = self._eval_crop(crop, rot, x0, y0, elbow, wrist, length, 0.24, 0.62)
                 if hit is None:
                     continue
                 score, mapped, rot, wrist_err = hit
-                # Prefer the hand whose wrist sits on this arm, even if another hand scores higher.
-                rank = score - 0.006 * wrist_err
-                if best is None or rank > best[0]:
-                    best = (rank, score, mapped, rot)
-                if score >= 0.88 and wrist_err <= 28.0:
+                tips = mapped[[4, 8, 12, 16, 20], :2]
+                wrist_pt = mapped[0, :2]
+                lat = 0.0
+                reach = 0.0
+                for tip in tips:
+                    vec = tip - wrist_pt
+                    lat = max(lat, abs(float(vec[0] * perp[0] + vec[1] * perp[1])))
+                    reach = max(reach, float(np.hypot(float(vec[0]), float(vec[1]))))
+                tip_span = float(max(tips[:, 0].max() - tips[:, 0].min(), tips[:, 1].max() - tips[:, 1].min()))
+                rank = (
+                    score
+                    - 0.006 * wrist_err
+                    - 0.70 * (lat / max(length, 1.0))
+                    - 0.25 * (reach / max(length, 1.0))
+                    - 0.15 * (tip_span / max(length, 1.0))
+                )
+                compact = lat <= 0.34 * length and reach <= 1.00 * length
+                found.append((compact, rank, score, mapped, rot))
+                if compact and score >= 0.28:
                     break
-            if best is not None and best[1] >= 0.88:
-                mapped = best[2]
-                if float(np.hypot(mapped[0, 0] - float(wrist[0]), mapped[0, 1] - float(wrist[1]))) <= 28.0:
-                    break
-        if best is None or best[1] < 0.50:
+            if any(item[0] and item[2] >= 0.28 for item in found):
+                break
+            if runs >= max_runs or int(self.stats.get("hand_runs") or 0) >= run_cap:
+                break
+        if not found:
             return None
-        _rank, score, pts, rot = best
+        compact = [item for item in found if item[0]]
+        pool = compact if compact else found
+        pool.sort(key=lambda item: item[1], reverse=True)
+        _compact, _rank, score, pts, rot = pool[0]
+        if score < 0.24:
+            return None
         return self._pack_hand(side, score, pts, rot)
 
     def _map_hand(self, pts, rot, ch, cw, x0, y0):
@@ -842,7 +1329,7 @@ class PoseNpu:
         rgb = cv2.cvtColor(cv2.resize(crop, (HAND_SIZE, HAND_SIZE)), cv2.COLOR_BGR2RGB)
         landmarks, conf, handed, _world = self.hand.run(rgb)
         score = float(conf.reshape(-1)[0])
-        if score < 0.55:
+        if score < 0.42:
             return None
         pts = landmarks.reshape(21, 3).copy()
         pts = _undo_hand(pts, meta)
@@ -862,6 +1349,34 @@ class PoseNpu:
             "landmarks": [[round(float(x), 1), round(float(y), 1)] for x, y, _z in pts],
             "tips": tips,
         }
+
+    def _hand_from_palm(self, bgr, palm):
+        box = palm[0:4].reshape(2, 2)
+        center = box.mean(axis=0)
+        half = max(72.0, 0.95 * float(max(box[1, 0] - box[0, 0], box[1, 1] - box[0, 1], 48.0)))
+        crop, x0, y0 = self._square_crop(bgr, float(center[0]), float(center[1]), half)
+        if crop is None:
+            return None
+        best = None
+        last = int(self.last_rot.get("extra", 2))
+        for rot in self._rot_order(last):
+            turned = np.ascontiguousarray(np.rot90(crop, rot))
+            rgb = cv2.cvtColor(cv2.resize(turned, (HAND_SIZE, HAND_SIZE)), cv2.COLOR_BGR2RGB)
+            landmarks, conf, handed, _world = self.hand.run(rgb)
+            self.stats["hand_runs"] = int(self.stats.get("hand_runs") or 0) + 1
+            score = float(conf.reshape(-1)[0])
+            if score < 0.38:
+                continue
+            mapped = self._map_hand(landmarks.reshape(21, 3).copy(), rot, crop.shape[0], crop.shape[1], x0, y0)
+            if best is None or score > best[0]:
+                best = (score, mapped, rot, handed)
+            if score >= 0.55:
+                break
+        if best is None:
+            return None
+        score, mapped, rot, handed = best
+        side = "right" if float(handed.reshape(-1)[0]) >= 0.5 else "left"
+        return self._pack_hand(side, score, mapped, rot)
 
 
 def _crop_hand(bgr, palm):

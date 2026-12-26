@@ -50,6 +50,8 @@ Poll `GET /imu` on port 8081, or `GET /` on port 8083. For a sample stream, use 
 
 Depth is one map, not a mosaic. It uses the same turn as the colour picture. Colour, accuracy, rate, and size are fields on `/cfg`. The calibration page is `/cal`. `GET /stat` returns five fixed readings in `depth_points`. The live depth picture does not draw those points. `camera-single/cv_ego_distance.py` reads them. On One SC233HGS, Fine depth runs the CAM0 NPU models. A finished cobot calibration makes those readings millimetres. The top menu Pose switch starts off. Top is the view from above the hand and draws elbow-to-fingertip pose. Wrist is the camera hanging under the wrist and draws the fingers. `GET /pose` returns those landmarks and `mode`. `POST /cfg` with `pose=1` or `pose=0` sets the switch. `pose_mode=top` or `pose_mode=wrist` sets the mode. The pose code is in [NPU.md](NPU.md).
 
+On Two SC233HGS the same Pose, Top, and Wrist controls sit on the stereo page. Selecting Pose shows one picture, CAM0, with the dual-camera overlay. Cameras returns the two eye pictures. The live page leaves stereo millimetre measuring off. The example is `camera/cv_ego_distance.py`.
+
 ## Check a frontend
 
 - The page loads through the ADB forward at `http://127.0.0.1:8081/` or through the custom host.

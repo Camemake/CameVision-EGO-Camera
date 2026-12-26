@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NPU 算法 · CameVision EGO · Camemake</title>
-  <meta name="description" content="CameVision NPU 算法。版本 1.3.7 在单 SC233HGS 上加入姿态检测：俯视和腕下。">
+  <meta name="description" content="CameVision NPU 算法。单 SC233HGS 和双 SC233HGS 的姿态检测。">
   <link rel="canonical" href="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
   <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
   <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
@@ -13,7 +13,7 @@
   <meta property="og:site_name" content="CameVision EGO">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="NPU 算法 · CameVision EGO · Camemake">
-  <meta property="og:description" content="CameVision NPU 算法。版本 1.3.7 在单 SC233HGS 上加入姿态检测：俯视和腕下。">
+  <meta property="og:description" content="CameVision NPU 算法。单 SC233HGS 和双 SC233HGS 的姿态检测。">
   <meta property="og:url" content="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
   <meta property="og:image" content="https://camemake.github.io/CameVision-EGO-Camera/assets/ego-pcb-cameras.png">
   <link rel="stylesheet" href="../assets/style.css">
@@ -46,9 +46,9 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">单 SC233HGS · 版本 1.3.7</div>
+      <div class="kicker">SC233HGS · 姿态</div>
       <h1>NPU 算法</h1>
-      <p class="lead">RV1126B NPU 运行板上模型。姿态检测是本页的第一个算法。它运行在 CameVision Ego 单传感器上。</p>
+      <p class="lead">RV1126B NPU 运行板上模型。姿态检测是本页的第一个算法。它运行在 CameVision Ego 单传感器和双相机 CameVision Ego 上。双目毫米测量留在示例代码里。</p>
     </div>
   </div>
 
@@ -58,11 +58,15 @@
       <table>
         <tr><th>文件</th><th>作用</th></tr>
         <tr><td><code>camera-single/cv_ego_pose.py</code></td><td>NPU 姿态模块。加载三个 RKNN 模型，运行俯视或腕下推理，并返回关节点。</td></tr>
-        <tr><td><code>camera-single/ego_stereo.py</code></td><td>现场页。启动 <code>pose_loop</code>，提供 <code>GET /pose</code>，并绘制叠加。</td></tr>
+        <tr><td><code>camera/cv_ego_pose.py</code></td><td>双 SC233HGS 使用的同一套姿态模块。</td></tr>
+        <tr><td><code>camera-single/ego_stereo.py</code></td><td>单 SC233HGS 现场页。启动 <code>pose_loop</code>，提供 <code>GET /pose</code>，并绘制叠加。</td></tr>
+        <tr><td><code>camera/ego_stereo.py</code></td><td>双 SC233HGS 现场页。启动姿态、<code>GET /pose</code> 和叠加。</td></tr>
+        <tr><td><code>camera/cv_ego_stereo_depth.py</code></td><td>示例。用本板已完成的 <code>charuco_calib.json</code> 校正 CAM0 和 CAM1，并返回毫米。</td></tr>
         <tr><td><code>camera-single/models/yolov8n-pose.rknn</code></td><td>身体姿态。输入 640×640。肘和腕。</td></tr>
         <tr><td><code>camera-single/models/palm_detection.rknn</code></td><td>手掌检测。输入 192×192。</td></tr>
         <tr><td><code>camera-single/models/handpose.rknn</code></td><td>手部关节点。输入 224×224。从腕到指尖共 21 点。</td></tr>
-        <tr><td><code>camera-single/cv_ego_distance.py</code></td><td>从 <code>GET /stat</code> 读取深度页的五个毫米点。这和姿态分开。</td></tr>
+        <tr><td><code>camera-single/cv_ego_distance.py</code></td><td>从 <code>GET /stat</code> 读取单 SC233HGS 深度页的五个毫米点。</td></tr>
+        <tr><td><code>camera/cv_ego_distance.py</code></td><td>从 <code>GET /stat</code> 读取双 SC233HGS 的五个立体毫米点。</td></tr>
       </table>
       <p>在相机上，同样的文件位于 <code>/userdata</code> 和 <code>/userdata/models</code>。运行库是 <code>/oem/usr/lib/librknnrt.so</code>。现场页运行时，第二个进程不要打开 <code>/dev/video24</code>。读取现场页已经持有的干净彩色 JPEG。</p>
     </div>
@@ -71,7 +75,7 @@
   <section>
     <div class="wrap">
       <h2>姿态检测</h2>
-      <p>版本 1.3.7 在单 SC233HGS 上加入姿态检测。姿态开始时是关。顶部菜单有姿态、俯视和腕下。俯视是从手上方看。腕下是相机挂在腕关节下方，看着手指。抓取时手可能被部分挡住。</p>
+      <p>姿态检测运行在单 SC233HGS 和双 SC233HGS 上。姿态开始时是关。顶部菜单有姿态、俯视和腕下。俯视是从手上方看。腕下是相机挂在腕关节下方，看着手指。抓取时手可能被部分挡住。双目板上选择姿态后只显示一张画面：CAM0 加上双目叠加。</p>
       <p>俯视模式只保留从肘到指尖的手臂。腕下模式保留手和手指。彩色叠加由浏览器根据 <code>GET /pose</code> 绘制。深度画面在已旋转的深度图上绘制同一套骨架。</p>
       <table>
         <tr><th>控制</th><th>结果</th></tr>
@@ -90,13 +94,13 @@
       <p><code>PoseNpu.infer(image, "top")</code> 是从手上方看。页面旋转先作用到画面上，因此模型看到的方向和现场画面相同。</p>
       <ol>
         <li>把旋转后的画面 letterbox 到 640×640，运行 <code>yolov8n-pose.rknn</code>。</li>
-        <li>保留分数至少 0.35 的最高分人体。左肘和左腕取 COCO 点 7 和 9，右肘和右腕取点 8 和 10。腕置信度至少 0.18。肘置信度至少 0.15。</li>
-        <li>对每条手臂，沿前臂裁切，先试上一次成功的旋转，再在 224×224 裁切上运行 <code>handpose.rknn</code>。</li>
-        <li>只有关节点手腕靠近该手臂手腕、并且指尖沿远离肘的方向继续越过手腕时，才保留这只手。</li>
-        <li>锁定之后，后续帧跟踪这只手，并每隔几帧刷新身体姿态。</li>
-        <li>锁定的手少于两只时，手掌检测可以再补一只手。</li>
+        <li>保留分数至少 0.35 的最多两个人。第二个人的手腕离已保留手腕不足 90 像素时丢掉。左肘和左腕取 COCO 点 7 和 9，右肘和右腕取点 8 和 10。腕置信度至少 0.18。肘置信度至少 0.15。</li>
+        <li>对每条手臂，裁切手腕，并沿前臂朝向手指走一小步。搜索先用上一次成功的旋转，再试 0° 和 180°。每条未锁定的手臂分到这一帧手部模型次数的一份，最多六次。</li>
+        <li>只有关节点手腕靠近该手臂手腕、指尖沿远离肘的方向继续越过手腕、手指留在手上、并且指尖靠近前臂方向时，才保留这只手。沿前臂拉长或手指张开离开真手的裁切结果会丢掉。</li>
+        <li>一只手锁定之后，从上一位置和当前手腕跟踪这只手。前臂手腕跟着这只手走。画面移动时，身体模型重新运行。画面静止且锁定有效时，发布的姿态保持不动。画面移动时，缺的手在这一帧搜索，这一帧找不到的手立即去掉。</li>
+        <li>某条手臂还没有手时，手掌检测可以补一只手，并接到最近的前臂上。</li>
       </ol>
-      <p>身体模型输出三个头，<code>[1,65,80,80]</code>、<code>[1,65,40,40]</code>、<code>[1,65,20,20]</code>，以及关节点 <code>[1,17,3,8400]</code>。手部模型输出 21 个关节点、存在分数、左右手和世界坐标。手臂锁定之后，对外发布的 <code>handed</code> 是手臂侧。手掌检测得到的手使用模型的左右手。锁定两只手之后，身体模型保持 8 帧。否则保持 3 帧。</p>
+      <p>身体模型输出三个头，<code>[1,65,80,80]</code>、<code>[1,65,40,40]</code>、<code>[1,65,20,20]</code>，以及关节点 <code>[1,17,3,8400]</code>。手部模型输出 21 个关节点、存在分数、左右手和世界坐标。手臂锁定之后，对外发布的 <code>handed</code> 是手臂侧。手掌检测得到的手在接到手臂之前使用模型的左右手。手部跟踪使用上一次成功的旋转，裁切已经足够可信时就停止。</p>
     </div>
   </section>
 
@@ -108,7 +112,7 @@
         <li>已有跟踪时，跟踪上一帧锁定的手。</li>
         <li>否则在画面中部、肤色框和手掌框上搜索大裁切。这个模式的手掌检测分数是 0.18。</li>
         <li>在这些裁切上运行 <code>handpose.rknn</code>，先试上一次旋转。一次搜索最多运行手部模型 8 次。只有关节点跨度至少为 <code>max(48, 0.20 × min(高, 宽))</code>，并且指尖跨度至少是该值的 0.45 时，才保留结果。</li>
-        <li>搜索失败后跳过后面 2 帧。抓取挡住手指时，保留上一帧手部姿态 6 次未命中。</li>
+        <li>这一帧找不到手时，立即清掉姿态。画面静止时，发布的手保持不动。</li>
       </ol>
       <p>腕下模式返回的 <code>arms</code> 是空列表。对外发布的 <code>handed</code> 是 <code>wrist</code>。手部关节点仍包含腕点和五个指尖：拇指 4、食指 8、中指 12、无名指 16、小指 20。</p>
     </div>
@@ -117,7 +121,7 @@
   <section>
     <div class="wrap">
       <h2><code>GET /pose</code></h2>
-      <p>姿态在旋转后的画面上运行。<code>turn_pose</code> 再把关节点映射回原始 CAM0 画面，1920×1200。现场画布保存这张未旋转的 JPEG，并用 CSS 和画面一起旋转，因此这些坐标可以直接画在叠加层上。</p>
+      <p>姿态把现场 CAM0 JPEG 按一半尺寸解码，再做页面旋转，然后把关节点映射回原始 CAM0 画面，1920×1200。<code>turn_pose</code> 做这次映射。现场画布保存这张未旋转的 JPEG，并用 CSS 和画面一起旋转，因此这些坐标可以直接画在叠加层上。</p>
       <pre>{
   "on": true,
   "mode": "top",
@@ -139,6 +143,14 @@
   ]
 }</pre>
       <p>姿态关闭时，<code>GET /pose</code> 返回 <code>on</code> 为 false，关节点列表为空。<code>mode</code> 保持上一次选择的模式。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>双目毫米</h2>
+      <p>双 SC233HGS 可以使用两台相机和 <code>/userdata/camevision/charuco_calib.json</code> 里已完成的求解。CAM0 是标定左眼。CAM1 是标定右眼。示例校正两眼、进行匹配，并用标定焦距和基线把视差换成毫米。它不会编造标定文件，也不会套用另一块板的求解。</p>
+      <p>现场页把这项测量关掉。示例模块是 <code>camera/cv_ego_stereo_depth.py</code> 和 <code>camera/cv_ego_distance.py</code>。需要测量时，自定义程序可以启动 <code>stereo_measure_loop</code>。</p>
     </div>
   </section>
 

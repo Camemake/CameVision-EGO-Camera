@@ -5,7 +5,7 @@
   <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NPU algorithms · CameVision EGO · Camemake</title>
-  <meta name="description" content="CameVision NPU algorithms. Release 1.3.7 adds pose detection on One SC233HGS: top view and wrist view.">
+  <meta name="description" content="CameVision NPU algorithms. Pose detection on One SC233HGS and Two SC233HGS.">
   <link rel="canonical" href="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
   <link rel="alternate" hreflang="en" href="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
   <link rel="alternate" hreflang="zh" href="https://camemake.github.io/CameVision-EGO-Camera/zh/npu.html">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="CameVision EGO">
   <meta property="og:locale" content="en_GB">
   <meta property="og:title" content="NPU algorithms · CameVision EGO · Camemake">
-  <meta property="og:description" content="CameVision NPU algorithms. Release 1.3.7 adds pose detection on One SC233HGS: top view and wrist view.">
+  <meta property="og:description" content="CameVision NPU algorithms. Pose detection on One SC233HGS and Two SC233HGS.">
   <meta property="og:url" content="https://camemake.github.io/CameVision-EGO-Camera/npu.html">
   <meta property="og:image" content="https://camemake.github.io/CameVision-EGO-Camera/assets/ego-pcb-cameras.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -47,9 +47,9 @@
 
   <div class="hero">
     <div class="wrap">
-      <div class="kicker">One SC233HGS · release 1.3.7</div>
+      <div class="kicker">SC233HGS · pose</div>
       <h1>NPU algorithms</h1>
-      <p class="lead">The RV1126B NPU runs the on-board models. Pose detection is the first algorithm on this page. It runs on CameVision Ego Single Sensor.</p>
+      <p class="lead">The RV1126B NPU runs the on-board models. Pose detection is the first algorithm on this page. It runs on CameVision Ego Single Sensor and on the two-camera CameVision Ego. Stereo millimetre measuring stays in the example code.</p>
     </div>
   </div>
 
@@ -59,11 +59,15 @@
       <table>
         <tr><th>File</th><th>Role</th></tr>
         <tr><td><code>camera-single/cv_ego_pose.py</code></td><td>NPU pose module. Loads the three RKNN models, runs Top or Wrist inference, and returns landmarks.</td></tr>
-        <tr><td><code>camera-single/ego_stereo.py</code></td><td>Live page. Starts <code>pose_loop</code>, serves <code>GET /pose</code>, and draws the overlay.</td></tr>
+        <tr><td><code>camera/cv_ego_pose.py</code></td><td>The same pose module for Two SC233HGS.</td></tr>
+        <tr><td><code>camera-single/ego_stereo.py</code></td><td>One SC233HGS live page. Starts <code>pose_loop</code>, serves <code>GET /pose</code>, and draws the overlay.</td></tr>
+        <tr><td><code>camera/ego_stereo.py</code></td><td>Two SC233HGS live page. Starts pose, <code>GET /pose</code>, and the overlay.</td></tr>
+        <tr><td><code>camera/cv_ego_stereo_depth.py</code></td><td>Example. Rectifies CAM0 and CAM1 with this board's finished <code>charuco_calib.json</code> and returns millimetres.</td></tr>
         <tr><td><code>camera-single/models/yolov8n-pose.rknn</code></td><td>Body pose. Input 640×640. Elbows and wrists.</td></tr>
         <tr><td><code>camera-single/models/palm_detection.rknn</code></td><td>Palm detector. Input 192×192.</td></tr>
         <tr><td><code>camera-single/models/handpose.rknn</code></td><td>Hand landmarks. Input 224×224. 21 points from wrist to fingertips.</td></tr>
-        <tr><td><code>camera-single/cv_ego_distance.py</code></td><td>Reads the five depth-page millimetre points from <code>GET /stat</code>. This is separate from pose.</td></tr>
+        <tr><td><code>camera-single/cv_ego_distance.py</code></td><td>Reads the five One SC233HGS depth-page millimetre points from <code>GET /stat</code>.</td></tr>
+        <tr><td><code>camera/cv_ego_distance.py</code></td><td>Reads the five Two SC233HGS stereo millimetre points from <code>GET /stat</code>.</td></tr>
       </table>
       <p>On the camera the same files sit in <code>/userdata</code> and <code>/userdata/models</code>. The runtime is <code>/oem/usr/lib/librknnrt.so</code>. A second process must not open <code>/dev/video24</code> while the live page is running. Read the clean colour JPEG that the live page already holds.</p>
     </div>
@@ -72,7 +76,7 @@
   <section>
     <div class="wrap">
       <h2>Pose detection</h2>
-      <p>Release 1.3.7 adds pose detection on One SC233HGS. Pose starts off. The top menu has Pose, Top, and Wrist. Top is the view from above the hand. Wrist is the camera hanging under the wrist joint, looking at the fingers. A grab can hide part of the hand.</p>
+      <p>Pose detection runs on One SC233HGS and on Two SC233HGS. Pose starts off. The top menu has Pose, Top, and Wrist. Top is the view from above the hand. Wrist is the camera hanging under the wrist joint, looking at the fingers. A grab can hide part of the hand. On the stereo board, selecting Pose shows one picture: CAM0 with the dual-camera overlay.</p>
       <p>The live page keeps only the arm from the elbow to the fingertips in Top mode. Wrist mode keeps the hand and the fingers. The colour overlay is drawn in the browser from <code>GET /pose</code>. The depth picture draws the same skeleton on the turned depth map.</p>
       <table>
         <tr><th>Control</th><th>Result</th></tr>
@@ -91,13 +95,13 @@
       <p><code>PoseNpu.infer(image, "top")</code> is the view from above the hand. The page turn is applied first, so the model sees the same orientation as the live picture.</p>
       <ol>
         <li>Letterbox the turned picture to 640×640 and run <code>yolov8n-pose.rknn</code>.</li>
-        <li>Keep the highest-scoring person with score at least 0.35. Read left elbow and wrist from COCO points 7 and 9, and right elbow and wrist from points 8 and 10. Wrist confidence must be at least 0.18. Elbow confidence must be at least 0.15.</li>
-        <li>For each arm, crop along the forearm, try the last successful rotation first, and run <code>handpose.rknn</code> on a 224×224 crop.</li>
-        <li>Keep a hand only when the landmark wrist sits near that arm wrist, and the fingertips continue past the wrist away from the elbow.</li>
-        <li>After a lock, track the hand on later frames and refresh the body pose every few frames.</li>
-        <li>If fewer than two hands are locked, the palm detector can add one extra hand.</li>
+        <li>Keep up to two people with score at least 0.35. Drop a second box when its wrist sits within 90 px of a kept wrist. Read left elbow and wrist from COCO points 7 and 9, and right elbow and wrist from points 8 and 10. Wrist confidence must be at least 0.18. Elbow confidence must be at least 0.15.</li>
+        <li>For each arm, crop the wrist and a short step along the forearm toward the fingers. Search tries the last successful rotation, then 0° and 180°. Each unlocked arm gets a share of the frame hand-model budget, at most six runs.</li>
+        <li>Keep a hand only when the landmark wrist sits near that arm wrist, the fingertips continue past the wrist away from the elbow, the fingers stay on the hand, and the fingertips stay near the forearm line. A stretched crop that walks up the forearm or splays off the fingers is dropped.</li>
+        <li>After a hand locks, track that hand from its last position and the current wrist. The forearm wrist follows the hand. The body model runs again while the picture is moving. While the picture is still and the lock is valid, the published pose stays fixed. When the picture moves, a missing hand is searched on that frame, and a hand that is no longer found is dropped on that frame.</li>
+        <li>If an arm still has no hand, the palm detector can add one hand and attach it to the nearest forearm.</li>
       </ol>
-      <p>The body model outputs three heads, <code>[1,65,80,80]</code>, <code>[1,65,40,40]</code>, <code>[1,65,20,20]</code>, and keypoints <code>[1,17,3,8400]</code>. The hand model outputs 21 landmarks, a presence score, handedness, and world landmarks. After an arm lock, the published <code>handed</code> field is the arm side. A palm-detector hand uses the model handedness. After two hands are locked, the body model is held for 8 frames. Otherwise it is held for 3 frames.</p>
+      <p>The body model outputs three heads, <code>[1,65,80,80]</code>, <code>[1,65,40,40]</code>, <code>[1,65,20,20]</code>, and keypoints <code>[1,17,3,8400]</code>. The hand model outputs 21 landmarks, a presence score, handedness, and world landmarks. After an arm lock, the published <code>handed</code> field is the arm side. A palm-detector hand uses the model handedness until it is attached to an arm. Hand tracking uses the last successful rotation and stops when that crop is already confident.</p>
     </div>
   </section>
 
@@ -109,7 +113,7 @@
         <li>Track the last locked hand when a track exists.</li>
         <li>Otherwise search large crops around the middle of the picture, a skin box, and any palm box. The palm detector uses score 0.18 in this mode.</li>
         <li>Run <code>handpose.rknn</code> on those crops, with the last rotation first. A search uses at most 8 hand-model runs. Keep a result only when the landmark span is at least <code>max(48, 0.20 × min(height, width))</code> and the fingertip span is at least 0.45 of that value.</li>
-        <li>After a failed search, skip the next 2 frames. If a grab hides the fingers, keep the last hand pose for 6 misses.</li>
+        <li>If the hand is not found, the pose is cleared on that frame. While the picture is still, the published hand stays fixed.</li>
       </ol>
       <p>Wrist mode returns <code>arms</code> as an empty list. The published <code>handed</code> field is <code>wrist</code>. The hand landmarks still include the wrist point and the five fingertips: thumb 4, index 8, middle 12, ring 16, pinky 20.</p>
     </div>
@@ -118,7 +122,7 @@
   <section>
     <div class="wrap">
       <h2><code>GET /pose</code></h2>
-      <p>Pose runs on the turned picture. <code>turn_pose</code> then maps the landmarks back to the raw CAM0 picture, 1920×1200. The live canvas holds that unturned JPEG and is CSS-rotated with the picture, so those coordinates draw on the overlay.</p>
+      <p>Pose decodes the live CAM0 JPEG at half size, applies the page turn, then maps the landmarks back to the raw CAM0 picture, 1920×1200. <code>turn_pose</code> does that mapping. The live canvas holds that unturned JPEG and is CSS-rotated with the picture, so those coordinates draw on the overlay.</p>
       <pre>{
   "on": true,
   "mode": "top",
@@ -140,6 +144,14 @@
   ]
 }</pre>
       <p>While Pose is off, <code>GET /pose</code> returns <code>on</code> false and empty landmark lists. <code>mode</code> stays the last selected mode.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Stereo millimetres</h2>
+      <p>Two SC233HGS can use both cameras and the finished solve in <code>/userdata/camevision/charuco_calib.json</code>. CAM0 is the calibration left eye. CAM1 is the calibration right eye. The example rectifies both eyes, matches them, and converts disparity to millimetres with the calibrated focal length and baseline. It does not invent a calibration file and it does not copy another board's solve.</p>
+      <p>The live page leaves this measuring off. The example modules are <code>camera/cv_ego_stereo_depth.py</code> and <code>camera/cv_ego_distance.py</code>. A custom program can start <code>stereo_measure_loop</code> when a measurement is needed.</p>
     </div>
   </section>
 

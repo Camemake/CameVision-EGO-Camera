@@ -239,6 +239,9 @@ PAGE = """<!doctype html>
  @media(max-width:1100px){.panel{grid-template-columns:1fr}}
  .stage.cams .bot{display:none}
  .stage.cams .top{height:100%}
+ .stage.pose .bot{display:none}
+ .stage.pose .top{height:100%}
+ .stage.pose .pane.hide{display:none}
  .stage.depth .top{display:none}
  .stage.depth .bot{height:100%;margin-top:0}
  .top{display:flex;height:58%;gap:10px}
@@ -248,6 +251,7 @@ PAGE = """<!doctype html>
   display:block;background:#111}
  .hud{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.88);color:#222;padding:8px 10px;
       border-radius:8px;font:12px Consolas,monospace;white-space:pre;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+ .hud.dmeas{top:52px;max-width:calc(100% - 20px)}
  .health{position:fixed;inset:0;z-index:30;background:rgba(26,22,18,.42);
   display:flex;align-items:flex-start;justify-content:center;overflow:auto}
  .health[hidden]{display:none}
@@ -289,7 +293,7 @@ PAGE = """<!doctype html>
   <select id="langpick" class="langpick" aria-label="Language"><option value="en">English</option><option value="zh">中文</option></select>
  </div>
  <div class="brandbar">
-  <div class="views"><button id="camtab" class="on" type="button" data-k="cameras">Cameras</button><button id="deptab" type="button" data-k="depth">Depth</button></div>
+  <div class="views"><button id="camtab" class="on" type="button" data-k="cameras">Cameras</button><button id="deptab" type="button" data-k="depth">Depth</button><button id="posetab" type="button" data-k="pose">Pose</button><button id="posetop" type="button" data-k="posetop">Top</button><button id="posewrist" type="button" data-k="posewrist">Wrist</button></div>
   <span id="recmsg">Checking the PC recorder...</span>
   <div class="acts">
    <a href="/cal" data-k="calibrate">Calibrate</a>
@@ -354,7 +358,7 @@ PAGE = """<!doctype html>
  <div class="pane"><img class="v" id="imgL" alt=""><div class="hud" id="h0">LEFT CAM1 IMU1</div></div>
  <div class="pane"><img class="v" id="imgR" alt=""><div class="hud" id="h1">RIGHT CAM0 IMU0</div></div>
 </div>
-<div class="bot"><img class="v" id="imgD" alt=""><div class="hud" id="hz">3D depth</div><div class="dwarn" id="dwarn"><span data-k="dwarn">Calibrate the cameras before trusting this depth.</span><a href="/cal" data-k="calibrate">Calibrate</a><button id="dwarnhide" type="button" data-k="hide">Hide</button></div></div>
+<div class="bot"><img class="v" id="imgD" alt=""><div class="hud" id="hz">3D depth</div><div class="hud dmeas" id="dmeas" hidden></div><div class="dwarn" id="dwarn"><span data-k="dwarn">Calibrate the cameras before trusting this depth.</span><a href="/cal" data-k="calibrate">Calibrate</a><button id="dwarnhide" type="button" data-k="hide">Hide</button></div></div>
 </div>
 <div class="health" id="timebox" hidden>
  <div class="hsheet">
@@ -391,7 +395,7 @@ python3 -c "import ego_time; ego_time.load_tz()"</pre>
 var LANG="en";
 var EN={
  subtitle:"Camemake stereo · SC233HGS · 1920×1200",
- china:"China UTC+8", cameras:"Cameras", depth:"Depth", calibrate:"Calibrate", health:"Health",
+ china:"China UTC+8", cameras:"Cameras", depth:"Depth", pose:"Pose", posetop:"Top", posewrist:"Wrist", calibrate:"Calibrate", health:"Health",
  sdrecord:"SD Record", record:"Record", stop:"Stop", checking:"Checking the PC recorder...",
  picture:"Picture", take:"View", link:"Link",
  exposure:"Exposure", gain:"Gain", again:"Analog gain", dgain:"Digital gain", isof:"analog × digital × 50", left:"Left", right:"Right", light:"Light", auto:"Auto", autoexp:"Auto exposure", off:"Off", dfps:"Depth FPS", dcolor:"Color", dacc:"Accuracy", dres:"Resolution",
@@ -400,7 +404,7 @@ var EN={
  dfast:"Fast", dmid:"Balanced", dfine:"Fine",
  fps:"FPS", size:"Size", turn:"Turn", eyes:"Eyes", swap:"Swap", search:"Search", apply:"Apply", on:"On",
  networks:"Networks", none:"None found", phnet:"Network", phpass:"Password", phname:"Name",
- sideL:"LEFT", sideR:"RIGHT", hudCam0:"CAM0  IMU0", hudCam1:"CAM1  IMU1", noimu:"no imu",
+ sideL:"LEFT", sideR:"RIGHT", hudCam0:"CAM0  IMU0", hudCam1:"CAM1  IMU1", posehud:"CAM0  stereo overlay", noimu:"no imu",
  healthTitle:"Health check", healthSub:"CameVision Ego · every component, with its speed",
  run:"Run", close:"Close", ready:"Ready", healthIntro:"Run the check. The lamp walks every color while it measures.",
  idle:"IDLE", measuring:"Measuring", timedout:"timed out", error:"error",
@@ -441,7 +445,7 @@ var EN={
 };
 var ZH={
  subtitle:"Camemake 双目 · SC233HGS · 1920×1200",
- china:"中国 UTC+8", cameras:"相机", depth:"深度", calibrate:"标定", health:"健康",
+ china:"中国 UTC+8", cameras:"相机", depth:"深度", pose:"姿态", posetop:"俯视", posewrist:"腕下", calibrate:"标定", health:"健康",
  sdrecord:"SD 录制", record:"录制", stop:"停止", checking:"正在检查电脑录像…",
  picture:"画面", take:"视图", link:"连接",
  exposure:"曝光", gain:"增益", again:"模拟增益", dgain:"数字增益", isof:"模拟 × 数字 × 50", left:"左", right:"右", light:"灯光", auto:"自动", autoexp:"自动曝光", off:"关", dfps:"深度帧率", dcolor:"颜色", dacc:"精度", dres:"分辨率",
@@ -450,7 +454,7 @@ var ZH={
  dfast:"快速", dmid:"均衡", dfine:"精细",
  fps:"帧率", size:"分辨率", turn:"旋转", eyes:"左右", swap:"对调", search:"搜索", apply:"应用", on:"开",
  networks:"网络", none:"没有网络", phnet:"网络", phpass:"密码", phname:"名称",
- sideL:"左", sideR:"右", hudCam0:"CAM0  IMU0", hudCam1:"CAM1  IMU1", noimu:"无 IMU",
+ sideL:"左", sideR:"右", hudCam0:"CAM0  IMU0", hudCam1:"CAM1  IMU1", posehud:"CAM0  双目叠加", noimu:"无 IMU",
  healthTitle:"健康检查", healthSub:"各部件和速度",
  run:"运行", close:"关闭", ready:"就绪", healthIntro:"运行检查。指示灯会依次变色。",
  idle:"空闲", measuring:"测量中", timedout:"超时", error:"错误",
@@ -740,6 +744,10 @@ async function t(){
  var leftCam0=!!window._swapEyes;
  h0.textContent=blk((L("sideL")+"  "+(leftCam0?L("hudCam0"):L("hudCam1"))), leftCam0?(d&&d.imu0):(d&&d.imu1), d||{}, s, leftCam0?(s&&s.c0):(s&&s.c1));
  h1.textContent=blk((L("sideR")+"  "+(leftCam0?L("hudCam1"):L("hudCam0"))), leftCam0?(d&&d.imu1):(d&&d.imu0), d||{}, s, leftCam0?(s&&s.c1):(s&&s.c0));
+ if(window._pageView==="pose"){
+  var poseHud=window._swapEyes?h0:h1;
+  poseHud.textContent=L("posehud")+(s&&s.pose_hz?("  "+(+s.pose_hz).toFixed(1)+" Hz"):"");
+ }
  paintClock(d&&d.t_iso);
  var sdOn=s&&s.rec_on&&s.rec_storage==="sd";
  var hostOn=s&&s.rec_on&&s.rec_storage!=="sd";
@@ -780,7 +788,17 @@ async function t(){
  }
  if(s){
   var dr=(+s.heat_fps>0)?+s.heat_fps:((+s.depth_fps>0)?+s.depth_fps:0);
-  hz.textContent=L("depth")+"  "+n(dr,1)+" fps"+(s.dw?("  "+s.dw+"×"+s.dh):"");
+  hz.textContent=L("depth")+"  "+n(dr,1)+" fps"+(s.dw?("  "+s.dw+"×"+s.dh):"")+(s.depth_center_mm?("  "+n(s.depth_center_mm,0)+" mm"):"");
+  if(dmeas){
+   var pts=s.depth_points||[];
+   if(pts.length){
+    dmeas.hidden=false;
+    dmeas.textContent=pts.map(function(p){ return p.id+":"+(p.v==null?"--":Math.round(p.v))+(p.u==="mm"?"mm":""); }).join("  ");
+   }else{
+    dmeas.hidden=true;
+    dmeas.textContent="";
+   }
+  }
  }
  recmsg.title=recmsg.textContent;
  pollBusy=false;
@@ -882,18 +900,183 @@ function paintClock(iso){
  timenow.textContent=m[1]+" "+m[2]+(china?(" "+L("china")):(" "+m[3]));
 }
 healthclose.onclick=function(){ document.getElementById("health").hidden=true; };
-function cfgPost(body){ return fetch("/cfg",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body}); }
+var cfgQ=Promise.resolve();
+function cfgPost(body){
+ var run=function(){
+  var ctl=new AbortController();
+  var timer=setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 4000);
+  return fetch("/cfg",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body,signal:ctl.signal}).then(function(r){
+   clearTimeout(timer);
+   return r;
+  }, function(err){
+   clearTimeout(timer);
+   throw err;
+  });
+ };
+ var p=cfgQ.then(run, run);
+ cfgQ=p.then(function(){}, function(){});
+ return p;
+}
+function poseCam(){ return window._swapEyes?imgL:imgR; }
+function otherCam(){ return window._swapEyes?imgR:imgL; }
+function stopStream(img){
+ if(!img) return;
+ img._gen=(img._gen||0)+1;
+ if(img._ctl){ try{ img._ctl.abort(); }catch(e){} }
+ img._ctl=null;
+ img.dataset.live="";
+}
+function layoutPosePanes(pose){
+ var show=poseCam(), hide=otherCam();
+ if(show&&show.parentNode) show.parentNode.className="pane";
+ if(hide&&hide.parentNode) hide.parentNode.className=pose?"pane hide":"pane";
+}
 function setView(v){
+ window._pageView=v;
  var depth=v==="depth";
- stage.className="stage "+(depth?"depth":"cams");
- camtab.className=depth?"":"on";
+ var pose=v==="pose";
+ stage.className="stage "+(depth?"depth":(pose?"pose":"cams"));
+ camtab.className=v==="cameras"?"on":"";
  deptab.className=depth?"on":"";
  dopts.hidden=!depth;
+ layoutPosePanes(pose);
  if(depth) armStream(imgD,"/xyz");
- else if(imgD&&imgD._ctl){ try{ imgD._ctl.abort(); }catch(e){} imgD.dataset.live=""; }
+ else stopStream(imgD);
+ if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
+ else { armStream(imgL,"/ov1"); armStream(imgR,"/ov0"); }
 }
-camtab.onclick=function(){ setView("cameras"); cfgPost("view=cameras"); };
+camtab.onclick=function(){
+ paintPose(false, (posewrist&&posewrist.className.indexOf("on")>=0)?"wrist":"top");
+ poseLive=null;
+ setView("cameras");
+ cfgPost("view=cameras&pose=0");
+};
 deptab.onclick=function(){ setView("depth"); cfgPost("view=depth"); };
+function paintPose(on, mode){
+ if(posetab) posetab.className=on?"on":"";
+ if(posetop) posetop.className=(on && mode!=="wrist")?"on":"";
+ if(posewrist) posewrist.className=(on && mode==="wrist")?"on":"";
+}
+function restartPosePreview(){
+ if(window._pageView!=="pose") return;
+ var cam=poseCam();
+ if(cam && !(cam.dataset.live==="/ov0" && cam._ctl)) armStream(cam,"/ov0");
+}
+if(posetab) posetab.onclick=function(){
+ var mode=(posewrist&&posewrist.className.indexOf("on")>=0)?"wrist":"top";
+ paintPose(true, mode);
+ setView("pose");
+ cfgPost("view=cameras&pose=1&pose_mode="+mode).then(restartPosePreview);
+};
+function setPoseMode(mode){
+ paintPose(true, mode);
+ setView("pose");
+ cfgPost("view=cameras&pose=1&pose_mode="+mode).then(restartPosePreview);
+}
+if(posetop) posetop.onclick=function(){ setPoseMode("top"); };
+if(posewrist) posewrist.onclick=function(){ setPoseMode("wrist"); };
+var poseLive=null;
+var poseFingers=[
+ {bones:[[0,1],[1,2],[2,3],[3,4]], color:"#ff6b4a"},
+ {bones:[[0,5],[5,6],[6,7],[7,8]], color:"#ffd166"},
+ {bones:[[0,9],[9,10],[10,11],[11,12]], color:"#2ee6a6"},
+ {bones:[[0,13],[13,14],[14,15],[15,16]], color:"#4cc9f0"},
+ {bones:[[0,17],[17,18],[18,19],[19,20]], color:"#d08cff"}
+];
+function poseGlowLine(ctx, a, b, color, width){
+ if(!a||!b) return;
+ ctx.save();
+ ctx.lineCap="round"; ctx.lineJoin="round";
+ ctx.shadowColor=color; ctx.shadowBlur=16;
+ ctx.strokeStyle=color; ctx.globalAlpha=0.38; ctx.lineWidth=width+4;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.globalAlpha=0.95; ctx.shadowBlur=8; ctx.strokeStyle="#ffffff"; ctx.lineWidth=width+1;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.strokeStyle=color; ctx.lineWidth=width;
+ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+ ctx.restore();
+}
+function poseGlowDot(ctx, x, y, r, color){
+ ctx.save();
+ ctx.shadowColor=color; ctx.shadowBlur=14;
+ ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r+2,0,6.2832); ctx.fill();
+ ctx.shadowBlur=0; ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(x,y,Math.max(2,r-2.2),0,6.2832); ctx.fill();
+ ctx.restore();
+}
+function drawPoseCanvas(cv){
+ if(!poseLive||!poseLive.on||!cv) return;
+ var ctx=cv.getContext("2d");
+ (poseLive.arms||[]).forEach(function(arm, idx){
+  var color=idx%2?"#ff4fd8":"#3cf0ff";
+  var glow=ctx.createLinearGradient(arm.elbow[0],arm.elbow[1],arm.wrist[0],arm.wrist[1]);
+  glow.addColorStop(0, color); glow.addColorStop(1, "#ffffff");
+  ctx.save();
+  ctx.lineCap="round"; ctx.shadowColor=color; ctx.shadowBlur=20;
+  ctx.strokeStyle=glow; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(arm.elbow[0],arm.elbow[1]); ctx.lineTo(arm.wrist[0],arm.wrist[1]); ctx.stroke();
+  ctx.restore();
+  poseGlowDot(ctx, arm.elbow[0], arm.elbow[1], 7, color);
+  poseGlowDot(ctx, arm.wrist[0], arm.wrist[1], 6, "#ffe08a");
+ });
+ (poseLive.hands||[]).forEach(function(hand){
+  var pts=hand.landmarks||[];
+  if(pts.length<21) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  ctx.lineTo(pts[5][0], pts[5][1]);
+  ctx.lineTo(pts[9][0], pts[9][1]);
+  ctx.lineTo(pts[13][0], pts[13][1]);
+  ctx.lineTo(pts[17][0], pts[17][1]);
+  ctx.closePath();
+  ctx.fillStyle="rgba(90,220,255,0.18)";
+  ctx.shadowColor="#7af0ff"; ctx.shadowBlur=18;
+  ctx.fill();
+  ctx.restore();
+  poseGlowLine(ctx, pts[5], pts[9], "#9be7ff", 2);
+  poseGlowLine(ctx, pts[9], pts[13], "#9be7ff", 2);
+  poseGlowLine(ctx, pts[13], pts[17], "#9be7ff", 2);
+  poseFingers.forEach(function(finger){
+   finger.bones.forEach(function(bone){ poseGlowLine(ctx, pts[bone[0]], pts[bone[1]], finger.color, 3); });
+   finger.bones.forEach(function(bone, i){
+    if(i<finger.bones.length-1 && pts[bone[1]]) poseGlowDot(ctx, pts[bone[1]][0], pts[bone[1]][1], 3.5, finger.color);
+   });
+  });
+  poseGlowDot(ctx, pts[0][0], pts[0][1], 6, "#ffe08a");
+  (hand.tips||[]).forEach(function(tip, i){
+   var color=poseFingers[i]?poseFingers[i].color:"#ffffff";
+   poseGlowDot(ctx, tip.x, tip.y, 6, color);
+   if(tip.mm){
+    ctx.save();
+    ctx.font="700 16px Segoe UI, sans-serif";
+    ctx.fillStyle="#ffffff";
+    ctx.strokeStyle="rgba(0,0,0,.55)";
+    ctx.lineWidth=4;
+    var label=Math.round(tip.mm)+" mm";
+    ctx.strokeText(label, tip.x+8, tip.y-8);
+    ctx.fillText(label, tip.x+8, tip.y-8);
+    ctx.restore();
+   }
+  });
+ });
+}
+function paintPoseLive(){
+ var cam=window._swapEyes?imgL:imgR;
+ var cv=cam&&cam._cv;
+ if(!cv||!cv._clean) return;
+ cv.getContext("2d",{alpha:false}).drawImage(cv._clean,0,0);
+ try{ drawPoseCanvas(cv); }catch(e){}
+}
+function pollPose(){
+ fetch("/pose",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(p){
+  var seq=p&&p.seq;
+  var changed=!poseLive||poseLive.seq!==seq||!!(poseLive&&poseLive.on)!==!!(p&&p.on);
+  poseLive=p;
+  paintPose(!!(p&&p.on), (p&&p.mode)||"top");
+  if(changed) paintPoseLive();
+ }).catch(function(){});
+}
+setInterval(pollPose, 30);
 function fpsLimits(){
  var fast=parseInt(fps.value,10)>=60;
  ex.max=fast?"16":"33";
@@ -979,13 +1162,16 @@ function bleSend(){ cfgPost("ble_name="+encodeURIComponent(blename.value)+"&ble_
 blename.onchange=bleSend;
 bleon.onchange=bleSend;
 function armStream(img, path){
+ if(!img) return;
  if(img.dataset.live===path && img._ctl) return;
- if(img._ctl){ try{ img._ctl.abort(); }catch(e){} }
+ stopStream(img);
+ var gen=img._gen;
  var ctl=new AbortController();
  img._ctl=ctl;
  img.dataset.live=path;
  img.decoding="async";
  fetch(path,{cache:"no-store",signal:ctl.signal}).then(function(r){
+  if(img._gen!==gen) return;
   var reader=r.body.getReader();
   var buf=new Uint8Array(0);
   var hold=null, busy=false;
@@ -1026,6 +1212,7 @@ function armStream(img, path){
     show(next);
    }
    pre.onload=function(){
+    if(img._gen!==gen){ finish(); return; }
     var cv=img._cv;
     if(!cv){
      cv=document.createElement("canvas");
@@ -1038,6 +1225,14 @@ function armStream(img, path){
     if(cv.width!==pre.naturalWidth) cv.width=pre.naturalWidth;
     if(cv.height!==pre.naturalHeight) cv.height=pre.naturalHeight;
     cv.getContext("2d",{alpha:false}).drawImage(pre,0,0);
+    if(img.id!=="imgD"){
+     if(!cv._clean) cv._clean=document.createElement("canvas");
+     if(cv._clean.width!==cv.width) cv._clean.width=cv.width;
+     if(cv._clean.height!==cv.height) cv._clean.height=cv.height;
+     cv._clean.getContext("2d",{alpha:false}).drawImage(cv,0,0);
+     var poseCam=window._swapEyes?imgL:imgR;
+     if(img===poseCam){ try{ drawPoseCanvas(cv); }catch(e){} }
+    }
     URL.revokeObjectURL(u);
     finish();
    };
@@ -1050,7 +1245,16 @@ function armStream(img, path){
   }
   function pump(){
    return reader.read().then(function(pack){
-    if(pack.done||img.dataset.live!==path) return;
+    if(img._gen!==gen) return;
+    if(pack.done){
+     if(img.dataset.live===path){
+      img.dataset.live="";
+      img._ctl=null;
+      setTimeout(function(){ if(img._gen===gen) armStream(img, path); }, 200);
+     }
+     return;
+    }
+    if(img.dataset.live!==path) return;
     append(pack.value);
     var last=null, one=take();
     while(one){ last=one; one=take(); }
@@ -1061,7 +1265,12 @@ function armStream(img, path){
   }
   return pump();
  }).catch(function(){
-  if(img.dataset.live===path) setTimeout(function(){ img.dataset.live=""; armStream(img, path); }, 200);
+  if(img._gen===gen && img.dataset.live===path) setTimeout(function(){
+   if(img._gen!==gen) return;
+   img.dataset.live="";
+   img._ctl=null;
+   armStream(img, path);
+  }, 200);
  });
 }
 function applyLook(c){
@@ -1072,6 +1281,7 @@ function applyLook(c){
  var turn="rotate("+rot+"deg)";
  var pics=document.querySelectorAll("img.v");
  for(var i=0;i<pics.length;i++) pics[i].style.transform=pics[i].id==="imgD"?"":turn;
+ layoutPosePanes(window._pageView==="pose");
  if(window._swapEyes){ armStream(imgL,"/ov0"); armStream(imgR,"/ov1"); }
  else { armStream(imgL,"/ov1"); armStream(imgR,"/ov0"); }
 }
@@ -1084,6 +1294,7 @@ fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(func
  if(c.depth_color) dcolor.value=c.depth_color;
  if(c.depth_acc) dacc.value=c.depth_acc;
  if(c.depth_res) dres.value=c.depth_res;
+ paintPose(!!c.pose, c.pose_mode||"top");
  paintWarn(c.depth_warn!==false);
  if(c.res) res.value=c.res;
  if(c.rotate!==undefined) rot.value=String(c.rotate===360?0:c.rotate);
@@ -1095,8 +1306,9 @@ fetch("/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(func
  bleon.checked=!!c.ble_on;
  LANG=c.lang==="zh"?"zh":"en";
  langpick.value=LANG;
+ window._pageView=c.view==="depth"?"depth":(c.pose?"pose":"cameras");
  applyLook(c);
- setView(c.view==="depth"?"depth":"cameras");
+ setView(window._pageView);
  applyLang();
  recWhere();
 }).catch(function(){ setView("cameras"); applyLook({rotate:180,swap:false}); applyLang(); });
@@ -1267,6 +1479,10 @@ def _show_jpg(key: str, jpg: bytes) -> None:
     """Publish one JPEG and wake the live page. Keep the newest frame only."""
     if not jpg:
         return
+    if key == "ov0":
+        shared["_ov0_clean"] = jpg
+    elif key == "ov1":
+        shared["_ov1_clean"] = jpg
     with lock:
         latest[key] = jpg
         shared["live_seq_" + key] = int(shared.get("live_seq_" + key) or 0) + 1
@@ -1639,6 +1855,25 @@ CAL_PAGE = load_cal_page()
 
 def eyes():
     return shared.get(LEFT_KEY), shared.get(RIGHT_KEY)
+
+
+def _note_stereo_gray(key: str, frame) -> None:
+    """Keep a 640x400 gray from each eye for stereo millimetres and pose."""
+    if frame is None or _ox_board():
+        return
+    try:
+        import numpy as np
+
+        n = CAM_W * CAM_H
+        if len(frame) < n:
+            return
+        y = np.frombuffer(frame, dtype=np.uint8, count=n).reshape(CAM_H, CAM_W)
+        shared[key + "_gray"] = np.ascontiguousarray(y[::3, ::3][:400, :640])
+        shared[key + "_gray_seq"] = int(shared.get(key + "_gray_seq") or 0) + 1
+        if key == "cam0" and shared.get("pose_on"):
+            shared["cam0_pose_y"] = np.ascontiguousarray(y[::2, ::2][:600, :960])
+    except Exception:
+        pass
 
 
 def _median(vals):
@@ -3234,6 +3469,10 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
                     shared["pump_busy_" + key] = False
                     done.put(index)
                     continue
+                try:
+                    _note_stereo_gray(key, maps[index])
+                except Exception:
+                    pass
                 if enc is None:
                     enc = shared.get("enc_" + key)
                 jpg = b""
@@ -3547,6 +3786,8 @@ def _grab_mmap(dev: str, key: str, ring, busy, slot_box) -> None:
             if idx < 0 or idx >= len(planes):
                 continue
             showing_depth = shared.get("view") == "depth" or cal.get("running")
+            if 0 <= idx < len(maps):
+                _note_stereo_gray(key, maps[idx])
             if (
                 key == "cam0"
                 and float(shared.get("depth_probe") or 0) > time.monotonic()
@@ -4657,10 +4898,16 @@ def render_xyz(disp, left=None) -> bytearray:
 def set_stat(**kw) -> None:
     parts = []
     for k, v in kw.items():
-        if isinstance(v, float):
+        if v is None:
+            parts.append('"%s":null' % k)
+        elif isinstance(v, bool):
+            parts.append('"%s":%s' % (k, "true" if v else "false"))
+        elif isinstance(v, float):
             parts.append('"%s":%.2f' % (k, v))
         elif isinstance(v, int):
             parts.append('"%s":%d' % (k, v))
+        elif isinstance(v, (list, dict)):
+            parts.append('"%s":%s' % (k, json.dumps(v)))
         else:
             parts.append('"%s":"%s"' % (k, v))
     with lock:
@@ -5025,6 +5272,12 @@ def npu_depth_loop() -> None:
                         trig=1 if shared.get("trig_on") else 0,
                         rec_on=1 if shared.get("rec_on") else 0,
                         sd_on=1 if os.path.ismount("/mnt/sdcard") else 0,
+                        depth_center_mm=shared.get("depth_center_mm"),
+                        depth_points=shared.get("depth_points"),
+                        depth_point_unit=str(shared.get("depth_point_unit") or ""),
+                        depth_kind=str(shared.get("depth_kind") or ""),
+                        pose_ms=float(shared.get("pose_ms") or 0.0) if shared.get("pose_on") else 0.0,
+                        pose_hz=float(shared.get("pose_hz") or 0.0) if shared.get("pose_on") else 0.0,
                     )
         except Exception as exc:
             shared["_depth_err"] = "npu_" + type(exc).__name__
@@ -5517,6 +5770,12 @@ def color_loop(e0, e1, er0, er1) -> None:
                 rec_path=str(shared.get("rec_saved_path") or ""),
                 rec_saved_kind=str(shared.get("rec_saved_kind") or ""),
                 sd_on=1 if os.path.ismount("/mnt/sdcard") else 0,
+                depth_center_mm=shared.get("depth_center_mm"),
+                depth_points=shared.get("depth_points"),
+                depth_point_unit=str(shared.get("depth_point_unit") or ""),
+                depth_kind=str(shared.get("depth_kind") or ""),
+                pose_ms=float(shared.get("pose_ms") or 0.0) if shared.get("pose_on") else 0.0,
+                pose_hz=float(shared.get("pose_hz") or 0.0) if shared.get("pose_on") else 0.0,
             )
 
 
@@ -6521,6 +6780,8 @@ CFG = {
     "depth_res": "1920x1200",
     "depth_warn": True,
     "depth_rtsp": False,
+    "pose": False,
+    "pose_mode": "top",
     "wifi_ssid": "",
     "wifi_psk": "",
     "ble_on": False,
@@ -6630,6 +6891,11 @@ def _cfg_load() -> None:
     ):
         CFG["depth_res"] = "1920x1200"
     CFG["depth_warn"] = bool(CFG.get("depth_warn", True))
+    CFG["pose"] = bool(CFG.get("pose"))
+    if str(CFG.get("pose_mode") or "") not in ("top", "wrist"):
+        CFG["pose_mode"] = "top"
+    shared["pose_on"] = CFG["pose"]
+    shared["pose_mode"] = CFG["pose_mode"]
     shared["view"] = CFG["view"]
     shared["depth_cap"] = depth_fps
     shared["depth_color"] = CFG["depth_color"]
@@ -6719,6 +6985,8 @@ def _cfg_public() -> dict:
         "depth_res": CFG.get("depth_res") or "1920x1200",
         "depth_warn": bool(CFG.get("depth_warn", True)),
         "depth_rtsp": bool(CFG.get("depth_rtsp")),
+        "pose": bool(CFG.get("pose")),
+        "pose_mode": CFG.get("pose_mode") or "top",
         "wifi_ip": _wifi_ip(),
         "wifi_ssid": CFG.get("wifi_ssid") or "",
         "ble_on": bool(CFG.get("ble_on")),
@@ -6891,6 +7159,19 @@ def _cfg_apply(form: dict) -> None:
     if "ble_on" in form:
         CFG["ble_on"] = form.get("ble_on") == "1"
         ble = True
+    if "pose" in form:
+        CFG["pose"] = form.get("pose") == "1"
+        shared["pose_on"] = CFG["pose"]
+        if not CFG["pose"]:
+            shared["pose"] = None
+            shared["pose_turned"] = None
+    if "pose_mode" in form:
+        mode = "wrist" if form.get("pose_mode") == "wrist" else "top"
+        if mode != CFG.get("pose_mode"):
+            shared["pose"] = None
+            shared["pose_turned"] = None
+        CFG["pose_mode"] = mode
+        shared["pose_mode"] = mode
     _cfg_save()
     _cfg_apply_device(wifi=wifi, imu=imu, ble=ble)
     if hdr_changed:
@@ -7173,6 +7454,19 @@ def handle(conn: socket.socket) -> None:
                 except (ValueError, UnicodeError):
                     pass
             _send(conn, b"application/json", raw)
+            return
+        if path == b"/pose":
+            if not shared.get("pose_on"):
+                mode = shared.get("pose_mode") or CFG.get("pose_mode") or "top"
+                body = json.dumps({"on": False, "arms": [], "hands": [], "people": 0, "mode": mode}).encode()
+            else:
+                pose = dict(shared.get("pose") or {"arms": [], "hands": [], "people": 0})
+                pose["on"] = True
+                pose["mode"] = shared.get("pose_mode") or CFG.get("pose_mode") or "top"
+                pose["ms"] = float(shared.get("pose_ms") or 0.0)
+                pose["hz"] = float(shared.get("pose_hz") or 0.0)
+                body = json.dumps(pose).encode()
+            _send(conn, b"application/json", body)
             return
         if path == b"/stat":
             with lock:
@@ -7762,6 +8056,172 @@ def _ox_feed() -> None:
         time.sleep(0.05)
 
 
+def stereo_measure_loop() -> None:
+    """Example millimetre depth from CAM0, CAM1, and this board's charuco solve.
+
+    The live page leaves this loop off. Start it from a custom program when
+    a measurement is needed. The module is camera/cv_ego_stereo_depth.py.
+    """
+    try:
+        os.sched_setaffinity(0, {3})
+    except Exception:
+        pass
+    try:
+        import numpy as np
+        from cv_ego_stereo_depth import StereoDepth, load_charuco
+    except Exception as exc:
+        print("stereo measure import", type(exc).__name__, exc, flush=True)
+        return
+    stereo = None
+    last = (-1, -1)
+    n = 0
+    t0 = time.monotonic()
+    while True:
+        if shared.get("rec_on") or _ox_board():
+            time.sleep(0.05)
+            continue
+        if stereo is None:
+            calib = load_charuco()
+            if not calib:
+                shared["depth_kind"] = ""
+                shared["depth_center_mm"] = None
+                shared["depth_points"] = None
+                time.sleep(1.0)
+                continue
+            try:
+                stereo = StereoDepth(calib)
+                shared["stereo_cal"] = stereo.path
+                shared["stereo_baseline_mm"] = stereo.baseline_mm
+                print("stereo measure on", stereo.path, "baseline", round(stereo.baseline_mm, 2), flush=True)
+            except Exception as exc:
+                print("stereo measure", type(exc).__name__, exc, flush=True)
+                time.sleep(1.0)
+                continue
+        seq0 = int(shared.get("cam0_gray_seq") or 0)
+        seq1 = int(shared.get("cam1_gray_seq") or 0)
+        g0 = shared.get("cam0_gray")
+        g1 = shared.get("cam1_gray")
+        if g0 is None or g1 is None or (seq0, seq1) == last:
+            time.sleep(0.01)
+            continue
+        last = (seq0, seq1)
+        try:
+            t_a = time.monotonic()
+            out = stereo.match(g0, g1)
+            mm = out["mm"]
+            shared["_stereo_mm"] = mm
+            rot = int(shared.get("rotate") or 0)
+            if rot == 360:
+                rot = 0
+            points, center = stereo.five_points(mm, rot)
+            shared["depth_points"] = points
+            shared["depth_point_unit"] = "mm"
+            shared["depth_center_mm"] = None if center is None else float(center)
+            shared["depth_kind"] = "stereo"
+            shared["stereo_ms"] = (time.monotonic() - t_a) * 1000.0
+            n += 1
+            now = time.monotonic()
+            if now - t0 >= 1.0:
+                shared["stereo_hz"] = n / (now - t0)
+                n = 0
+                t0 = now
+        except Exception as exc:
+            if not shared.get("_stereo_err"):
+                print("stereo measure", type(exc).__name__, exc, flush=True)
+                shared["_stereo_err"] = type(exc).__name__
+            time.sleep(0.05)
+
+
+def pose_loop() -> None:
+    """Elbow to fingertip pose on the NPU, on CAM0."""
+    try:
+        import cv2
+        import numpy as np
+        from cv_ego_pose import PoseNpu, turn_pose
+    except Exception as exc:
+        print("pose import", type(exc).__name__, exc, flush=True)
+        return
+    try:
+        npu = PoseNpu()
+    except Exception as exc:
+        print("pose model", type(exc).__name__, exc, flush=True)
+        return
+    print("pose npu on", flush=True)
+    last_seq = -1
+    pose_n = 0
+    pose_t0 = time.monotonic()
+    while True:
+        if not shared.get("pose_on"):
+            shared["pose"] = None
+            shared["pose_turned"] = None
+            shared["pose_ms"] = 0.0
+            shared["pose_hz"] = 0.0
+            npu.reset()
+            last_seq = -1
+            time.sleep(0.1)
+            continue
+        seq = int(shared.get("live_seq_ov0") or 0)
+        jpg = shared.get("_ov0_clean") or b""
+        if not jpg or seq == last_seq:
+            time.sleep(0.002)
+            continue
+        last_seq = seq
+        t_pose = time.monotonic()
+        try:
+            mode = "wrist" if str(CFG.get("pose_mode") or "top") == "wrist" else "top"
+            # Half-size colour decode keeps the hand crops sharp enough and cuts the pose wait.
+            img = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_REDUCED_COLOR_2)
+            if img is None:
+                time.sleep(0.01)
+                continue
+            rot = int(shared.get("rotate") or 0)
+            if rot == 360:
+                rot = 0
+            shown = img
+            if rot == 180:
+                shown = cv2.rotate(img, cv2.ROTATE_180)
+            elif rot == 90:
+                shown = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+            elif rot == 270:
+                shown = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
+            pose = npu.infer(shown, mode)
+            turn_w, turn_h = (CAM_H, CAM_W) if rot in (90, 270) else (CAM_W, CAM_H)
+            if int(shown.shape[1]) != turn_w or int(shown.shape[0]) != turn_h:
+                sx = turn_w / float(shown.shape[1])
+                sy = turn_h / float(shown.shape[0])
+                for arm in pose.get("arms") or []:
+                    arm["elbow"][0] = round(arm["elbow"][0] * sx, 1)
+                    arm["elbow"][1] = round(arm["elbow"][1] * sy, 1)
+                    arm["wrist"][0] = round(arm["wrist"][0] * sx, 1)
+                    arm["wrist"][1] = round(arm["wrist"][1] * sy, 1)
+                for hand in pose.get("hands") or []:
+                    hand["wrist"] = [round(hand["wrist"][0] * sx, 1), round(hand["wrist"][1] * sy, 1)]
+                    hand["landmarks"] = [[round(x * sx, 1), round(y * sy, 1)] for x, y in hand["landmarks"]]
+                    for tip in hand["tips"]:
+                        tip["x"] = round(float(tip["x"]) * sx, 1)
+                        tip["y"] = round(float(tip["y"]) * sy, 1)
+            raw = turn_pose(pose, turn_w, turn_h, rot) if rot else pose
+            if pose.get("stats"):
+                raw["stats"] = pose.get("stats")
+            turned = pose
+            pose_n += 1
+            now_pose = time.monotonic()
+            if now_pose - pose_t0 >= 1.0:
+                shared["pose_hz"] = pose_n / (now_pose - pose_t0)
+                pose_n = 0
+                pose_t0 = now_pose
+            raw["seq"] = int(shared.get("pose_seq") or 0) + 1
+            raw["ms"] = round((now_pose - t_pose) * 1000.0, 1)
+            shared["pose_seq"] = raw["seq"]
+            shared["pose"] = raw
+            shared["pose_turned"] = turned if rot else raw
+            shared["pose_ms"] = raw["ms"]
+        except Exception as exc:
+            if not shared.get("_pose_err"):
+                print("pose", type(exc).__name__, exc, flush=True)
+                shared["_pose_err"] = type(exc).__name__
+
+
 def main() -> int:
     global CAL_PAGE, LOGO, BW, BH, ND, TH, SCALE, LUT_Y, LUT_U, LUT_V
     if _ox_board():
@@ -7849,6 +8309,7 @@ def main() -> int:
     threading.Thread(target=grab, args=(CAM0, "cam0"), daemon=True).start()
     threading.Thread(target=grab, args=(CAM1, "cam1"), daemon=True).start()
     threading.Thread(target=npu_depth_loop, daemon=True).start()
+    threading.Thread(target=pose_loop, daemon=True).start()
     threading.Thread(target=bm_loop, args=(ex,), daemon=True).start()
     threading.Thread(target=heat_loop, args=(ex,), daemon=True).start()
     threading.Thread(target=color_loop, args=(e0, e1, er0, er1), daemon=True).start()

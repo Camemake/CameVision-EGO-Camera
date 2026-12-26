@@ -19,7 +19,7 @@ POST bodies are `application/x-www-form-urlencoded`, except the calibration rout
 | --- | --- | --- |
 | GET | `/` | Live page HTML |
 | GET | `/stat` | JSON status. `c0` and `c1` are the camera rates. `pv0` and `pv1` are the preview rates. |
-| GET | `/pose` | One SC233HGS elbow, wrist, hand, and finger landmarks. `mode` is `top` or `wrist`. `on` is false while the Pose switch is off. |
+| GET | `/pose` | Elbow, wrist, hand, and finger landmarks on One SC233HGS and Two SC233HGS. `mode` is `top` or `wrist`. `on` is false while the Pose switch is off. |
 | GET | `/snap0` | One JPEG from CAM0. Starts with FFD8 and ends with FFD9. |
 | GET | `/snap1` | One JPEG from CAM1 on a stereo image |
 | GET | `/snapx` or `/depth` | Depth JPEG |
@@ -44,7 +44,7 @@ A JPEG that is not ready returns 204.
 
 `GET /cfg` returns:
 
-`fps`, `res`, `rotate`, `swap`, `imu_hz`, `view`, `lang`, `hdr`, `depth_fps`, `depth_color`, `depth_acc`, `depth_res`, `depth_warn`, `depth_rtsp`, `wifi_ip`, `wifi_ssid`, `ble_on`, `ble_name`, `light`.
+`fps`, `res`, `rotate`, `swap`, `imu_hz`, `view`, `lang`, `hdr`, `depth_fps`, `depth_color`, `depth_acc`, `depth_res`, `depth_warn`, `depth_rtsp`, `pose`, `pose_mode`, `wifi_ip`, `wifi_ssid`, `ble_on`, `ble_name`, `light`.
 
 `POST /cfg` accepts those names. `wifi_psk` is accepted on POST and is not returned. `lang` is `en` or `zh`. `rotate` is 0, 90, 180, or 270. `imu_hz` is 480, 240, or 120. `view` is `cameras` or `depth`. `depth_color` is `jet`, `gray`, `heat`, or `white`. `depth_acc` is `fast`, `balanced`, or `fine`. `depth_fps` is 10, 15, or 20.
 
